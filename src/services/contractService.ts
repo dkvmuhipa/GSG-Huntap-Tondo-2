@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { getGlobalConfig } from '../lib/db';
 import { getTransparentPNG } from '../lib/cloudinary';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
-import { getLocalDateISO } from '../lib/dateUtils';
+import { getLocalDateISO, formatWitaDate, formatWitaDateTime, formatWitaTodayLong } from '../lib/dateUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export interface ReceiptInventoryItemConfig {
@@ -318,7 +318,7 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   doc.text('VERIFIKASI INTEGRITAS', pageWidth - margin - 47, 16);
   doc.setFontSize(7);
   doc.text(`REG-ID: ${booking.id.substring(0, 8).toUpperCase()}`, pageWidth - margin - 47, 21);
-  doc.text(`TGL: ${new Date(booking.startDate).toLocaleDateString('id-ID')}`, pageWidth - margin - 47, 25);
+  doc.text(`TGL: ${formatWitaDate(booking.startDate, { day: 'numeric', month: 'numeric', year: 'numeric' })}`, pageWidth - margin - 47, 25);
   doc.text(`STATUS: ${booking.status.toUpperCase()}`, pageWidth - margin - 47, 29);
 
   // --- DOCUMENT BODY ---
@@ -329,7 +329,7 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
-  const todayDateStr = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const todayDateStr = formatWitaDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const intro = `Kami yang bertanda tangan di bawah ini menyepakati perjanjian sewa fasilitas pada hari ini ${todayDateStr}, dengan pihak-pihak terkait sebagai berikut:`;
   const introLines = doc.splitTextToSize(intro, 170);
   doc.text(introLines, margin, 65);
@@ -355,7 +355,7 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   // --- TABLE OF BOOKING AND EQUIPMENT INFO ---
   const bookingItems: Array<[string, string]> = [
     ['Tipe Paket Utama', booking.receiptItemDescription?.trim() || booking.packageTitle || booking.packageName || receiptTpl.defaultPackageName],
-    ['Tanggal Pelaksanaan', new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })],
+    ['Tanggal Pelaksanaan', formatWitaDate(booking.startDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })],
     ['Total Biaya Sewa Resmi', `Rp ${booking.amount.toLocaleString('id-ID')}`],
   ];
 
@@ -458,17 +458,11 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
       console.error('Failed to add Pihak Kedua signature to contract:', e);
     }
     if (booking.tenantSignedAt) {
-      const signedAtStr = new Date(booking.tenantSignedAt).toLocaleString('id-ID', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      const signedAtStr = formatWitaDateTime(booking.tenantSignedAt, 'short');
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(5.5);
       doc.setTextColor(21, 128, 61);
-      doc.text(`Ditandatangani elektronik: ${signedAtStr} WITA`, pageWidth - margin - 32, sigY + 30, { align: 'center' });
+      doc.text(`Ditandatangani elektronik: ${signedAtStr}`, pageWidth - margin - 32, sigY + 30, { align: 'center' });
       doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
     }
   } else {
@@ -677,11 +671,11 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-  const eventDateStr = new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const eventDateStr = formatWitaDate(booking.startDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   doc.text(`Tgl Acara : ${eventDateStr}`, 112, gridY + 18);
   
-  const printedDateStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' } as any);
-  doc.text(`Dicetak    : ${printedDateStr} WITA`, 112, gridY + 24);
+  const printedDateStr = formatWitaDateTime(new Date(), 'long');
+  doc.text(`Dicetak    : ${printedDateStr}`, 112, gridY + 24);
 
   // Divider Line
   let currentY = gridY + cardHeight + 6;
@@ -851,7 +845,7 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   
-  const dateStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const dateStr = formatWitaTodayLong();
   const rightSigX = 155;
   const leftSigX = 55;
   const sigMode = config?.receiptSignatureMode || 'both';

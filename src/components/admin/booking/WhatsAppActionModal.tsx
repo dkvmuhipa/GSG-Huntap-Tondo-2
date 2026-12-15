@@ -29,6 +29,7 @@ import {
   generateContractSignMessage
 } from '../../../lib/whatsapp';
 import { ensureBookingSignToken, resetTenantContractSignature } from '../../../lib/db';
+import { formatWitaDateTime } from '../../../lib/dateUtils';
 import { sendAutomatedWhatsAppMessage } from '../../../services/whatsappGatewayService';
 
 export type TemplateType = 'approval' | 'reminder' | 'receipt' | 'hminus1' | 'contractSign';
@@ -68,9 +69,10 @@ export default function WhatsAppActionModal({
     setApiFeedback(null);
 
     try {
+      const knownCode = booking.signedWithCode || booking.signToken;
       const token = forceReset
         ? await resetTenantContractSignature(booking.id, booking.startDate)
-        : await ensureBookingSignToken(booking.id, booking.signToken, {
+        : await ensureBookingSignToken(booking.id, knownCode, {
             isSigned: Boolean(booking.tenantSignedAt),
             referenceDate: booking.startDate,
           });
@@ -100,8 +102,9 @@ export default function WhatsAppActionModal({
       return;
     }
 
-    if (booking.signToken) {
-      setSignUrl(getContractSignUrl(booking.id, booking.signToken));
+    const existingCode = booking.signedWithCode || booking.signToken;
+    if (existingCode) {
+      setSignUrl(getContractSignUrl(booking.id, existingCode));
     } else {
       setSignUrl('');
     }
@@ -181,7 +184,7 @@ export default function WhatsAppActionModal({
   const handleSendWhatsAppManual = () => {
     if (!booking?.phone || !customMessage) return;
     const url = createWhatsAppUrl(booking.phone, customMessage);
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleSendAutomated = async () => {
@@ -326,14 +329,7 @@ export default function WhatsAppActionModal({
                       Sudah ditandatangani oleh {booking.tenantSignedName || booking.customerName}
                     </p>
                     <p className="text-[11px] text-emerald-700">
-                      Pada{' '}
-                      {new Date(booking.tenantSignedAt).toLocaleString('id-ID', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      Pada {formatWitaDateTime(booking.tenantSignedAt, 'short')}
                     </p>
                   </div>
                   <button

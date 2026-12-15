@@ -104,12 +104,14 @@ export default function SignaturePad({ onChange, disabled = false }: SignaturePa
           ref={canvasRef}
           width={500}
           height={200}
+          role="img"
+          aria-label="Area tanda tangan elektronik"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={finishStroke}
           onPointerCancel={finishStroke}
           onPointerLeave={finishStroke}
-          className={`w-full h-44 sm:h-48 touch-none block ${
+          className={`w-full aspect-[5/2] touch-none block ${
             disabled ? 'cursor-not-allowed opacity-60' : 'cursor-crosshair'
           }`}
         />
@@ -131,7 +133,7 @@ export default function SignaturePad({ onChange, disabled = false }: SignaturePa
           type="button"
           onClick={handleClear}
           disabled={disabled || !hasInk}
-          className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] hover:bg-[#F1F3F5] text-[#475569] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          className="min-h-[44px] px-3.5 py-2 rounded-lg border border-[#E5E7EB] bg-[#F8F9FA] hover:bg-[#F1F3F5] text-[#475569] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Ulangi / Hapus</span>

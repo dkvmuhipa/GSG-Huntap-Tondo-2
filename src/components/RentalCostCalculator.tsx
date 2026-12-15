@@ -160,7 +160,7 @@ Mohon informasi ketersediaan tanggal dan verifikasi jadwal acara saya. Terima ka
     const encoded = encodeURIComponent(msg);
     const phone = config?.contactPhone || '6282226151215';
     const cleanPhone = phone.replace(/\D/g, '').replace(/^0/, '62');
-    window.open(`https://wa.me/${cleanPhone}?text=${encoded}`, '_blank');
+    window.open(`https://wa.me/${cleanPhone}?text=${encoded}`, '_blank', 'noopener,noreferrer');
   };
 
   return (

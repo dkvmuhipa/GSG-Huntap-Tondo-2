@@ -1,5 +1,6 @@
 import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { formatWitaDateTime } from '../lib/dateUtils';
 import { 
   formatWhatsAppPhoneNumber, 
   generateBookingApprovalMessage, 
@@ -262,7 +263,7 @@ Gedung Serbaguna Huntap Tondo 2
 ----------------------------------------
 Halo! Ini adalah pesan uji coba otomatis dari Sistem Informasi GSG Huntap Tondo 2.
 
-Waktu Kirim: ${new Date().toLocaleString('id-ID')}
+Waktu Kirim: ${formatWitaDateTime(new Date(), 'long')}
 Provider: ${config.provider.toUpperCase()}
 Status: *BERHASIL TERHUBUNG* ✅`;
 
