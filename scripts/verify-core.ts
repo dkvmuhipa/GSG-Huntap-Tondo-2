@@ -3,6 +3,7 @@ import {
   getLocalDateISO,
   getOffsetLocalDateISO,
   parseLocalDate,
+  formatWitaDate,
   formatWitaDateTime,
 } from '../src/lib/dateUtils';
 import { PROFESSIONAL_SIGN_CODE_REGEX, generateSignToken } from '../src/lib/db';
@@ -19,6 +20,11 @@ const parsedLocal = parseLocalDate('2026-12-26');
 assert.equal(parsedLocal.getFullYear(), 2026);
 assert.equal(parsedLocal.getMonth(), 11);
 assert.equal(parsedLocal.getDate(), 26);
+
+const dateOnlyFmt = formatWitaDate('2026-12-26');
+assert.ok(dateOnlyFmt.includes('26') && dateOnlyFmt.includes('2026'));
+const utcRolloverFmt = formatWitaDate('2026-12-15T17:30:00.000Z');
+assert.ok(utcRolloverFmt.includes('16') && utcRolloverFmt.includes('2026'));
 
 // 2. E-sign short code format & year anchoring
 const code = generateSignToken('2027-02-10');

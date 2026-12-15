@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { formatWitaDateTime } from '../lib/dateUtils';
 import { 
   ShieldCheck, 
   ShieldAlert, 
@@ -264,13 +265,7 @@ export default function DocumentVerification() {
                         </span>
                         <p className="text-[11px] text-gray-500 font-medium mt-1">
                           Oleh {docData.tenantSignedName || docData.customerName} •{' '}
-                          {new Date(docData.tenantSignedAt).toLocaleString('id-ID', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          {formatWitaDateTime(docData.tenantSignedAt, 'short')}
                         </p>
                       </div>
                     ) : (

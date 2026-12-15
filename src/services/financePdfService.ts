@@ -527,8 +527,8 @@ export const buildFinanceReportDoc = async (
         doc.setTextColor(255, 255, 255);
         doc.text(`PERIODE: TAHUN ${activeYear}`, margin, 40);
       } else if (filterMode === 'custom') {
-        const startLabel = customStartDate ? new Date(customStartDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Awal';
-        const endLabel = customEndDate ? new Date(customEndDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sekarang';
+        const startLabel = customStartDate ? formatWitaDate(customStartDate, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Awal';
+        const endLabel = customEndDate ? formatWitaDate(customEndDate, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sekarang';
         doc.setFontSize(9);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(255, 255, 255);
@@ -616,7 +616,7 @@ export const buildFinanceReportDoc = async (
     section1Title = `I. RINGKASAN SALDO KAS (PER AKHIR TAHUN ${activeYear})`;
     totalLabel = `TOTAL SALDO PER AKHIR TAHUN ${activeYear}`;
   } else if (filterMode === 'custom' && customEndDate) {
-    const endLabel = new Date(customEndDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    const endLabel = formatWitaDate(customEndDate, { day: 'numeric', month: 'short', year: 'numeric' });
     section1Title = `I. RINGKASAN SALDO KAS (PER ${endLabel.toUpperCase()})`;
     totalLabel = `TOTAL SALDO PER ${endLabel.toUpperCase()}`;
   }
@@ -753,8 +753,8 @@ export const buildFinanceReportDoc = async (
   } else if (filterMode === 'annual') {
     recapTitle += ` (TAHUN ${activeYear})`;
   } else if (filterMode === 'custom') {
-    const startLabel = customStartDate ? new Date(customStartDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : 'Awal';
-    const endLabel = customEndDate ? new Date(customEndDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sekarang';
+    const startLabel = customStartDate ? formatWitaDate(customStartDate, { day: 'numeric', month: 'short' }) : 'Awal';
+    const endLabel = customEndDate ? formatWitaDate(customEndDate, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sekarang';
     recapTitle += ` (${startLabel.toUpperCase()} - ${endLabel.toUpperCase()})`;
   }
   doc.text(recapTitle, margin + 5, finalRecapY + 2);

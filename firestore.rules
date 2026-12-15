@@ -27,6 +27,21 @@ service cloud.firestore {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidTenantSignaturePayload(data) {
+      return data.tenantConsentAccepted == true &&
+             data.tenantSignatureDataUrl is string &&
+             data.tenantSignatureDataUrl.matches('^data:image/png;base64,.*') &&
+             data.tenantSignatureDataUrl.size() > 100 &&
+             data.tenantSignatureDataUrl.size() <= 150000 &&
+             data.tenantSignedName is string &&
+             data.tenantSignedName.size() >= 2 &&
+             data.tenantSignedName.size() <= 120 &&
+             data.tenantSignedAt is string &&
+             data.tenantSignedAt.size() <= 50 &&
+             (!('signedContractClauses' in data) ||
+              (data.signedContractClauses is list && data.signedContractClauses.size() <= 15));
+    }
+
     function hasAnyRole(roles) {
       return isSignedIn() && (
         getUserEmail() == "dkvsmkmuhipa@gmail.com" || 
@@ -217,18 +232,7 @@ service cloud.firestore {
          exists(/databases/$(database)/documents/contract_sign_links/$(incoming().signedWithCode)) &&
          get(/databases/$(database)/documents/contract_sign_links/$(incoming().signedWithCode)).data.bookingId == docId &&
          get(/databases/$(database)/documents/contract_sign_links/$(incoming().signedWithCode)).data.active == true &&
-         incoming().tenantConsentAccepted == true &&
-         incoming().tenantSignatureDataUrl is string &&
-         incoming().tenantSignatureDataUrl.matches('^data:image/png;base64,.*') &&
-         incoming().tenantSignatureDataUrl.size() > 100 &&
-         incoming().tenantSignatureDataUrl.size() <= 150000 &&
-         incoming().tenantSignedName is string &&
-         incoming().tenantSignedName.size() >= 2 &&
-         incoming().tenantSignedName.size() <= 120 &&
-         incoming().tenantSignedAt is string &&
-         incoming().tenantSignedAt.size() <= 50 &&
-         (!('signedContractClauses' in incoming()) ||
-          (incoming().signedContractClauses is list && incoming().signedContractClauses.size() <= 15))) ||
+         isValidTenantSignaturePayload(incoming())) ||
         // Fallback kompatibilitas link lama berbasis signToken pada dokumen bookings
         ('signToken' in existing() &&
          existing().signToken is string &&
@@ -236,18 +240,7 @@ service cloud.firestore {
          !('tenantSignedAt' in existing()) &&
          incoming().diff(existing()).affectedKeys().hasOnly(['tenantSignatureDataUrl', 'tenantSignedName', 'tenantSignedAt', 'tenantConsentAccepted', 'signedContractClauses', 'updatedAt']) &&
          incoming().signToken == existing().signToken &&
-         incoming().tenantConsentAccepted == true &&
-         incoming().tenantSignatureDataUrl is string &&
-         incoming().tenantSignatureDataUrl.matches('^data:image/png;base64,.*') &&
-         incoming().tenantSignatureDataUrl.size() > 100 &&
-         incoming().tenantSignatureDataUrl.size() <= 150000 &&
-         incoming().tenantSignedName is string &&
-         incoming().tenantSignedName.size() >= 2 &&
-         incoming().tenantSignedName.size() <= 120 &&
-         incoming().tenantSignedAt is string &&
-         incoming().tenantSignedAt.size() <= 50 &&
-         (!('signedContractClauses' in incoming()) ||
-          (incoming().signedContractClauses is list && incoming().signedContractClauses.size() <= 15)))
+         isValidTenantSignaturePayload(incoming()))
       );
       allow delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
     }
