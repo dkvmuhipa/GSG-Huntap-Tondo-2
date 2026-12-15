@@ -14,7 +14,8 @@ import {
   limit,
   getDocs,
   where,
-  writeBatch
+  writeBatch,
+  deleteField
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { getLocalDateISO } from './dateUtils';
@@ -334,6 +335,77 @@ export const updateBookingStatus = async (id: string, updates: any) => {
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `bookings/${id}`);
+  }
+};
+
+export function generateSignToken(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+}
+
+export const ensureBookingSignToken = async (
+  id: string,
+  currentToken?: string
+): Promise<string> => {
+  if (typeof currentToken === 'string' && currentToken.trim().length >= 16) {
+    return currentToken.trim();
+  }
+  const token = generateSignToken();
+  try {
+    await updateDoc(doc(db, 'bookings', id), {
+      signToken: token,
+      updatedAt: serverTimestamp(),
+    });
+    return token;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `bookings/${id}`);
+    throw err;
+  }
+};
+
+export const submitTenantContractSignature = async (
+  id: string,
+  payload: {
+    tenantSignatureDataUrl: string;
+    tenantSignedName: string;
+    tenantConsentAccepted: boolean;
+  }
+): Promise<{ tenantSignedAt: string }> => {
+  const tenantSignedAt = new Date().toISOString();
+  try {
+    await updateDoc(doc(db, 'bookings', id), {
+      tenantSignatureDataUrl: payload.tenantSignatureDataUrl,
+      tenantSignedName: payload.tenantSignedName.trim(),
+      tenantSignedAt,
+      tenantConsentAccepted: true,
+      updatedAt: serverTimestamp(),
+    });
+    return { tenantSignedAt };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `bookings/${id}`);
+    throw err;
+  }
+};
+
+export const resetTenantContractSignature = async (id: string): Promise<string> => {
+  const newToken = generateSignToken();
+  try {
+    await updateDoc(doc(db, 'bookings', id), {
+      signToken: newToken,
+      tenantSignatureDataUrl: deleteField(),
+      tenantSignedName: deleteField(),
+      tenantSignedAt: deleteField(),
+      tenantConsentAccepted: deleteField(),
+      updatedAt: serverTimestamp(),
+    });
+    return newToken;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `bookings/${id}`);
+    throw err;
   }
 };
 

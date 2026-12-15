@@ -15,41 +15,114 @@ import {
   Zap,
   Loader2,
   ExternalLink,
-  AlertCircle
+  AlertCircle,
+  PenTool,
+  RotateCcw
 } from 'lucide-react';
 import { 
   createWhatsAppUrl, 
   generateBookingApprovalMessage, 
   generatePaymentReminderMessage, 
   generatePaymentReceiptMessage,
-  generateHMinus1ReminderMessage
+  generateHMinus1ReminderMessage,
+  getContractSignUrl,
+  generateContractSignMessage
 } from '../../../lib/whatsapp';
+import { ensureBookingSignToken, resetTenantContractSignature } from '../../../lib/db';
 import { sendAutomatedWhatsAppMessage } from '../../../services/whatsappGatewayService';
+
+export type TemplateType = 'approval' | 'reminder' | 'receipt' | 'hminus1' | 'contractSign';
 
 interface WhatsAppActionModalProps {
   isOpen: boolean;
   onClose: () => void;
   booking: any;
   config?: any;
+  initialTemplate?: TemplateType;
 }
-
-type TemplateType = 'approval' | 'reminder' | 'receipt' | 'hminus1';
 
 export default function WhatsAppActionModal({
   isOpen,
   onClose,
   booking,
-  config
+  config,
+  initialTemplate
 }: WhatsAppActionModalProps) {
   const [activeTemplate, setActiveTemplate] = useState<TemplateType>('approval');
   const [customMessage, setCustomMessage] = useState('');
   const [isCopied, setIsCopied] = useState(false);
   const [isSendingViaApi, setIsSendingViaApi] = useState(false);
   const [apiFeedback, setApiFeedback] = useState<{ success: boolean; message: string } | null>(null);
+  const [signUrl, setSignUrl] = useState('');
+  const [isPreparingSignLink, setIsPreparingSignLink] = useState(false);
+  const [isResettingSign, setIsResettingSign] = useState(false);
+  const [isLinkCopied, setIsLinkCopied] = useState(false);
+
+  const prepareContractSignMessage = async (forceReset = false) => {
+    if (!booking?.id) return;
+    if (forceReset) {
+      setIsResettingSign(true);
+    } else {
+      setIsPreparingSignLink(true);
+    }
+    setApiFeedback(null);
+
+    try {
+      const token = forceReset
+        ? await resetTenantContractSignature(booking.id)
+        : await ensureBookingSignToken(booking.id, booking.signToken);
+      const url = getContractSignUrl(booking.id, token);
+      setSignUrl(url);
+      setCustomMessage(generateContractSignMessage(booking, url, config));
+    } catch (err: any) {
+      console.error('Gagal menyiapkan link tanda tangan:', err);
+      setApiFeedback({
+        success: false,
+        message: err?.message || 'Gagal membuat tautan tanda tangan elektronik.'
+      });
+    } finally {
+      setIsPreparingSignLink(false);
+      setIsResettingSign(false);
+    }
+  };
 
   useEffect(() => {
-    if (!booking) return;
+    if (!isOpen || !booking) return;
     setApiFeedback(null);
+    setIsLinkCopied(false);
+
+    if (initialTemplate === 'contractSign') {
+      setActiveTemplate('contractSign');
+      void prepareContractSignMessage(false);
+      return;
+    }
+
+    if (booking.signToken) {
+      setSignUrl(getContractSignUrl(booking.id, booking.signToken));
+    } else {
+      setSignUrl('');
+    }
+
+    if (initialTemplate === 'approval') {
+      setActiveTemplate('approval');
+      setCustomMessage(generateBookingApprovalMessage(booking, config));
+      return;
+    }
+    if (initialTemplate === 'reminder') {
+      setActiveTemplate('reminder');
+      setCustomMessage(generatePaymentReminderMessage(booking, config));
+      return;
+    }
+    if (initialTemplate === 'receipt') {
+      setActiveTemplate('receipt');
+      setCustomMessage(generatePaymentReceiptMessage(booking, config));
+      return;
+    }
+    if (initialTemplate === 'hminus1') {
+      setActiveTemplate('hminus1');
+      setCustomMessage(generateHMinus1ReminderMessage(booking, config));
+      return;
+    }
 
     // Calculate if event is tomorrow
     let isEventTomorrow = false;
@@ -76,13 +149,15 @@ export default function WhatsAppActionModal({
       setActiveTemplate('approval');
       setCustomMessage(generateBookingApprovalMessage(booking, config));
     }
-  }, [booking, config, isOpen]);
+  }, [isOpen, booking?.id, initialTemplate]);
 
   const handleTemplateChange = (tmpl: TemplateType) => {
     setActiveTemplate(tmpl);
     setApiFeedback(null);
     if (!booking) return;
-    if (tmpl === 'approval') {
+    if (tmpl === 'contractSign') {
+      void prepareContractSignMessage(false);
+    } else if (tmpl === 'approval') {
       setCustomMessage(generateBookingApprovalMessage(booking, config));
     } else if (tmpl === 'reminder') {
       setCustomMessage(generatePaymentReminderMessage(booking, config));
@@ -166,7 +241,7 @@ export default function WhatsAppActionModal({
             <label className="block text-[10px] font-black uppercase text-gray-400 tracking-wider mb-2">
               Pilih Template Notifikasi
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1 bg-gray-50 rounded-2xl border border-gray-100">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-1 bg-gray-50 rounded-2xl border border-gray-100">
               <button
                 type="button"
                 onClick={() => handleTemplateChange('approval')}
@@ -218,8 +293,89 @@ export default function WhatsAppActionModal({
                 <Bell className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Reminder H-1</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => handleTemplateChange('contractSign')}
+                className={`col-span-2 sm:col-span-1 py-2 px-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  activeTemplate === 'contractSign'
+                    ? 'bg-white text-[#1E40AF] shadow-sm'
+                    : 'text-gray-400 hover:text-gray-600'
+                }`}
+              >
+                <PenTool className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Link TTD</span>
+              </button>
             </div>
           </div>
+
+          {activeTemplate === 'contractSign' && (
+            <div className="mt-4">
+              {isPreparingSignLink ? (
+                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-100 text-xs text-[#1E40AF] font-semibold flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <span>Menyiapkan tautan tanda tangan aman...</span>
+                </div>
+              ) : booking.tenantSignedAt ? (
+                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="text-xs text-emerald-900">
+                    <p className="font-bold">
+                      Sudah ditandatangani oleh {booking.tenantSignedName || booking.customerName}
+                    </p>
+                    <p className="text-[11px] text-emerald-700">
+                      Pada{' '}
+                      {new Date(booking.tenantSignedAt).toLocaleString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isResettingSign}
+                    onClick={() => void prepareContractSignMessage(true)}
+                    className="px-3 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{isResettingSign ? 'Mereset...' : 'Reset TTD & Buat Link Baru'}</span>
+                  </button>
+                </div>
+              ) : signUrl ? (
+                <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#1E40AF]">
+                      Tautan TTD siap dikirim ke Pihak Kedua
+                    </p>
+                    <p className="text-[11px] font-mono text-blue-700/80 truncate">{signUrl}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(signUrl);
+                      setIsLinkCopied(true);
+                      setTimeout(() => setIsLinkCopied(false), 2000);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-white hover:bg-blue-100 text-[#1E40AF] border border-blue-200 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    {isLinkCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700">Link Tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Salin Link Saja</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          )}
 
           {/* Interactive Message Preview & Editor */}
           <div className="mt-4">

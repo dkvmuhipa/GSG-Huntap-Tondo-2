@@ -11,7 +11,8 @@ import {
   XCircle, 
   Clock,
   Eye,
-  Pencil
+  Pencil,
+  PenTool
 } from 'lucide-react';
 import { formatWhatsAppPhoneNumber } from '../../../lib/whatsapp';
 
@@ -24,6 +25,7 @@ interface BookingTableProps {
   onPreviewContract?: (booking: any) => void;
   onPreviewReceipt?: (booking: any) => void;
   onEditBooking?: (booking: any) => void;
+  onSendSignLink?: (booking: any) => void;
   handleDelete: (id: string) => void;
   handleStatusChange: (id: string, newStatus: string) => void;
   onOpenWhatsApp?: (booking: any) => void;
@@ -38,10 +40,28 @@ export default function BookingTable({
   onPreviewContract,
   onPreviewReceipt,
   onEditBooking,
+  onSendSignLink,
   handleDelete,
   handleStatusChange,
   onOpenWhatsApp,
 }: BookingTableProps) {
+  const renderSignatureBadge = (booking: any) => {
+    if (booking.tenantSignedAt) {
+      return (
+        <span className="inline-flex items-center gap-1 bg-[#F0FDF4] text-[#15803D] px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#BBF7D0]">
+          <PenTool className="w-2.5 h-2.5" /> TTD Sah
+        </span>
+      );
+    }
+    if (booking.signToken) {
+      return (
+        <span className="inline-flex items-center gap-1 bg-[#EFF6FF] text-[#1E40AF] px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#BFDBFE]">
+          <PenTool className="w-2.5 h-2.5" /> Menunggu TTD
+        </span>
+      );
+    }
+    return null;
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -119,7 +139,10 @@ export default function BookingTable({
                     </p>
                   </td>
                   <td className="px-6 py-5 text-center">
-                    {getStatusBadge(booking.status)}
+                    <div className="flex flex-col items-center justify-center gap-1">
+                      {getStatusBadge(booking.status)}
+                      {renderSignatureBadge(booking)}
+                    </div>
                   </td>
                   <td className="px-6 py-5">
                     <div className="flex flex-col items-center justify-center gap-1.5">
@@ -179,6 +202,16 @@ export default function BookingTable({
                       >
                         <FileText className="w-4 h-4" />
                       </button>
+                      {onSendSignLink && (
+                        <button
+                          type="button"
+                          onClick={() => onSendSignLink(booking)}
+                          className="p-2.5 bg-[#EFF6FF] text-[#1E40AF] rounded-lg border border-[#BFDBFE] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+                          title="Kirim Link TTD Digital ke Pihak Kedua"
+                        >
+                          <PenTool className="w-4 h-4" />
+                        </button>
+                      )}
                       <button 
                         onClick={() => onPreviewReceipt ? onPreviewReceipt(booking) : generateReceipt(booking)} 
                         className="p-2.5 bg-[#F0FDF4] text-[#15803D] rounded-lg border border-[#BBF7D0] hover:bg-[#DCFCE7] transition-colors" 
@@ -249,7 +282,10 @@ export default function BookingTable({
                     {new Date(booking.startDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
                   </p>
                 </div>
-                {getStatusBadge(booking.status)}
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  {getStatusBadge(booking.status)}
+                  {renderSignatureBadge(booking)}
+                </div>
               </div>
 
               <div className="bg-[#FAFAFA] border border-[#E4E4E7] rounded-lg p-3.5 space-y-2">
@@ -312,6 +348,16 @@ export default function BookingTable({
                 >
                   <FileText className="w-4 h-4" /> Kontrak
                 </button>
+                {onSendSignLink && (
+                  <button
+                    type="button"
+                    onClick={() => onSendSignLink(booking)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-[#EFF6FF] text-[#1E40AF] py-2.5 rounded-lg font-medium text-xs border border-[#BFDBFE] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+                    title="Kirim Link TTD Digital ke Pihak Kedua"
+                  >
+                    <PenTool className="w-4 h-4" /> Link TTD
+                  </button>
+                )}
                 <button 
                   onClick={() => onPreviewReceipt ? onPreviewReceipt(booking) : generateReceipt(booking)} 
                   className="flex-1 flex items-center justify-center gap-2 bg-[#F0FDF4] text-[#15803D] py-2.5 rounded-lg font-medium text-xs border border-[#BBF7D0] hover:bg-[#DCFCE7] transition-colors" 

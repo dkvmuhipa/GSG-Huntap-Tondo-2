@@ -14,7 +14,8 @@ import {
   Clock, 
   Search, 
   ExternalLink,
-  Lock
+  Lock,
+  PenTool
 } from 'lucide-react';
 
 export default function DocumentVerification() {
@@ -249,6 +250,36 @@ export default function DocumentVerification() {
                     {docData.paymentStatus === 'paid' || docData.status === 'completed' ? 'Lunas / Sah' : 'Terdaftar (Pending)'}
                   </span>
                 </div>
+
+                {docType === 'booking' && (
+                  <div className="flex items-start justify-between gap-4 pt-3 border-t border-gray-100">
+                    <div className="flex items-center gap-2.5 text-gray-400">
+                      <PenTool className="w-4 h-4 text-primary shrink-0" />
+                      <span className="text-xs font-bold text-gray-500">Status TTD Pihak Kedua:</span>
+                    </div>
+                    {docData.tenantSignedAt ? (
+                      <div className="text-right">
+                        <span className="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-black uppercase tracking-wider">
+                          Ditandatangani Elektronik
+                        </span>
+                        <p className="text-[11px] text-gray-500 font-medium mt-1">
+                          Oleh {docData.tenantSignedName || docData.customerName} •{' '}
+                          {new Date(docData.tenantSignedAt).toLocaleString('id-ID', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </p>
+                      </div>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">
+                        Menunggu TTD Pihak Kedua
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Security Seal Note */}

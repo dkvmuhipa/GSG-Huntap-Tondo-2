@@ -34,6 +34,7 @@ const AccountRules = React.lazy(() => import('./pages/admin/AccountRules'));
 const RulesProcedures = React.lazy(() => import('./pages/RulesProcedures'));
 const Login = React.lazy(() => import('./pages/admin/Login'));
 const DocumentVerification = React.lazy(() => import('./pages/DocumentVerification'));
+const ContractSignPage = React.lazy(() => import('./pages/ContractSignPage'));
 const AuditTrailManager = React.lazy(() => import('./pages/admin/AuditTrailManager'));
 
 
@@ -133,6 +134,7 @@ export default function App() {
           </Route>
           <Route path="/login" element={<Login />} />
           <Route path="/verifikasi" element={<DocumentVerification />} />
+          <Route path="/sign/:bookingId" element={<ContractSignPage />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<DashboardOverview />} />
             <Route path="bookings" element={<BookingManager />} />

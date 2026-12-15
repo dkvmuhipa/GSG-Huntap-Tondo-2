@@ -93,6 +93,11 @@ interface BookingData {
   packageTitle?: string;
   packageName?: string; // fallback
   receiptItemDescription?: string;
+  signToken?: string;
+  tenantSignatureDataUrl?: string;
+  tenantSignedName?: string;
+  tenantSignedAt?: string;
+  tenantConsentAccepted?: boolean;
   status: string;
   paymentStatus?: string;
   selectedInventory?: Record<string, number>;
@@ -343,6 +348,7 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
 
   // --- SIGNATURE BLOCK ---
   const sigY = currentY + 14;
+  doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.text('PIHAK PERTAMA (PENGELOLA)', margin + 32, sigY, { align: 'center' });
@@ -356,7 +362,8 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   
   doc.setFontSize(7.5);
   doc.text('PENGELOLA GEDUNG SERBAGUNA', margin + 32, sigY + 26, { align: 'center' });
-  doc.text(booking.customerName.toUpperCase(), pageWidth - margin - 32, sigY + 26, { align: 'center' });
+  const tenantDisplayName = (booking.tenantSignedName || booking.customerName || 'PENYEWA').toUpperCase();
+  doc.text(tenantDisplayName, pageWidth - margin - 32, sigY + 26, { align: 'center' });
 
   // Draw Bendahara Signature if uploaded
   if (bendaharaSig) {
@@ -369,6 +376,35 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
 
   // RENDER THE AUTHENTIC DIGITAL STAMP OVER PIHAK PERTAMA'S SIGNATURE
   drawDigitalStamp(doc, margin + 32, sigY + 15, stampImg);
+
+  // Draw Pihak Kedua (Tenant) Digital Signature if signed
+  if (booking.tenantSignatureDataUrl) {
+    try {
+      doc.addImage(booking.tenantSignatureDataUrl, 'PNG', pageWidth - margin - 52, sigY + 2, 40, 17);
+    } catch (e) {
+      console.error('Failed to add Pihak Kedua signature to contract:', e);
+    }
+    if (booking.tenantSignedAt) {
+      const signedAtStr = new Date(booking.tenantSignedAt).toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.5);
+      doc.setTextColor(21, 128, 61);
+      doc.text(`Ditandatangani elektronik: ${signedAtStr}`, pageWidth - margin - 32, sigY + 30, { align: 'center' });
+      doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
+    }
+  } else {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(6);
+    doc.setTextColor(accentSlate[0], accentSlate[1], accentSlate[2]);
+    doc.text('Menunggu tanda tangan elektronik', pageWidth - margin - 32, sigY + 13, { align: 'center' });
+    doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
+  }
 
   // Official Verification QR Code
   try {

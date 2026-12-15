@@ -142,3 +142,61 @@ Terima kasih,
 *Pengurus GSG Huntap Tondo 2*`;
 }
 
+export function getContractSignUrl(bookingId: string, signToken: string): string {
+  const origin =
+    typeof window !== 'undefined' && window.location.origin
+      ? window.location.origin
+      : 'https://gsg-huntap-tondo-2.web.app';
+  return `${origin}/sign/${encodeURIComponent(bookingId)}?token=${encodeURIComponent(signToken)}`;
+}
+
+export function generateContractSignMessage(
+  booking: any,
+  signUrl: string,
+  config?: any
+): string {
+  const customerName = booking.customerName || 'Bapak/Ibu';
+  const purpose = booking.purpose || 'Acara Warga';
+  const dateStr = booking.startDate
+    ? new Date(booking.startDate).toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : '-';
+  const packageDisplay =
+    booking.receiptItemDescription?.trim() ||
+    booking.packageTitle ||
+    booking.packageName ||
+    config?.receiptDefaultPackageName ||
+    'Paket Standar';
+  const totalAmount = Number(booking.amount || 0).toLocaleString('id-ID');
+  const contactName = config?.reportBendaharaName || 'Pengurus GSG Huntap Tondo 2';
+
+  return `✍️ *PERSETUJUAN & TANDA TANGAN DIGITAL KONTRAK SEWA*
+*Gedung Serbaguna Huntap Tondo 2*
+----------------------------------------
+Yth. *${customerName}*,
+
+Mohon kesediaannya untuk membaca dan menandatangani secara elektronik *Surat Perjanjian Sewa-Menyewa Fasilitas Gedung* berikut:
+
+📋 *Ringkasan Perjanjian:*
+• Keperluan: *${purpose}*
+• Paket: ${packageDisplay}
+• Tanggal Acara: *${dateStr}*
+• Total Biaya Sewa: *Rp ${totalAmount}*
+
+🔗 *Tautan Tanda Tangan Elektronik:*
+${signUrl}
+
+🔒 *Petunjuk Singkat:*
+1. Buka tautan di atas melalui browser HP Anda.
+2. Masukkan *4 digit terakhir nomor WhatsApp* yang terdaftar sebagai verifikasi keamanan.
+3. Coretkan tanda tangan di kotak kanvas lalu klik *Setujui & Tandatangani*.
+4. Setelah selesai, PDF Surat Perjanjian bertanda tangan lengkap kedua pihak dapat langsung diunduh.
+
+Terima kasih atas kerja samanya,
+*${contactName}*`;
+}
+

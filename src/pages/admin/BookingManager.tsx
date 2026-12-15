@@ -54,7 +54,7 @@ import BookingTable from '../../components/admin/booking/BookingTable';
 import BookingCalendar from '../../components/admin/booking/BookingCalendar';
 import BookingFormModal from '../../components/admin/booking/BookingFormModal';
 import LayoutReviewModal from '../../components/admin/booking/LayoutReviewModal';
-import WhatsAppActionModal from '../../components/admin/booking/WhatsAppActionModal';
+import WhatsAppActionModal, { TemplateType } from '../../components/admin/booking/WhatsAppActionModal';
 import BookingActionAlerts from '../../components/admin/booking/BookingActionAlerts';
 import PdfPreviewModal from '../../components/ui/PdfPreviewModal';
 import { buildMonthlySchedulePosterDoc } from '../../services/schedulePosterPdfService';
@@ -96,7 +96,12 @@ export default function BookingManager() {
 
   // Layout Review Modal State
   const [selectedBookingForLayoutReview, setSelectedBookingForLayoutReview] = useState<any | null>(null);
-  const [selectedBookingForWA, setSelectedBookingForWA] = useState<any | null>(null);
+  const [selectedBookingForWAId, setSelectedBookingForWAId] = useState<string | null>(null);
+  const [waModalInitialTemplate, setWaModalInitialTemplate] = useState<TemplateType | undefined>(undefined);
+  const selectedBookingForWA = useMemo(
+    () => (selectedBookingForWAId ? bookings.find(b => b.id === selectedBookingForWAId) || null : null),
+    [bookings, selectedBookingForWAId]
+  );
   const [pdfPreviewModal, setPdfPreviewModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -821,9 +826,16 @@ export default function BookingManager() {
                 onPreviewContract={handlePreviewContract}
                 onPreviewReceipt={handlePreviewReceipt}
                 onEditBooking={handleOpenEditModal}
+                onSendSignLink={(booking) => {
+                  setWaModalInitialTemplate('contractSign');
+                  setSelectedBookingForWAId(booking.id);
+                }}
                 handleDelete={handleDelete}
                 handleStatusChange={handleStatusChange}
-                onOpenWhatsApp={(booking) => setSelectedBookingForWA(booking)}
+                onOpenWhatsApp={(booking) => {
+                  setWaModalInitialTemplate(undefined);
+                  setSelectedBookingForWAId(booking.id);
+                }}
               />
             </motion.div>
           ) : (
@@ -856,9 +868,13 @@ export default function BookingManager() {
 
       <WhatsAppActionModal 
         isOpen={!!selectedBookingForWA}
-        onClose={() => setSelectedBookingForWA(null)}
+        onClose={() => {
+          setSelectedBookingForWAId(null);
+          setWaModalInitialTemplate(undefined);
+        }}
         booking={selectedBookingForWA}
         config={config}
+        initialTemplate={waModalInitialTemplate}
       />
 
       <PdfPreviewModal 
