@@ -38,18 +38,129 @@ export interface BuildFinanceReportParams {
   totalOps: number;
 }
 
+interface ResolvedKwitansiDetails {
+  partyLabel: string;
+  partyText: string;
+  purposeText: string;
+  dateLabel: string;
+  dateText: string;
+}
+
+function formatKwitansiDate(rawDate: unknown): string {
+  const raw = typeof rawDate === 'string' ? rawDate.trim() : '';
+  if (!raw) return '-';
+  try {
+    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const parsed = isoMatch
+      ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]))
+      : new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return raw;
+    return parsed.toLocaleDateString('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  } catch {
+    return raw;
+  }
+}
+
+export function resolveKwitansiDetails(tx: any): ResolvedKwitansiDetails {
+  const isExpense = tx?.type === 'expense';
+  const partyLabel = isExpense ? 'Dibayarkan Kepada' : 'Diterima Dari';
+
+  const rawSource = String(tx?.source || '').trim();
+  const rawOrg = String(tx?.organizerName || '').trim();
+  const rawNotes = String(tx?.notes || '').trim();
+
+  let partyText = '';
+  let purposeText = '';
+
+  const sewaMatch = rawSource.match(/^sewa:\s*(.+?)\s*\(([^()]+)\)\s*$/i);
+  if (sewaMatch) {
+    const eventName = sewaMatch[1].trim();
+    const customerName = sewaMatch[2].trim();
+    partyText =
+      rawOrg && rawOrg.toLowerCase() !== customerName.toLowerCase()
+        ? `${customerName} — ${rawOrg}`
+        : customerName;
+    const notesSuffix =
+      rawNotes && rawNotes.toLowerCase() !== eventName.toLowerCase() ? ` (${rawNotes})` : '';
+    purposeText = `Sewa Gedung Serbaguna — ${eventName}${notesSuffix}`;
+  } else {
+    partyText =
+      rawOrg && rawOrg.toLowerCase() !== rawSource.toLowerCase()
+        ? `${rawSource || '-'} — ${rawOrg}`
+        : rawSource || '-';
+    const catLabel = displayCategory(tx?.category || 'umum');
+    purposeText = isExpense
+      ? rawNotes
+        ? `${catLabel} — ${rawNotes}`
+        : `Pengeluaran ${catLabel}`
+      : rawNotes || `Pembayaran ${catLabel}`;
+  }
+
+  let dateLabel = 'Tanggal Transaksi';
+  let dateText = '-';
+  if (tx?.eventDate) {
+    dateLabel = 'Tanggal Kegiatan';
+    dateText = formatKwitansiDate(tx.eventDate);
+  } else {
+    if (tx?.category === 'sewa') {
+      dateLabel = 'Tanggal Kegiatan';
+    }
+    dateText = formatKwitansiDate(tx?.date);
+  }
+
+  return { partyLabel, partyText, purposeText, dateLabel, dateText };
+}
+
 export const buildKwitansiDoc = async (
-  tx: any, 
+  tx: any,
   config: any
 ): Promise<{ doc: jsPDF; filename: string }> => {
   const bendaharaSig = config?.reportBendaharaSignature ? await getTransparentPNG(config.reportBendaharaSignature) : null;
   const financeSig = config?.reportFinanceSignature ? await getTransparentPNG(config.reportFinanceSignature) : null;
   const stampImg = config?.reportStamp ? await getTransparentPNG(config.reportStamp) : null;
 
+  const details = resolveKwitansiDetails(tx);
+  const absAmount = Math.abs(Number(tx?.amount) || 0);
+  const terbilangText = `# ${terbilang(absAmount).trim() || 'Nol'} Rupiah #`;
+
+  // Measure wrapped text blocks first so footer and pageHeight never collide with long text
+  const measureDoc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [210, 135] });
+  const valueX = 48;
+  const maxValWidth = 150;
+  const startY = 35;
+  const lineH = 4.5;
+
+  measureDoc.setFont('helvetica', 'bold');
+  measureDoc.setFontSize(9);
+  const partyLines: string[] = measureDoc.splitTextToSize(details.partyText, maxValWidth);
+
+  measureDoc.setFont('helvetica', 'italic');
+  measureDoc.setFontSize(8.5);
+  const terbilangLines: string[] = measureDoc.splitTextToSize(terbilangText, 146);
+
+  measureDoc.setFont('helvetica', 'normal');
+  measureDoc.setFontSize(8.8);
+  const purposeLines: string[] = measureDoc.splitTextToSize(details.purposeText, maxValWidth);
+
+  const partyBlockH = Math.max(1, partyLines.length) * lineH + 6.5;
+  const terbilangBoxH = Math.max(8.5, terbilangLines.length * 4.3 + 4);
+  const terbilangBlockH = terbilangBoxH + 4.5;
+  const purposeBlockH = Math.max(1, purposeLines.length) * lineH + 6.5;
+  const dateBlockH = 10;
+
+  const contentBottomY = startY + partyBlockH + terbilangBlockH + purposeBlockH + dateBlockH;
+  const footerTopY = Math.max(contentBottomY + 4, 82);
+  const pageHeight = Math.max(135, Math.ceil(footerTopY + 48));
+
   const doc = new jsPDF({
     orientation: 'landscape',
     unit: 'mm',
-    format: [210, 110]
+    format: [210, pageHeight],
   });
 
   // Cohesive Modern Blue Palette
@@ -64,32 +175,29 @@ export const buildKwitansiDoc = async (
   doc.setTextColor(bgLight[0], bgLight[1], bgLight[2]);
   doc.setFontSize(38);
   doc.setFont('helvetica', 'bold');
-  doc.text('OFFICIAL RECEIPT', 35, 62, { angle: 12 });
+  doc.text('OFFICIAL RECEIPT', 35, Math.round(pageHeight * 0.56), { angle: 12 });
 
-  // Subtle framing border for a high-end voucher card look
+  // Outer card frame & left accent strip
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.setLineWidth(0.4);
-  doc.rect(5, 5, 200, 100, 'S');
+  doc.rect(5, 5, 200, pageHeight - 10, 'S');
 
-  // Left primary color accent strip
   doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-  doc.rect(5, 5, 3.5, 100, 'F');
-  
+  doc.rect(5, 5, 3.5, pageHeight - 10, 'F');
+
   // APP LOGO (Replicating logo.svg with brand blue)
   doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
   doc.roundedRect(14, 10, 15, 15, 2.5, 2.5, 'F');
-  
+
   doc.setDrawColor(255, 255, 255);
   doc.setLineWidth(0.5);
-  doc.line(17, 22.5, 17, 14); // Left wall
-  doc.line(17, 14, 22.5, 14); // Left roof
-  doc.line(22.5, 14, 22.5, 22.5); // Inner wall (middle)
-  doc.line(22.5, 17, 26, 17); // Right roof
-  doc.line(26, 17, 26, 22.5); // Right wall
-  // Ground
+  doc.line(17, 22.5, 17, 14);
+  doc.line(17, 14, 22.5, 14);
+  doc.line(22.5, 14, 22.5, 22.5);
+  doc.line(22.5, 17, 26, 17);
+  doc.line(26, 17, 26, 22.5);
   doc.setLineWidth(0.6);
   doc.line(16, 22.5, 27, 22.5);
-  // Windows lines
   doc.setLineWidth(0.4);
   doc.line(19, 16, 21, 16);
   doc.line(19, 18, 21, 18);
@@ -100,7 +208,7 @@ export const buildKwitansiDoc = async (
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
   doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2', 32, 15);
-  
+
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
@@ -109,352 +217,246 @@ export const buildKwitansiDoc = async (
 
   // Voucher Badge (Top Right)
   doc.setFillColor(bgLight[0], bgLight[1], bgLight[2]);
-  doc.roundedRect(154, 10, 46, 16, 2, 2, 'F');
+  doc.roundedRect(150, 10, 50, 16, 2, 2, 'F');
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.roundedRect(154, 10, 46, 16, 2, 2, 'S');
-  
+  doc.roundedRect(150, 10, 50, 16, 2, 2, 'S');
+
   doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text('KWITANSI', 159, 15);
-  
+  doc.text('KWITANSI', 155, 15.5);
+
   doc.setFontSize(6.8);
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-  doc.text(`REF: ${tx.receiptNo || 'KW-' + tx.id.substring(0, 8).toUpperCase()}`, 159, 21);
+  doc.text(`REF: ${tx.receiptNo || 'KW-' + String(tx.id || '').substring(0, 8).toUpperCase()}`, 155, 21.5);
 
   // Header Divider line
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.setLineWidth(0.4);
   doc.line(14, 29, 200, 29);
 
-  // 2. CONTENT AREA (startY = 34)
-  const startY = 34;
+  // --- 2. CONTENT AREA (Dynamic Flow Layout) ---
   const labelX = 14;
-  const valueX = 48;
-  const rowHeight = 7.5;
 
-  // Row: Terima Dari
+  // Row 1: Diterima Dari / Dibayarkan Kepada
   doc.setFontSize(8.5);
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
   doc.setFont('helvetica', 'normal');
-  doc.text('Diterima Dari', labelX, startY + 3.5);
-  doc.text(':', valueX - 3, startY + 3.5);
-  
+  doc.text(details.partyLabel, labelX, startY + 3.8);
+  doc.text(':', valueX - 3, startY + 3.8);
+
   doc.setTextColor(textDark[0], textDark[1], textDark[2]);
   doc.setFont('helvetica', 'bold');
-  const organizerSuffix = tx.organizerName 
-    ? ` [PENYELENGGARA: ${tx.organizerName.toUpperCase()} (${(tx.organizerType || 'Perorangan').toUpperCase()})]` 
-    : '';
-  const sourceText = `${tx.source.toUpperCase()}${organizerSuffix}`;
-  const sourceLines = doc.splitTextToSize(sourceText, 152);
-  doc.text(sourceLines, valueX, startY + 3.5);
-  const sourceHeight = (sourceLines.length - 1) * 4.5;
-  
+  doc.setFontSize(9);
+  doc.text(partyLines, valueX, startY + 3.8);
+
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.setLineWidth(0.25);
-  doc.line(valueX, startY + sourceHeight + 4.5, 200, startY + sourceHeight + 4.5);
+  doc.line(valueX, startY + partyBlockH - 2.2, 200, startY + partyBlockH - 2.2);
 
-  // Row: Uang Sejumlah
-  const amountY = startY + rowHeight + sourceHeight;
+  // Row 2: Uang Sejumlah (Terbilang box — eliminates duplicate Rp nominal row)
+  const row2Y = startY + partyBlockH;
   doc.setFontSize(8.5);
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
   doc.setFont('helvetica', 'normal');
-  doc.text('Uang Sejumlah', labelX, amountY + 3.5);
-  doc.text(':', valueX - 3, amountY + 3.5);
-  
-  doc.setTextColor(accentColor[0], accentColor[1], accentColor[2]);
-  doc.setFont('helvetica', 'bold');
-  doc.text(`Rp ${Math.abs(tx.amount).toLocaleString('id-ID')},-`, valueX, amountY + 3.5);
-  
-  doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.line(valueX, amountY + 4.5, 200, amountY + 4.5);
+  doc.text('Uang Sejumlah', labelX, row2Y + 5);
+  doc.text(':', valueX - 3, row2Y + 5);
 
-  // Row: Untuk Pembayaran
-  const paymentY = amountY + rowHeight;
-  doc.setFontSize(8.5);
-  doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Untuk Keperluan', labelX, paymentY + 3.5);
-  doc.text(':', valueX - 3, paymentY + 3.5);
-  
-  doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-  doc.setFont('helvetica', 'normal');
-  const paymentText = tx.type === 'income'
-    ? (tx.notes ? tx.notes.toUpperCase() : `RESERVASI GEDUNG - ${displayCategory(tx.category).toUpperCase()}`)
-    : `${displayCategory(tx.category).toUpperCase()} - ${tx.notes || 'PENGELUARAN'}`;
-  const paymentLines = doc.splitTextToSize(paymentText, 152);
-  doc.text(paymentLines, valueX, paymentY + 3.5);
-  const paymentHeight = (paymentLines.length - 1) * 4.5;
-
-  doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.line(valueX, paymentY + paymentHeight + 4.5, 200, paymentY + paymentHeight + 4.5);
-
-  // Row: Tanggal Kegiatan / Acara
-  const eventDateY = paymentY + paymentHeight + rowHeight;
-  doc.setFontSize(8.5);
-  doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Tanggal Kegiatan', labelX, eventDateY + 3.5);
-  doc.text(':', valueX - 3, eventDateY + 3.5);
-
-  doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-  doc.setFont('helvetica', 'bold');
-  let eventDateText = '-';
-  if (tx.eventDate) {
-    try {
-      eventDateText = new Date(tx.eventDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    } catch {
-      eventDateText = tx.eventDate;
-    }
-  } else {
-    try {
-      eventDateText = new Date(tx.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' (Sesuai Transaksi)';
-    } catch {
-      eventDateText = tx.date;
-    }
-  }
-  doc.text(eventDateText, valueX, eventDateY + 3.5);
-
-  doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.line(valueX, eventDateY + 4.5, 200, eventDateY + 4.5);
-
-  // 3. FULL-WIDTH TERBILANG BANNER (Visual Highlight)
-  const terbilangY = eventDateY + 4.5 + 1.5;
-  const fullWidth = 186; // 14 to 200
   doc.setFillColor(bgLight[0], bgLight[1], bgLight[2]);
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.roundedRect(14, terbilangY, fullWidth, 7, 1.5, 1.5, 'F');
-  doc.roundedRect(14, terbilangY, fullWidth, 7, 1.5, 1.5, 'S');
+  doc.roundedRect(valueX, row2Y, 152, terbilangBoxH, 1.5, 1.5, 'F');
+  doc.roundedRect(valueX, row2Y, 152, terbilangBoxH, 1.5, 1.5, 'S');
 
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(7.5);
+  doc.setFontSize(8.5);
   doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-  const spellingText = `TERBILANG: ${terbilang(Math.abs(tx.amount)).toUpperCase()} RUPIAH`;
-  doc.text(spellingText, 18, terbilangY + 4.8);
+  doc.text(terbilangLines, valueX + 3, row2Y + 5.2);
 
-  // 4. AMOUNT BOX (Bottom Left) & SIGNATURES AREA (Bottom Right)
-  const footerY = 74;
-  
-  // Amount Box on the bottom left
+  // Row 3: Untuk Keperluan
+  const row3Y = row2Y + terbilangBlockH;
+  doc.setFontSize(8.5);
+  doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Untuk Keperluan', labelX, row3Y + 3.8);
+  doc.text(':', valueX - 3, row3Y + 3.8);
+
+  doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.8);
+  doc.text(purposeLines, valueX, row3Y + 3.8);
+
+  doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
+  doc.setLineWidth(0.25);
+  doc.line(valueX, row3Y + purposeBlockH - 2.2, 200, row3Y + purposeBlockH - 2.2);
+
+  // Row 4: Tanggal Kegiatan / Transaksi
+  const row4Y = row3Y + purposeBlockH;
+  doc.setFontSize(8.5);
+  doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+  doc.setFont('helvetica', 'normal');
+  doc.text(details.dateLabel, labelX, row4Y + 3.8);
+  doc.text(':', valueX - 3, row4Y + 3.8);
+
+  doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.8);
+  doc.text(details.dateText, valueX, row4Y + 3.8);
+
+  doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
+  doc.setLineWidth(0.25);
+  doc.line(valueX, row4Y + 6, 200, row4Y + 6);
+
+  // --- 3. FOOTER (LEFT: NOMINAL + QR, RIGHT: SIGNATURES + STAMP) ---
   doc.setFillColor(bgLight[0], bgLight[1], bgLight[2]);
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.roundedRect(14, footerY - 5, 85, 16, 2, 2, 'F');
-  doc.roundedRect(14, footerY - 5, 85, 16, 2, 2, 'S');
+  doc.roundedRect(14, footerTopY, 82, 18, 2, 2, 'F');
+  doc.roundedRect(14, footerTopY, 82, 18, 2, 2, 'S');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.5);
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-  doc.text('NOMINAL TRANSAKSI / AMOUNT PAID:', 18, footerY - 1);
+  doc.text('NOMINAL TRANSAKSI / AMOUNT PAID:', 18, footerTopY + 5);
 
-  doc.setFontSize(12.5);
+  doc.setFontSize(14);
   doc.setTextColor(accentColor[0], accentColor[1], accentColor[2]);
-  doc.text(`Rp ${Math.abs(tx.amount).toLocaleString('id-ID')},-`, 18, footerY + 7);
+  doc.text(`Rp ${absAmount.toLocaleString('id-ID')},-`, 18, footerTopY + 13.5);
 
   // --- SIGNATURES SECTION ---
   const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  
-  const rightSigX = 172;
-  const leftSigX = 132;
+  const leftSigX = 127;
+  const rightSigX = 175;
   const sigMode = config?.receiptSignatureMode || 'both';
 
-  // Date printed right above the signature blocks
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-  doc.text(`Palu, ${todayStr}`, rightSigX, footerY - 5, { align: 'center' });
+  doc.text(`Palu, ${todayStr}`, rightSigX, footerTopY + 3, { align: 'center' });
+
+  const renderSigBlock = (opts: {
+    x: number;
+    line1: string;
+    line2: string;
+    sigImg: string | null;
+    name: string;
+    roleCaption: string;
+    includeStamp: boolean;
+  }) => {
+    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text(opts.line1, opts.x, footerTopY + 8.5, { align: 'center' });
+    doc.text(opts.line2, opts.x, footerTopY + 12, { align: 'center' });
+
+    if (opts.sigImg) {
+      try {
+        doc.addImage(opts.sigImg, 'PNG', opts.x - 15, footerTopY + 13.5, 30, 11.5);
+      } catch (e) {
+        console.error('Failed to add signature to receipt:', e);
+      }
+    }
+
+    if (opts.includeStamp) {
+      if (stampImg) {
+        try {
+          doc.addImage(stampImg, 'PNG', opts.x - 24, footerTopY + 12.5, 16, 16);
+        } catch (e) {
+          console.error('Failed to add stamp to receipt:', e);
+        }
+      } else {
+        doc.setDrawColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+        doc.setLineWidth(0.15);
+        doc.setLineDashPattern([1.5, 1], 0);
+        doc.circle(opts.x - 16, footerTopY + 20.5, 5.5);
+        doc.setFontSize(4.5);
+        doc.text('STEMPEL', opts.x - 16, footerTopY + 21, { align: 'center' });
+        doc.setLineDashPattern([], 0);
+      }
+    }
+
+    doc.setFontSize(8.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
+    doc.text(opts.name, opts.x, footerTopY + 29, { align: 'center' });
+    doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
+    doc.setLineWidth(0.3);
+    doc.line(opts.x - 18, footerTopY + 30.8, opts.x + 18, footerTopY + 30.8);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
+    doc.text(opts.roleCaption, opts.x, footerTopY + 34.5, { align: 'center' });
+  };
+
+  const financeName = config?.reportFinanceName || 'Keuangan';
+  const bendaharaName = config?.reportBendaharaName || 'Bendahara';
 
   if (sigMode === 'both') {
-    // Left: Finance Staff
-    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Dibuat Oleh,', leftSigX, footerY, { align: 'center' });
-    doc.text('Administrasi Keuangan', leftSigX, footerY + 3.5, { align: 'center' });
-
-    if (financeSig) {
-      try {
-        doc.addImage(financeSig, 'PNG', leftSigX - 15, footerY + 4.5, 30, 11);
-      } catch (e) {
-        console.error("Failed to add Finance signature to receipt:", e);
-      }
-    }
-
-    const financeName = config?.reportFinanceName || 'Keuangan';
-    doc.setFontSize(8.5);
-    doc.setFont('helvetica', 'bold');
-    doc.text(financeName, leftSigX, footerY + 18, { align: 'center' });
-    doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-    doc.setLineWidth(0.3);
-    doc.line(leftSigX - 18, footerY + 19.5, leftSigX + 18, footerY + 19.5);
-    
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-    doc.text('ADMINISTRASI KEUANGAN', leftSigX, footerY + 23, { align: 'center' });
-
-    // Right: Treasurer
-    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.text('Mengetahui / Penerima,', rightSigX, footerY, { align: 'center' });
-    doc.text('Bendahara Gedung,', rightSigX, footerY + 3.5, { align: 'center' });
-
-    if (bendaharaSig) {
-      try {
-        doc.addImage(bendaharaSig, 'PNG', rightSigX - 15, footerY + 4.5, 30, 11);
-      } catch (e) {
-        console.error("Failed to add Bendahara signature to receipt:", e);
-      }
-    }
-
-    // Official Stamp
-    if (stampImg) {
-      try {
-        doc.addImage(stampImg, 'PNG', rightSigX - 22, footerY + 1, 18, 18);
-      } catch (e) {
-        console.error("Failed to add stamp to receipt:", e);
-      }
-    } else {
-      // Small Stamp Placeholder
-      doc.setDrawColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.setLineWidth(0.15);
-      doc.setLineDashPattern([1.5, 1], 0);
-      doc.circle(rightSigX - 15, footerY + 10, 6);
-      doc.setFontSize(4.5);
-      doc.text('STEMPEL', rightSigX - 15, footerY + 10.5, { align: 'center' });
-      doc.setLineDashPattern([], 0);
-    }
-
-    const bendaharaName = config?.reportBendaharaName || 'Bendahara';
-    doc.setFontSize(8.5);
-    doc.setFont('helvetica', 'bold');
-    doc.text(bendaharaName, rightSigX, footerY + 18, { align: 'center' });
-    doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-    doc.setLineWidth(0.3);
-    doc.line(rightSigX - 18, footerY + 19.5, rightSigX + 18, footerY + 19.5);
-    
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-    doc.text('BENDAHARA & PENGELOLA', rightSigX, footerY + 23, { align: 'center' });
-
+    renderSigBlock({
+      x: leftSigX,
+      line1: 'Dibuat Oleh,',
+      line2: 'Administrasi Keuangan',
+      sigImg: financeSig,
+      name: financeName,
+      roleCaption: 'ADMINISTRASI KEUANGAN',
+      includeStamp: false,
+    });
+    renderSigBlock({
+      x: rightSigX,
+      line1: 'Mengetahui / Penerima,',
+      line2: 'Bendahara Gedung,',
+      sigImg: bendaharaSig,
+      name: bendaharaName,
+      roleCaption: 'BENDAHARA & PENGELOLA',
+      includeStamp: true,
+    });
   } else if (sigMode === 'finance') {
-    // Only Finance Staff
-    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Dibuat / Penerima,', rightSigX, footerY, { align: 'center' });
-    doc.text('Administrasi Keuangan', rightSigX, footerY + 3.5, { align: 'center' });
-
-    if (financeSig) {
-      try {
-        doc.addImage(financeSig, 'PNG', rightSigX - 15, footerY + 4.5, 30, 11);
-      } catch (e) {
-        console.error("Failed to add Finance signature to receipt:", e);
-      }
-    }
-
-    // Stamp
-    if (stampImg) {
-      try {
-        doc.addImage(stampImg, 'PNG', rightSigX - 22, footerY + 1, 18, 18);
-      } catch (e) {
-        console.error("Failed to add stamp to receipt:", e);
-      }
-    } else {
-      doc.setDrawColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.setLineWidth(0.15);
-      doc.setLineDashPattern([1.5, 1], 0);
-      doc.circle(rightSigX - 15, footerY + 10, 6);
-      doc.setFontSize(4.5);
-      doc.text('STEMPEL', rightSigX - 15, footerY + 10.5, { align: 'center' });
-      doc.setLineDashPattern([], 0);
-    }
-
-    const financeName = config?.reportFinanceName || 'Keuangan';
-    doc.setFontSize(8.5);
-    doc.setFont('helvetica', 'bold');
-    doc.text(financeName, rightSigX, footerY + 18, { align: 'center' });
-    doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-    doc.setLineWidth(0.3);
-    doc.line(rightSigX - 18, footerY + 19.5, rightSigX + 18, footerY + 19.5);
-    
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-    doc.text('ADMINISTRASI KEUANGAN GEDUNG', rightSigX, footerY + 23, { align: 'center' });
-
+    renderSigBlock({
+      x: rightSigX,
+      line1: 'Dibuat / Penerima,',
+      line2: 'Administrasi Keuangan',
+      sigImg: financeSig,
+      name: financeName,
+      roleCaption: 'ADMINISTRASI KEUANGAN GEDUNG',
+      includeStamp: true,
+    });
   } else {
-    // Only Treasurer
-    doc.setTextColor(textDark[0], textDark[1], textDark[2]);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.text('Penerima / Mengetahui,', rightSigX, footerY, { align: 'center' });
-    doc.text('Bendahara', rightSigX, footerY + 3.5, { align: 'center' });
-
-    if (bendaharaSig) {
-      try {
-        doc.addImage(bendaharaSig, 'PNG', rightSigX - 15, footerY + 4.5, 30, 11);
-      } catch (e) {
-        console.error("Failed to add Bendahara signature to receipt:", e);
-      }
-    }
-
-    // Stamp
-    if (stampImg) {
-      try {
-        doc.addImage(stampImg, 'PNG', rightSigX - 22, footerY + 1, 18, 18);
-      } catch (e) {
-        console.error("Failed to add stamp to receipt:", e);
-      }
-    } else {
-      doc.setDrawColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.setLineWidth(0.15);
-      doc.setLineDashPattern([1.5, 1], 0);
-      doc.circle(rightSigX - 15, footerY + 10, 6);
-      doc.setFontSize(4.5);
-      doc.text('STEMPEL', rightSigX - 15, footerY + 10.5, { align: 'center' });
-      doc.setLineDashPattern([], 0);
-    }
-
-    const bendaharaName = config?.reportBendaharaName || 'Bendahara';
-    doc.setFontSize(8.5);
-    doc.setFont('helvetica', 'bold');
-    doc.text(bendaharaName, rightSigX, footerY + 18, { align: 'center' });
-    doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-    doc.setLineWidth(0.3);
-    doc.line(rightSigX - 18, footerY + 19.5, rightSigX + 18, footerY + 19.5);
-    
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-    doc.text('BENDAHARA & PENGELOLA', rightSigX, footerY + 23, { align: 'center' });
+    renderSigBlock({
+      x: rightSigX,
+      line1: 'Penerima / Mengetahui,',
+      line2: 'Bendahara',
+      sigImg: bendaharaSig,
+      name: bendaharaName,
+      roleCaption: 'BENDAHARA & PENGELOLA',
+      includeStamp: true,
+    });
   }
 
-  // Official Verification QR Code
+  // Official Verification QR Code (below Nominal box on the left)
   try {
     const qrUrl = getDocumentVerificationUrl(tx.id, 'receipt');
     const qrImg = await generateVerificationQRDataURL(qrUrl);
-    doc.addImage(qrImg, 'PNG', 14, 86, 13, 13);
-    doc.setFontSize(5.5);
+    doc.addImage(qrImg, 'PNG', 14, footerTopY + 22, 14, 14);
+    doc.setFontSize(5.8);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('VERIFIKASI RESMI DOKUMEN', 29, 89.5);
+    doc.text('VERIFIKASI RESMI DOKUMEN', 30.5, footerTopY + 26.2);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(4.8);
+    doc.setFontSize(5);
     doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-    doc.text('Pindai QR Code untuk cek keabsahan kwitansi', 29, 93.5);
-    doc.text('secara langsung pada database GSG.', 29, 96.5);
+    doc.text('Pindai QR Code untuk cek keabsahan kwitansi', 30.5, footerTopY + 30.2);
+    doc.text('secara langsung pada database GSG.', 30.5, footerTopY + 33.4);
   } catch (e) {
     console.error('Gagal menambahkan QR code verifikasi ke kwitansi:', e);
   }
 
   // Bottom banner bar decoration inside border card
   doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-  doc.rect(5, 101, 200, 4, 'F');
-  
+  doc.rect(5, pageHeight - 9, 200, 4, 'F');
+
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'normal');
-  doc.text('Kwitansi resmi ini diterbitkan secara elektronik dan merupakan bukti transaksi pembayaran yang sah.', 105, 103.8, { align: 'center' });
+  doc.text('Kwitansi resmi ini diterbitkan secara elektronik dan merupakan bukti transaksi pembayaran yang sah.', 105, pageHeight - 6.2, { align: 'center' });
 
   const refNo = tx.receiptNo
     ? String(tx.receiptNo)
