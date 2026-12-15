@@ -9,11 +9,6 @@ const EXACT_ALLOWED_ORIGINS = new Set([
   'https://gsg-huntap-tondo-2.firebaseapp.com',
 ]);
 
-const PREVIEW_ORIGIN_PATTERNS = [
-  /^https:\/\/gsg-huntap-tondo-2(?:-[a-z0-9-]+)?\.vercel\.app$/i,
-  /^https:\/\/gsght2(?:-[a-z0-9-]+)?\.vercel\.app$/i,
-];
-
 function parseOrigin(rawUrl: string): string | null {
   try {
     const parsed = new URL(rawUrl);
@@ -29,7 +24,7 @@ function parseOrigin(rawUrl: string): string | null {
 export function isAllowedOrigin(
   originHeader?: string | null,
   refererHeader?: string | null,
-  opts?: { isProd?: boolean; extraOrigins?: string }
+  opts?: { isProd?: boolean; extraOrigins?: string; vercelHost?: string; vercelBranchHost?: string }
 ): boolean {
   const isProd =
     opts?.isProd ??
@@ -40,12 +35,24 @@ export function isAllowedOrigin(
     opts?.extraOrigins ??
     (typeof process !== 'undefined' ? process.env.ALLOWED_ORIGINS || '' : '');
 
-  const extraSet = new Set(
-    extraRaw
-      .split(',')
-      .map((s) => parseOrigin(s.trim()))
-      .filter((s): s is string => Boolean(s))
-  );
+  const vercelHost =
+    opts?.vercelHost ?? (typeof process !== 'undefined' ? process.env.VERCEL_URL || '' : '');
+  const vercelBranchHost =
+    opts?.vercelBranchHost ??
+    (typeof process !== 'undefined' ? process.env.VERCEL_BRANCH_URL || '' : '');
+
+  const allowedSet = new Set(EXACT_ALLOWED_ORIGINS);
+  for (const s of extraRaw.split(',')) {
+    const parsed = parseOrigin(s.trim());
+    if (parsed) allowedSet.add(parsed);
+  }
+  for (const host of [vercelHost, vercelBranchHost]) {
+    const cleanHost = host.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    if (cleanHost) {
+      const parsed = parseOrigin(`https://${cleanHost}`);
+      if (parsed) allowedSet.add(parsed);
+    }
+  }
 
   // If Origin is explicitly sent, validate strictly against it (never fall back to Referer)
   const hasOrigin = typeof originHeader === 'string' && originHeader.trim().length > 0;
@@ -59,11 +66,7 @@ export function isAllowedOrigin(
     return false;
   }
 
-  if (EXACT_ALLOWED_ORIGINS.has(requestOrigin) || extraSet.has(requestOrigin)) {
-    return true;
-  }
-
-  if (PREVIEW_ORIGIN_PATTERNS.some((pattern) => pattern.test(requestOrigin))) {
+  if (allowedSet.has(requestOrigin)) {
     return true;
   }
 

@@ -147,7 +147,8 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
         setPhoneToTrack(queryStr);
         void (async () => {
           const lookedUp = await lookupBookingPublic(queryStr);
-          const found = lookedUp || findBookingByQuery(bookings, queryStr);
+          const fullBookings = bookings.filter((b) => typeof b.amount === 'number');
+          const found = lookedUp || findBookingByQuery(fullBookings, queryStr);
           if (found) {
             setTrackedBooking(found);
             setTrackingError('');
@@ -189,7 +190,8 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
 
     try {
       const lookedUp = await lookupBookingPublic(phoneToTrack);
-      const found = lookedUp || findBookingByQuery(bookings, phoneToTrack);
+      const fullBookings = bookings.filter((b) => typeof b.amount === 'number');
+      const found = lookedUp || findBookingByQuery(fullBookings, phoneToTrack);
 
       if (found) {
         setTrackedBooking(found);

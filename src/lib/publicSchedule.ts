@@ -18,6 +18,21 @@ export interface PublicScheduleDoc {
   organizerName: string;
   organizerType: string;
   facilityId: string;
+  selectedInventory: Record<string, number>;
+}
+
+function sanitizeInventoryMap(raw: unknown): Record<string, number> {
+  const result: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return result;
+  }
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    const qty = Number(val);
+    if (Number.isFinite(qty) && qty > 0) {
+      result[String(key)] = Math.floor(qty);
+    }
+  }
+  return result;
 }
 
 export function toPublicScheduleDoc(booking: any): PublicScheduleDoc {
@@ -38,6 +53,7 @@ export function toPublicScheduleDoc(booking: any): PublicScheduleDoc {
     organizerName: isPublic ? String(booking?.organizerName || booking?.organization || '') : '',
     organizerType: isPublic ? String(booking?.organizerType || '') : 'Privat',
     facilityId: String(booking?.facilityId || ''),
+    selectedInventory: sanitizeInventoryMap(booking?.selectedInventory),
   };
 }
 
@@ -57,6 +73,11 @@ export async function sha256Hex(input: string): Promise<string> {
   const encoded = new TextEncoder().encode(input);
   const digest = await subtle.digest('SHA-256', encoded);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function getPublicScheduleDocId(bookingId: string): Promise<string> {
+  const hash = await sha256Hex(`schedule:${String(bookingId || '').trim()}`);
+  return `sched_${hash}`;
 }
 
 export async function buildBookingLookupKeys(

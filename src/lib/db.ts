@@ -21,6 +21,7 @@ import { db } from './firebase';
 import { getLocalDateISO } from './dateUtils';
 import {
   toPublicScheduleDoc,
+  getPublicScheduleDocId,
   buildBookingLookupKeys,
   normalizePhoneForLookup,
   sha256Hex,
@@ -290,16 +291,20 @@ export const lookupBookingPublic = async (queryInput: string): Promise<any | nul
   if (!trimmed) return null;
 
   const candidateIds: string[] = [];
-  const cleanedCode = trimmed.replace(/^#/, '').replace(/^GSG-/i, '').replace(/\s+/g, '').toUpperCase();
+  const noSpace = trimmed.replace(/\s+/g, '');
+  const cleanedCode = noSpace.replace(/^#/, '').replace(/^GSG-/i, '').toUpperCase();
 
   // Direct doc ID guess if user pasted full Firestore ID
-  if (/^[a-zA-Z0-9_-]{16,128}$/.test(trimmed)) {
-    candidateIds.push(trimmed);
+  if (/^[a-zA-Z0-9_-]{16,128}$/.test(noSpace)) {
+    candidateIds.push(noSpace);
   }
 
-  // Try reference code keys (last 6 or first 8 chars)
+  // Reference code keys (bare 6-char alphanumeric/digit suffix or >= 8 char prefix/suffix)
   const lookupKeys: string[] = [];
-  if ((/[A-Z]/i.test(trimmed) || trimmed.startsWith('#')) && cleanedCode.length >= 6) {
+  const hasExplicitRefMarker = /[A-Z]/i.test(noSpace) || noSpace.startsWith('#');
+  if (cleanedCode.length === 6 && /^[A-Z0-9]{6}$/.test(cleanedCode)) {
+    lookupKeys.push(`ref_${cleanedCode}`);
+  } else if (hasExplicitRefMarker && cleanedCode.length >= 6) {
     if (cleanedCode.length >= 8) {
       lookupKeys.push(`ref_${cleanedCode.slice(0, 8)}`);
     }
@@ -313,7 +318,7 @@ export const lookupBookingPublic = async (queryInput: string): Promise<any | nul
     lookupKeys.push(`phone_${phoneHash}`);
   }
 
-  for (const key of lookupKeys) {
+  for (const key of Array.from(new Set(lookupKeys))) {
     try {
       const snap = await getDoc(doc(db, 'booking_lookup', key));
       if (snap.exists()) {
@@ -351,38 +356,70 @@ export const backfillPublicSchedule = async (bookingsList: any[]): Promise<void>
   try {
     const existingSnap = await getDocs(collection(db, 'public_schedule'));
     const existingIds = new Set(existingSnap.docs.map((d) => d.id));
-    const missing = bookingsList.filter((b) => b?.id && !existingIds.has(b.id));
-    if (missing.length === 0) return;
+    const legacyDocs = existingSnap.docs.filter((d) => !d.id.startsWith('sched_'));
+
+    const missing: Array<{ booking: any; schedId: string }> = [];
+    for (const b of bookingsList) {
+      if (!b?.id) continue;
+      const schedId = await getPublicScheduleDocId(b.id);
+      if (!existingIds.has(schedId)) {
+        missing.push({ booking: b, schedId });
+      }
+    }
+
+    if (missing.length === 0 && legacyDocs.length === 0) return;
+
+    // Deduplicate booking_lookup keys across all bookings (keep newest first since bookingsList is desc)
+    const lookupMap = new Map<string, string>();
+    for (const { booking } of missing) {
+      const keys = await buildBookingLookupKeys(booking.id, booking.phone);
+      for (const k of keys) {
+        if (!lookupMap.has(k)) {
+          lookupMap.set(k, booking.id);
+        }
+      }
+    }
 
     let batch = writeBatch(db);
     let opCount = 0;
 
-    for (const b of missing) {
-      const keys = await buildBookingLookupKeys(b.id, b.phone);
-      const neededOps = 1 + keys.length;
-      if (opCount + neededOps > 400) {
+    const flushIfNeeded = async () => {
+      if (opCount >= 400) {
         await batch.commit();
         batch = writeBatch(db);
         opCount = 0;
       }
-      batch.set(doc(db, 'public_schedule', b.id), {
-        ...toPublicScheduleDoc(b),
+    };
+
+    for (const oldDoc of legacyDocs) {
+      batch.delete(doc(db, 'public_schedule', oldDoc.id));
+      opCount++;
+      await flushIfNeeded();
+    }
+
+    for (const { booking, schedId } of missing) {
+      batch.set(doc(db, 'public_schedule', schedId), {
+        ...toPublicScheduleDoc(booking),
         updatedAt: serverTimestamp(),
       });
       opCount++;
-      for (const k of keys) {
-        batch.set(doc(db, 'booking_lookup', k), {
-          bookingId: b.id,
-          updatedAt: serverTimestamp(),
-        });
-        opCount++;
-      }
+      await flushIfNeeded();
+    }
+
+    for (const [k, bId] of lookupMap.entries()) {
+      batch.set(doc(db, 'booking_lookup', k), {
+        bookingId: bId,
+        updatedAt: serverTimestamp(),
+      });
+      opCount++;
+      await flushIfNeeded();
     }
 
     if (opCount > 0) {
       await batch.commit();
     }
   } catch (err) {
+    hasBackfilledPublicSchedule = false;
     console.warn('Public schedule backfill skipped or failed:', err);
   }
 };
@@ -447,6 +484,7 @@ const PUBLIC_SCHEDULE_FIELDS = new Set([
   'organization',
   'organizerType',
   'facilityId',
+  'selectedInventory',
 ]);
 
 export const addBooking = async (data: any) => {
@@ -459,14 +497,27 @@ export const addBooking = async (data: any) => {
       paymentStatus: data.paymentStatus || 'unpaid',
       createdAt: Timestamp.now(),
     };
-    const lookupKeys = await buildBookingLookupKeys(bookingRef.id, payload.phone);
+    const [schedId, lookupKeys] = await Promise.all([
+      getPublicScheduleDocId(bookingRef.id),
+      buildBookingLookupKeys(bookingRef.id, payload.phone),
+    ]);
+
+    // Only create booking_lookup keys that do not already exist (repeat residents' phone_* may already exist and public rules forbid overwrite)
+    const creatableKeys: string[] = [];
+    for (const key of lookupKeys) {
+      const existingSnap = await getDoc(doc(db, 'booking_lookup', key));
+      if (!existingSnap.exists()) {
+        creatableKeys.push(key);
+      }
+    }
+
     const batch = writeBatch(db);
     batch.set(bookingRef, payload);
-    batch.set(doc(db, 'public_schedule', bookingRef.id), {
+    batch.set(doc(db, 'public_schedule', schedId), {
       ...toPublicScheduleDoc(payload),
       updatedAt: serverTimestamp(),
     });
-    for (const key of lookupKeys) {
+    for (const key of creatableKeys) {
       batch.set(doc(db, 'booking_lookup', key), {
         bookingId: bookingRef.id,
         updatedAt: serverTimestamp(),
@@ -495,10 +546,12 @@ export const updateBookingStatus = async (id: string, updates: any) => {
       return;
     }
 
-    const existingSnap = await getDoc(docRef);
-    const mergedBooking = existingSnap.exists()
-      ? { id, ...existingSnap.data(), ...updates }
-      : { id, ...updates };
+    const [existingSnap, schedId] = await Promise.all([
+      getDoc(docRef),
+      getPublicScheduleDocId(id),
+    ]);
+    const oldData = existingSnap.exists() ? existingSnap.data() : {};
+    const mergedBooking = { id, ...oldData, ...updates };
 
     const batch = writeBatch(db);
     batch.update(docRef, {
@@ -507,7 +560,7 @@ export const updateBookingStatus = async (id: string, updates: any) => {
     });
     if (touchesPublicSchedule) {
       batch.set(
-        doc(db, 'public_schedule', id),
+        doc(db, 'public_schedule', schedId),
         {
           ...toPublicScheduleDoc(mergedBooking),
           updatedAt: serverTimestamp(),
@@ -516,9 +569,18 @@ export const updateBookingStatus = async (id: string, updates: any) => {
       );
     }
     if (touchesPhone) {
-      const lookupKeys = await buildBookingLookupKeys(id, mergedBooking.phone);
-      for (const key of lookupKeys) {
-        batch.set(doc(db, 'booking_lookup', key), {
+      const oldNorm = normalizePhoneForLookup(oldData?.phone);
+      const newNorm = normalizePhoneForLookup(mergedBooking.phone);
+      if (oldNorm && oldNorm !== newNorm) {
+        const oldPhoneKey = `phone_${await sha256Hex(oldNorm)}`;
+        const oldLookupSnap = await getDoc(doc(db, 'booking_lookup', oldPhoneKey));
+        if (oldLookupSnap.exists() && oldLookupSnap.data()?.bookingId === id) {
+          batch.delete(doc(db, 'booking_lookup', oldPhoneKey));
+        }
+      }
+      if (newNorm.length >= 8) {
+        const newPhoneKey = `phone_${await sha256Hex(newNorm)}`;
+        batch.set(doc(db, 'booking_lookup', newPhoneKey), {
           bookingId: id,
           updatedAt: serverTimestamp(),
         });
@@ -688,9 +750,23 @@ export const resetTenantContractSignature = async (
 
 export const removeBooking = async (id: string) => {
   try {
+    const [existingSnap, schedId] = await Promise.all([
+      getDoc(doc(db, 'bookings', id)),
+      getPublicScheduleDocId(id),
+    ]);
+    const phone = existingSnap.exists() ? existingSnap.data()?.phone : undefined;
+    const lookupKeys = await buildBookingLookupKeys(id, phone);
+
     const batch = writeBatch(db);
     batch.delete(doc(db, 'bookings', id));
+    batch.delete(doc(db, 'public_schedule', schedId));
     batch.delete(doc(db, 'public_schedule', id));
+    for (const key of lookupKeys) {
+      const lookupSnap = await getDoc(doc(db, 'booking_lookup', key));
+      if (lookupSnap.exists() && lookupSnap.data()?.bookingId === id) {
+        batch.delete(doc(db, 'booking_lookup', key));
+      }
+    }
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, 'bookings');
@@ -780,6 +856,7 @@ export const approveBookingSafe = async (
     }
 
     // Safe to approve (update bookings + public_schedule atomically)
+    const schedId = await getPublicScheduleDocId(bookingId);
     const batch = writeBatch(db);
     const docRef = doc(db, 'bookings', bookingId);
     batch.update(docRef, {
@@ -789,7 +866,7 @@ export const approveBookingSafe = async (
       updatedAt: serverTimestamp(),
     });
     batch.set(
-      doc(db, 'public_schedule', bookingId),
+      doc(db, 'public_schedule', schedId),
       {
         ...toPublicScheduleDoc({ ...targetBooking, status: 'approved' }),
         updatedAt: serverTimestamp(),

@@ -251,7 +251,8 @@ service cloud.firestore {
       allow read: if true;
       allow create: if (
         hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
-        (incoming().status == 'pending' &&
+        (docId.matches('^sched_[a-f0-9]{64}$') &&
+         incoming().status == 'pending' &&
          incoming().startDate is string &&
          incoming().startDate.size() > 0 &&
          !('phone' in incoming()) &&
@@ -264,19 +265,20 @@ service cloud.firestore {
       allow update, delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
     }
 
-    // Indeks Lookup Pelacakan Warga (get by exact key/hash only; anti-list publik)
+    // Indeks Lookup Pelacakan Warga (get by exact key/hash only; anti-list & anti-overwrite publik)
     match /booking_lookup/{lookupKey} {
       allow get: if true;
       allow list: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
-      allow create, update: if (
+      allow create: if (
         hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
         (incoming().keys().hasOnly(['bookingId', 'updatedAt']) &&
          incoming().bookingId is string &&
          incoming().bookingId.size() > 0 &&
          incoming().bookingId.size() <= 128 &&
+         !exists(/databases/$(database)/documents/bookings/$(incoming().bookingId)) &&
          existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId)))
       );
-      allow delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
+      allow update, delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
     }
 
     // Tautan Tanda Tangan Elektronik Terisolasi (anti-enumerasi publik)
