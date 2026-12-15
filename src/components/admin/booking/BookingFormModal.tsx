@@ -14,8 +14,10 @@ import {
   Zap, 
   ChevronDown,
   CalendarCheck,
-  FileText
+  FileText,
+  Receipt
 } from 'lucide-react';
+import { resolveReceiptTemplate } from '../../../services/contractService';
 
 interface BookingFormModalProps {
   isOpen: boolean;
@@ -23,6 +25,8 @@ interface BookingFormModalProps {
   formData: any;
   setFormData: (data: any) => void;
   handleSubmit: (e: React.FormEvent) => void;
+  facilities?: any[];
+  config?: any;
 }
 
 export default function BookingFormModal({
@@ -31,7 +35,10 @@ export default function BookingFormModal({
   formData,
   setFormData,
   handleSubmit,
+  facilities = [],
+  config,
 }: BookingFormModalProps) {
+  const receiptTpl = resolveReceiptTemplate(config);
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -288,6 +295,63 @@ export default function BookingFormModal({
               <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-400">
                 <DollarSign className="w-3.5 h-3.5 text-primary" />
                 <span>Kapasitas & Kesepakatan Biaya</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Pilih Paket Fasilitas (Opsional)
+                  </label>
+                  <div className="relative">
+                    <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                    <select
+                      value={formData.packageName || ''}
+                      onChange={(e) => {
+                        const selectedTitle = e.target.value;
+                        const matched = facilities.find((f: any) => f.title === selectedTitle);
+                        const parsedPrice = matched
+                          ? Number(String(matched.price || '').replace(/\D/g, ''))
+                          : 0;
+                        setFormData({
+                          ...formData,
+                          packageName: selectedTitle,
+                          ...(parsedPrice > 0 && !formData.amount
+                            ? { amount: String(parsedPrice) }
+                            : {}),
+                        });
+                      }}
+                      className="w-full pl-11 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all font-bold text-slate-800 appearance-none text-xs sm:text-sm outline-none cursor-pointer"
+                    >
+                      <option value="">
+                        Gunakan Default ({receiptTpl.defaultPackageName})
+                      </option>
+                      {facilities.map((fac: any) => (
+                        <option key={fac.id || fac.title} value={fac.title}>
+                          {fac.title} {fac.price ? `(${fac.price})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Deskripsi Item Khusus di Kuitansi (Opsional)
+                  </label>
+                  <div className="relative">
+                    <Receipt className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <input
+                      type="text"
+                      value={formData.receiptItemDescription || ''}
+                      onChange={(e) =>
+                        setFormData({ ...formData, receiptItemDescription: e.target.value })
+                      }
+                      placeholder="Kosongkan untuk pakai format otomatis (cth: Sewa Aula + Sound System)"
+                      className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all font-bold text-slate-900 text-xs sm:text-sm outline-none"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

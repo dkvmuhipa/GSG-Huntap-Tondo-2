@@ -24,6 +24,7 @@ import WhatsAppGatewaySettingsCard from '../../components/admin/settings/WhatsAp
 import HeroSettingsCard from '../../components/admin/content/HeroSettingsCard';
 import FacilityEditModal from '../../components/admin/content/FacilityEditModal';
 import ContactAndGoalSettingsCard from '../../components/admin/content/ContactAndGoalSettingsCard';
+import ReceiptTemplateSettingsCard from '../../components/admin/content/ReceiptTemplateSettingsCard';
 import GallerySettingsCard from '../../components/admin/content/GallerySettingsCard';
 import FeedbackModerationCard from '../../components/admin/content/FeedbackModerationCard';
 
@@ -642,6 +643,14 @@ export default function ContentManager() {
           config={config}
           setConfig={setConfig}
           canEditFinancials={canEditFinancials}
+        />
+
+        {/* Template Deskripsi Item Kuitansi & Kontrak PDF */}
+        <ReceiptTemplateSettingsCard
+          config={config}
+          setConfig={setConfig}
+          onSave={handleSave}
+          saveStatus={saveStatus}
         />
 
         {/* Kelola Galeri Foto & Kategori */}

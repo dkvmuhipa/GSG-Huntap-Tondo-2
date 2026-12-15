@@ -66,6 +66,7 @@ export default function BookingManager() {
   const auth = getAuth();
   const bookings = useAppStore(state => state.bookings);
   const config = useAppStore(state => state.config);
+  const facilities = useAppStore(state => state.facilities);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -147,6 +148,8 @@ export default function BookingManager() {
     endTime: '17:00',
     guests: '',
     amount: '',
+    packageName: '',
+    receiptItemDescription: '',
     notes: ''
   });
 
@@ -340,6 +343,8 @@ export default function BookingManager() {
           endTime: '17:00',
           guests: '',
           amount: '',
+          packageName: '',
+          receiptItemDescription: '',
           notes: ''
         });
       } catch (error) {
@@ -787,6 +792,8 @@ export default function BookingManager() {
         formData={formData}
         setFormData={setFormData}
         handleSubmit={handleSubmit}
+        facilities={facilities}
+        config={config}
       />
 
       <LayoutReviewModal 

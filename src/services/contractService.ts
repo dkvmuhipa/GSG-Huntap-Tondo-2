@@ -4,6 +4,81 @@ import { getGlobalConfig } from '../lib/db';
 import { getTransparentPNG } from '../lib/cloudinary';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
 
+export interface ReceiptInventoryItemConfig {
+  label: string;
+  unitPrice: number;
+}
+
+export interface ReceiptTemplateConfig {
+  sectionTitle: string;
+  descriptionColumnHeader: string;
+  primaryItemPrefix: string;
+  defaultPackageName: string;
+  inventoryItems: {
+    chair: ReceiptInventoryItemConfig;
+    table: ReceiptInventoryItemConfig;
+    sound: ReceiptInventoryItemConfig;
+    stage: ReceiptInventoryItemConfig;
+  };
+}
+
+export const DEFAULT_RECEIPT_TEMPLATE: ReceiptTemplateConfig = {
+  sectionTitle: 'RINCIAN TARIF & LAYANAN SEWA TAMBAHAN',
+  descriptionColumnHeader: 'Deskripsi Item Penggunaan',
+  primaryItemPrefix: 'Sewa Paket Utama:',
+  defaultPackageName: 'Standar Gedung Serbaguna Huntap Tondo 2',
+  inventoryItems: {
+    chair: { label: 'Tambahan Kursi Lipat Chitose', unitPrice: 5000 },
+    table: { label: 'Tambahan Meja Bulat Banquet', unitPrice: 25000 },
+    sound: { label: 'Sewa Sound System Eksternal', unitPrice: 350000 },
+    stage: { label: 'Panggung Eksternal / Pelaminan', unitPrice: 500000 },
+  },
+};
+
+/**
+ * Resolves receipt & contract item description settings from Firestore config with safe defaults.
+ */
+export function resolveReceiptTemplate(config: any): ReceiptTemplateConfig {
+  const resolveItem = (key: 'chair' | 'table' | 'sound' | 'stage'): ReceiptInventoryItemConfig => {
+    const raw = config?.receiptInventoryItems?.[key];
+    const fallback = DEFAULT_RECEIPT_TEMPLATE.inventoryItems[key];
+    const parsedPrice = Number(raw?.unitPrice);
+    return {
+      label: typeof raw?.label === 'string' && raw.label.trim() ? raw.label.trim() : fallback.label,
+      unitPrice: Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : fallback.unitPrice,
+    };
+  };
+
+  const hasPrefix =
+    config?.receiptPrimaryItemPrefix !== undefined && config?.receiptPrimaryItemPrefix !== null;
+
+  return {
+    sectionTitle:
+      typeof config?.receiptSectionTitle === 'string' && config.receiptSectionTitle.trim()
+        ? config.receiptSectionTitle.trim()
+        : DEFAULT_RECEIPT_TEMPLATE.sectionTitle,
+    descriptionColumnHeader:
+      typeof config?.receiptDescriptionColumnHeader === 'string' &&
+      config.receiptDescriptionColumnHeader.trim()
+        ? config.receiptDescriptionColumnHeader.trim()
+        : DEFAULT_RECEIPT_TEMPLATE.descriptionColumnHeader,
+    primaryItemPrefix: hasPrefix
+      ? String(config.receiptPrimaryItemPrefix).trim()
+      : DEFAULT_RECEIPT_TEMPLATE.primaryItemPrefix,
+    defaultPackageName:
+      typeof config?.receiptDefaultPackageName === 'string' &&
+      config.receiptDefaultPackageName.trim()
+        ? config.receiptDefaultPackageName.trim()
+        : DEFAULT_RECEIPT_TEMPLATE.defaultPackageName,
+    inventoryItems: {
+      chair: resolveItem('chair'),
+      table: resolveItem('table'),
+      sound: resolveItem('sound'),
+      stage: resolveItem('stage'),
+    },
+  };
+}
+
 interface BookingData {
   id: string;
   customerName: string;
@@ -17,6 +92,7 @@ interface BookingData {
   organizerName?: string;
   packageTitle?: string;
   packageName?: string; // fallback
+  receiptItemDescription?: string;
   status: string;
   paymentStatus?: string;
   selectedInventory?: Record<string, number>;
@@ -123,6 +199,7 @@ function drawDigitalStamp(doc: jsPDF, x: number, y: number, stampUrl?: string | 
  */
 export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsPDF; filename: string }> => {
   const config = await getGlobalConfig();
+  const receiptTpl = resolveReceiptTemplate(config);
   const bendaharaSig = config?.reportBendaharaSignature ? await getTransparentPNG(config.reportBendaharaSignature) : null;
   const stampImg = config?.reportStamp ? await getTransparentPNG(config.reportStamp) : null;
   const doc = new jsPDF();
@@ -198,7 +275,7 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
 
   // --- TABLE OF BOOKING AND EQUIPMENT INFO ---
   const bookingItems: Array<[string, string]> = [
-    ['Tipe Paket Utama', booking.packageTitle || booking.packageName || 'Standar Gedung Serbaguna Huntap Tondo 2'],
+    ['Tipe Paket Utama', booking.receiptItemDescription?.trim() || booking.packageTitle || booking.packageName || receiptTpl.defaultPackageName],
     ['Tanggal Pelaksanaan', new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })],
     ['Total Biaya Sewa Resmi', `Rp ${booking.amount.toLocaleString('id-ID')}`],
   ];
@@ -333,6 +410,7 @@ export const generateContract = async (booking: BookingData) => {
  */
 export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPDF; filename: string }> => {
   const config = await getGlobalConfig();
+  const receiptTpl = resolveReceiptTemplate(config);
   const bendaharaSig = config?.reportBendaharaSignature ? await getTransparentPNG(config.reportBendaharaSignature) : null;
   const financeSig = config?.reportFinanceSignature ? await getTransparentPNG(config.reportFinanceSignature) : null;
   const stampImg = config?.reportStamp ? await getTransparentPNG(config.reportStamp) : null;
@@ -499,7 +577,7 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-  doc.text('RINCIAN TARIF & LAYANAN SEWA TAMBAHAN', 18, currentY);
+  doc.text(receiptTpl.sectionTitle, 18, currentY);
   currentY += 4;
 
   // Compile detailed table items
@@ -513,17 +591,17 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
         let unitPrice = 5000;
         let name = "Tambahan Alat";
         if (key.includes('chair') || key.includes('kursi')) {
-          unitPrice = 5000;
-          name = "Tambahan Kursi Lipat Chitose";
+          unitPrice = receiptTpl.inventoryItems.chair.unitPrice;
+          name = receiptTpl.inventoryItems.chair.label;
         } else if (key.includes('table') || key.includes('meja')) {
-          unitPrice = 25000;
-          name = "Tambahan Meja Bulat Banquet";
+          unitPrice = receiptTpl.inventoryItems.table.unitPrice;
+          name = receiptTpl.inventoryItems.table.label;
         } else if (key.includes('sound')) {
-          unitPrice = 350000;
-          name = "Sewa Sound System Eksternal";
+          unitPrice = receiptTpl.inventoryItems.sound.unitPrice;
+          name = receiptTpl.inventoryItems.sound.label;
         } else if (key.includes('stage')) {
-          unitPrice = 500000;
-          name = "Panggung Eksternal / Pelaminan";
+          unitPrice = receiptTpl.inventoryItems.stage.unitPrice;
+          name = receiptTpl.inventoryItems.stage.label;
         } else {
           unitPrice = 15000;
           name = `Sewa Fasilitas: ${key}`;
@@ -543,8 +621,17 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   }
 
   // Add primary package to top of items list
+  const customDesc = booking.receiptItemDescription?.trim();
+  const resolvedPackageName =
+    booking.packageTitle || booking.packageName || receiptTpl.defaultPackageName;
+  const primaryDescription = customDesc
+    ? customDesc
+    : receiptTpl.primaryItemPrefix
+      ? `${receiptTpl.primaryItemPrefix} ${resolvedPackageName}`
+      : resolvedPackageName;
+
   items.unshift([
-    `Sewa Paket Utama: ${booking.packageTitle || booking.packageName || 'Standar Gedung Serbaguna Huntap Tondo 2'}`,
+    primaryDescription,
     '1 Paket',
     `Rp ${basePrice.toLocaleString('id-ID')}`,
     `Rp ${basePrice.toLocaleString('id-ID')}`
@@ -553,7 +640,7 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   autoTable(doc, {
     startY: currentY,
     margin: { left: 18, right: 18 },
-    head: [['Deskripsi Item Penggunaan', 'Volume', 'Harga Satuan', 'Total Subharga']],
+    head: [[receiptTpl.descriptionColumnHeader, 'Volume', 'Harga Satuan', 'Total Subharga']],
     body: items,
     theme: 'grid',
     styles: { fontSize: 8, cellPadding: 3.5, textColor: textDark },
