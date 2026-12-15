@@ -206,9 +206,10 @@ service cloud.firestore {
       allow delete: if hasAnyRole(['owner', 'admin', 'finance', 'bendahara']); // Izinkan finance & bendahara hapus juga jika diperlukan
     }
 
-    // Booking Gedung
+    // Booking Gedung (Dokumen lengkap dilindungi dari enumerasi publik)
     match /bookings/{docId} {
-      allow read: if true; // Publik perlu lihat jadwal
+      allow get: if true; // Diperlukan untuk halaman verifikasi QR, TTD elektronik, & pelacakan by exact docId
+      allow list: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
       allow create: if (
         hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
         (isValidBooking(incoming()) && incoming().status == 'pending' && incoming().paymentStatus == 'unpaid')
@@ -243,6 +244,51 @@ service cloud.firestore {
          isValidTenantSignaturePayload(incoming()))
       );
       allow delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
+    }
+
+    // Proyeksi Jadwal Publik Tersanitasi (tanpa nomor HP, bukti bayar, TTD, atau token rahasia)
+    match /public_schedule/{docId} {
+      allow read: if true;
+      allow create: if (
+        hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
+        (docId.matches('^sched_[a-f0-9]{64}$') &&
+         incoming().keys().hasOnly([
+           'startDate', 'endDate', 'startTime', 'endTime', 'status', 'isPublic',
+           'purpose', 'customerName', 'packageTitle', 'packageName',
+           'organizerName', 'organizerType', 'facilityId', 'selectedInventory', 'updatedAt'
+         ]) &&
+         incoming().status == 'pending' &&
+         incoming().isPublic is bool &&
+         incoming().startDate is string && incoming().startDate.size() > 0 && incoming().startDate.size() <= 20 &&
+         incoming().endDate is string && incoming().endDate.size() <= 20 &&
+         incoming().startTime is string && incoming().startTime.size() <= 20 &&
+         incoming().endTime is string && incoming().endTime.size() <= 20 &&
+         incoming().purpose is string && incoming().purpose.size() <= 500 &&
+         incoming().customerName is string && incoming().customerName.size() <= 200 &&
+         incoming().packageTitle is string && incoming().packageTitle.size() <= 200 &&
+         incoming().packageName is string && incoming().packageName.size() <= 200 &&
+         incoming().organizerName is string && incoming().organizerName.size() <= 200 &&
+         incoming().organizerType is string && incoming().organizerType.size() <= 100 &&
+         incoming().facilityId is string && incoming().facilityId.size() <= 128 &&
+         incoming().selectedInventory is map && incoming().selectedInventory.size() <= 25)
+      );
+      allow update, delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
+    }
+
+    // Indeks Lookup Pelacakan Warga (get by exact key/hash only; anti-list & anti-overwrite publik)
+    match /booking_lookup/{lookupKey} {
+      allow get: if true;
+      allow list: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
+      allow create: if (
+        hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
+        (incoming().keys().hasOnly(['bookingId', 'updatedAt']) &&
+         incoming().bookingId is string &&
+         incoming().bookingId.size() > 0 &&
+         incoming().bookingId.size() <= 128 &&
+         !exists(/databases/$(database)/documents/bookings/$(incoming().bookingId)) &&
+         existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId)))
+      );
+      allow update, delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
     }
 
     // Tautan Tanda Tangan Elektronik Terisolasi (anti-enumerasi publik)

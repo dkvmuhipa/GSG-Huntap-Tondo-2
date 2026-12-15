@@ -97,30 +97,39 @@ export default function ContractSignPage() {
             return;
           }
 
-          // Fallback kompatibilitas link lama berbasis signToken pada dokumen bookings
-          const querySnap = await getDocs(
-            query(
-              collection(db, 'bookings'),
-              where('signToken', '==', normalizedSignCode),
-              limit(1)
-            )
-          );
+          // Fallback kompatibilitas link lama berbasis signToken pada dokumen bookings (hanya untuk staf; publik memakai contract_sign_links)
+          try {
+            const querySnap = await getDocs(
+              query(
+                collection(db, 'bookings'),
+                where('signToken', '==', normalizedSignCode),
+                limit(1)
+              )
+            );
 
-          if (!mounted) return;
+            if (!mounted) return;
 
-          if (querySnap.empty) {
+            if (querySnap.empty) {
+              setBooking(null);
+              setLoadedViaSignLink(false);
+              setErrorMsg(
+                'Tautan tanda tangan ini tidak valid, sudah diganti, atau telah kedaluwarsa.'
+              );
+            } else {
+              const matchedDoc = querySnap.docs[0];
+              const data: any = { id: matchedDoc.id, ...matchedDoc.data() };
+              setBooking(data);
+              setSignerName(data.tenantSignedName || data.customerName || '');
+              setLoadedViaSignLink(false);
+              setErrorMsg(null);
+            }
+          } catch {
+            if (!mounted) return;
             setBooking(null);
             setLoadedViaSignLink(false);
             setErrorMsg(
               'Tautan tanda tangan ini tidak valid, sudah diganti, atau telah kedaluwarsa.'
             );
-          } else {
-            const matchedDoc = querySnap.docs[0];
-            const data: any = { id: matchedDoc.id, ...matchedDoc.data() };
-            setBooking(data);
-            setSignerName(data.tenantSignedName || data.customerName || '');
-            setLoadedViaSignLink(false);
-            setErrorMsg(null);
           }
           return;
         }

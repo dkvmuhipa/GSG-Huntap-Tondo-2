@@ -29,7 +29,7 @@ import {
   ShieldCheck,
   ArrowRight
 } from 'lucide-react';
-import { checkCurrentAvailability, updateBookingStatus } from '../lib/db';
+import { checkCurrentAvailability, updateBookingStatus, lookupBookingPublic } from '../lib/db';
 import { useAppStore } from '../store/useAppStore';
 import CalendarModal from './ui/CalendarModal';
 import { jsPDF } from 'jspdf';
@@ -145,11 +145,15 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
       if (queryVal) {
         const queryStr = String(queryVal);
         setPhoneToTrack(queryStr);
-        const found = findBookingByQuery(bookings, queryStr);
-        if (found) {
-          setTrackedBooking(found);
-          setTrackingError('');
-        }
+        void (async () => {
+          const lookedUp = await lookupBookingPublic(queryStr);
+          const fullBookings = bookings.filter((b) => typeof b.amount === 'number');
+          const found = lookedUp || findBookingByQuery(fullBookings, queryStr);
+          if (found) {
+            setTrackedBooking(found);
+            setTrackingError('');
+          }
+        })();
       }
       const timer = setTimeout(() => {
         const el = document.getElementById('lacak');
@@ -179,20 +183,28 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
     });
   };
 
-  const handleTrack = () => {
+  const handleTrack = async () => {
     if (!phoneToTrack.trim()) return;
     setIsTracking(true);
     setTrackingError('');
 
-    const found = findBookingByQuery(bookings, phoneToTrack);
+    try {
+      const lookedUp = await lookupBookingPublic(phoneToTrack);
+      const fullBookings = bookings.filter((b) => typeof b.amount === 'number');
+      const found = lookedUp || findBookingByQuery(fullBookings, phoneToTrack);
 
-    if (found) {
-      setTrackedBooking(found);
-    } else {
-      setTrackingError('Permohonan booking tidak ditemukan. Pastikan Nomor WhatsApp atau Kode Pengajuan (#GSG-XXXXXX) sesuai saat pendaftaran.');
+      if (found) {
+        setTrackedBooking(found);
+      } else {
+        setTrackingError('Permohonan booking tidak ditemukan. Pastikan Nomor WhatsApp atau Kode Pengajuan (#GSG-XXXXXX) sesuai saat pendaftaran.');
+        setTrackedBooking(null);
+      }
+    } catch {
+      setTrackingError('Terjadi kendala saat melacak permohonan booking. Mohon coba lagi.');
       setTrackedBooking(null);
+    } finally {
+      setIsTracking(false);
     }
-    setIsTracking(false);
   };
 
   const [isUploadingProof, setIsUploadingProof] = useState(false);
