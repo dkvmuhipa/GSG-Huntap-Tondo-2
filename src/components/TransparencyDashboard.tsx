@@ -22,6 +22,7 @@ import PdfPreviewModal from './ui/PdfPreviewModal';
 import { buildAnnualReportDoc } from '../services/annualReportService';
 import { getLocalDateISO, getLocalMonthKey } from '../lib/dateUtils';
 import { sanitizeCsvCell } from '../lib/csvUtils';
+import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export default function TransparencyDashboard() {
   const displayCategory = (cat: string) => {
@@ -477,7 +478,8 @@ export default function TransparencyDashboard() {
       new Date(parseInt(activeMonth.split('-')[0]), parseInt(activeMonth.split('-')[1]) - 1)
         .toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }).replace(/\s+/g, '_');
 
-    const filename = `Laporan_Transparansi_${periodLabel}_${getLocalDateISO()}.pdf`;
+    const filename = buildPdfFilename(['Laporan-Transparansi', periodLabel, getLocalDateISO()]);
+    applyPdfMetadata(doc, filename, `Laporan Transparansi Keuangan Warga (${periodLabel.replace(/[_-]+/g, ' ')})`);
     return { doc, filename };
   };
 

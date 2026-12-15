@@ -3,6 +3,8 @@ import autoTable from 'jspdf-autotable';
 import { getGlobalConfig } from '../lib/db';
 import { getTransparentPNG } from '../lib/cloudinary';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
+import { getLocalDateISO } from '../lib/dateUtils';
+import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export interface ReceiptInventoryItemConfig {
   label: string;
@@ -145,6 +147,7 @@ export function resolveContractClauses(
 
 interface BookingData {
   id: string;
+  bookingCode?: string;
   customerName: string;
   phone: string;
   purpose: string;
@@ -502,7 +505,14 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   doc.setFontSize(7.5);
   doc.text(`Dokumen ini sah secara hukum lokal berbasis Paperless Initiative Gedung Serbaguna Huntap Tondo 2. ID: ${booking.id}`, pageWidth / 2, 293, { align: 'center' });
 
-  const filename = `Surat_Perjanjian_Sewa_Gedung_Serbaguna_${booking.customerName.replace(/\s+/g, '_')}.pdf`;
+  const refCode = booking.bookingCode || (booking.id ? booking.id.slice(0, 8).toUpperCase() : 'DRAFT');
+  const filename = buildPdfFilename([
+    'Surat-Perjanjian',
+    refCode,
+    booking.customerName || 'Penyewa',
+    booking.startDate || getLocalDateISO(),
+  ]);
+  applyPdfMetadata(doc, filename, `Surat Perjanjian Sewa - ${booking.customerName || refCode}`);
   return { doc, filename };
 };
 
@@ -998,7 +1008,14 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFontSize(7.5);
   doc.text(`Invoice ini dicetak secara otomatis dan merupakan bukti pembayaran digital yang sah. Kode Ref: ${booking.id.substring(0,8).toUpperCase()}`, pageWidth / 2, 284.5, { align: 'center' });
 
-  const filename = `Invoice_Pembayaran_Gedung_Serbaguna_${booking.customerName.replace(/\s+/g, '_')}.pdf`;
+  const refCode = booking.bookingCode || (booking.id ? booking.id.slice(0, 8).toUpperCase() : 'INV');
+  const filename = buildPdfFilename([
+    'Invoice-Sewa',
+    refCode,
+    booking.customerName || 'Penyewa',
+    booking.startDate || getLocalDateISO(),
+  ]);
+  applyPdfMetadata(doc, filename, `Invoice Pembayaran Sewa - ${booking.customerName || refCode}`);
   return { doc, filename };
 };
 

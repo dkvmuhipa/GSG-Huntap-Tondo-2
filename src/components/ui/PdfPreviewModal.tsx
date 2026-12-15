@@ -12,6 +12,7 @@ import {
   Maximize2
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
+import { applyPdfMetadata } from '../../lib/filenameUtils';
 
 interface PdfDocResult {
   doc: jsPDF;
@@ -49,8 +50,10 @@ export default function PdfPreviewModal({
         .then((result) => {
           if (!active) return;
           setPdfData(result);
-          const blob = result.doc.output('blob');
-          createdUrl = URL.createObjectURL(blob);
+          applyPdfMetadata(result.doc, result.filename, title);
+          const rawBlob = result.doc.output('blob');
+          const namedFile = new File([rawBlob], result.filename, { type: 'application/pdf' });
+          createdUrl = URL.createObjectURL(namedFile);
           setBlobUrl(createdUrl);
           setLoading(false);
         })

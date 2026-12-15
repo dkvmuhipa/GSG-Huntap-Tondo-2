@@ -5,6 +5,7 @@ import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../li
 import { getTransparentPNG } from '../lib/cloudinary';
 import { auth } from '../lib/firebase';
 import { getLocalDateISO } from '../lib/dateUtils';
+import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export const displayCategory = (cat: string): string => {
   const map: Record<string, string> = {
@@ -455,10 +456,14 @@ export const buildKwitansiDoc = async (
   doc.setFont('helvetica', 'normal');
   doc.text('Kwitansi resmi ini diterbitkan secara elektronik dan merupakan bukti transaksi pembayaran yang sah.', 105, 103.8, { align: 'center' });
 
-  const receiptNameStr = tx.receiptNo 
-    ? tx.receiptNo.replace(/[^a-zA-Z0-9]/g, '_') 
-    : tx.id.substring(0, 8);
-  const filename = `Kwitansi_${receiptNameStr}_${tx.source.replace(/\s+/g, '_')}.pdf`;
+  const refNo = tx.receiptNo
+    ? String(tx.receiptNo)
+    : tx.id
+      ? String(tx.id).slice(0, 8).toUpperCase()
+      : 'KWT';
+  const txDate = typeof tx.date === 'string' && tx.date.trim() ? tx.date.trim() : getLocalDateISO();
+  const filename = buildPdfFilename(['Kwitansi', refNo, tx.source || 'Transaksi', txDate]);
+  applyPdfMetadata(doc, filename, `Kwitansi Resmi ${refNo}`);
   return { doc, filename };
 };
 
@@ -933,7 +938,8 @@ export const buildFinanceReportDoc = async (
     periodLabel = `Rentang_${s}_sd_${e}`;
   }
 
-  const suffix = sortedTransactions.length === 0 ? '_Nihil' : '';
-  const filename = `Laporan_Keuangan_${periodLabel}${suffix}_${getLocalDateISO()}.pdf`;
+  const suffix = sortedTransactions.length === 0 ? 'Nihil' : '';
+  const filename = buildPdfFilename(['Laporan-Keuangan', periodLabel, suffix, getLocalDateISO()]);
+  applyPdfMetadata(doc, filename, `Laporan Keuangan GSG (${periodLabel.replace(/[_-]+/g, ' ')})`);
   return { doc, filename };
 };

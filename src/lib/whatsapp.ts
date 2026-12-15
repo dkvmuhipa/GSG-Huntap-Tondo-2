@@ -1,3 +1,5 @@
+import { PROFESSIONAL_SIGN_CODE_REGEX } from './db';
+
 /**
  * WhatsApp Generator & Automation Utility for GSG Huntap Tondo 2
  */
@@ -147,6 +149,10 @@ export function getContractSignUrl(bookingId: string, signToken: string): string
     typeof window !== 'undefined' && window.location.origin
       ? window.location.origin
       : 'https://gsg-huntap-tondo-2.web.app';
+  const cleanToken = (signToken || '').trim().toUpperCase();
+  if (PROFESSIONAL_SIGN_CODE_REGEX.test(cleanToken)) {
+    return `${origin}/ttd/${encodeURIComponent(cleanToken)}`;
+  }
   return `${origin}/sign/${encodeURIComponent(bookingId)}?token=${encodeURIComponent(signToken)}`;
 }
 

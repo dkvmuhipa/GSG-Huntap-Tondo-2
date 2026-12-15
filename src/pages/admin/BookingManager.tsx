@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { buildPdfFilename, applyPdfMetadata } from '../../lib/filenameUtils';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Calendar as CalendarIcon, 
@@ -620,7 +621,9 @@ export default function BookingManager() {
     doc.setFont('helvetica', 'normal');
     doc.text(currentRole || 'Administrator', leftSigX, sigY + 36, { align: 'center' });
 
-    doc.save(`Laporan_Booking_${getLocalDateISO()}.pdf`);
+    const filename = buildPdfFilename(['Laporan-Booking', getLocalDateISO()]);
+    applyPdfMetadata(doc, filename, `Laporan Data Booking GSG ${getLocalDateISO()}`);
+    doc.save(filename);
   };
 
   const daysInMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();

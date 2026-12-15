@@ -3,6 +3,8 @@ import autoTable from 'jspdf-autotable';
 import { getTransparentPNG } from '../lib/cloudinary';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
 import { terbilang } from './contractService';
+import { getLocalDateISO } from '../lib/dateUtils';
+import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export interface AnnualReportOptions {
   year: string;
@@ -618,6 +620,7 @@ export async function buildAnnualReportDoc({
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
   doc.text('Laporan Pertanggungjawaban Tahunan ini diterbitkan secara elektronik dan sah sebagai wujud transparansi publik kepada warga Huntap Tondo 2.', pageWidth / 2, noticeY + 1.5, { align: 'center' });
 
-  const filename = `Laporan_Tutup_Buku_Tahunan_${year}_GSG_Huntap_Tondo_2.pdf`;
+  const filename = buildPdfFilename(['Laporan-Tahunan', year, getLocalDateISO()]);
+  applyPdfMetadata(doc, filename, `Laporan Tutup Buku Tahunan ${year}`);
   return { doc, filename };
 }

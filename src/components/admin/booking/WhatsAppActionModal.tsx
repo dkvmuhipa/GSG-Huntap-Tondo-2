@@ -69,8 +69,11 @@ export default function WhatsAppActionModal({
 
     try {
       const token = forceReset
-        ? await resetTenantContractSignature(booking.id)
-        : await ensureBookingSignToken(booking.id, booking.signToken);
+        ? await resetTenantContractSignature(booking.id, booking.startDate)
+        : await ensureBookingSignToken(booking.id, booking.signToken, {
+            isSigned: Boolean(booking.tenantSignedAt),
+            referenceDate: booking.startDate,
+          });
       const url = getContractSignUrl(booking.id, token);
       setSignUrl(url);
       setCustomMessage(generateContractSignMessage(booking, url, config));

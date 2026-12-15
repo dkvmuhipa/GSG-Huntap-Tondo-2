@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { getGlobalConfig, submitTenantContractSignature } from '../lib/db';
+import { getGlobalConfig, PROFESSIONAL_SIGN_CODE_REGEX, submitTenantContractSignature } from '../lib/db';
 import { generateContract, resolveReceiptTemplate, resolveContractClauses } from '../services/contractService';
 import SignaturePad from '../components/ui/SignaturePad';
 import {
@@ -20,9 +20,10 @@ import {
 } from 'lucide-react';
 
 export default function ContractSignPage() {
-  const { bookingId } = useParams<{ bookingId: string }>();
+  const { bookingId, signCode } = useParams<{ bookingId?: string; signCode?: string }>();
   const [searchParams] = useSearchParams();
   const token = (searchParams.get('token') || '').trim();
+  const normalizedSignCode = (signCode || '').trim().toUpperCase();
 
   const [booking, setBooking] = useState<any>(null);
   const [config, setConfig] = useState<any>(null);
@@ -40,9 +41,9 @@ export default function ContractSignPage() {
   useEffect(() => {
     let mounted = true;
     const loadData = async () => {
-      if (!bookingId) {
+      if (!normalizedSignCode && !bookingId) {
         if (mounted) {
-          setErrorMsg('ID booking tidak ditemukan pada tautan.');
+          setErrorMsg('Kode atau ID kontrak tidak ditemukan pada tautan.');
           setIsLoading(false);
         }
         return;
@@ -50,8 +51,47 @@ export default function ContractSignPage() {
 
       setIsLoading(true);
       try {
+        if (normalizedSignCode) {
+          if (!PROFESSIONAL_SIGN_CODE_REGEX.test(normalizedSignCode)) {
+            const globalCfg = await getGlobalConfig();
+            if (!mounted) return;
+            setConfig(globalCfg);
+            setBooking(null);
+            setErrorMsg('Format kode tautan tanda tangan tidak valid.');
+            return;
+          }
+
+          const [querySnap, globalCfg] = await Promise.all([
+            getDocs(
+              query(
+                collection(db, 'bookings'),
+                where('signToken', '==', normalizedSignCode),
+                limit(1)
+              )
+            ),
+            getGlobalConfig(),
+          ]);
+
+          if (!mounted) return;
+          setConfig(globalCfg);
+
+          if (querySnap.empty) {
+            setBooking(null);
+            setErrorMsg(
+              'Tautan tanda tangan ini tidak valid, sudah diganti, atau telah kedaluwarsa.'
+            );
+          } else {
+            const matchedDoc = querySnap.docs[0];
+            const data: any = { id: matchedDoc.id, ...matchedDoc.data() };
+            setBooking(data);
+            setSignerName(data.tenantSignedName || data.customerName || '');
+            setErrorMsg(null);
+          }
+          return;
+        }
+
         const [bookingSnap, globalCfg] = await Promise.all([
-          getDoc(doc(db, 'bookings', bookingId)),
+          getDoc(doc(db, 'bookings', bookingId!)),
           getGlobalConfig(),
         ]);
 
@@ -63,7 +103,14 @@ export default function ContractSignPage() {
           setErrorMsg('Data reservasi tidak ditemukan.');
         } else {
           const data: any = { id: bookingSnap.id, ...bookingSnap.data() };
-          if (!data.signToken || !token || token !== data.signToken) {
+          const storedToken = String(data.signToken || '').trim();
+          const tokenMatches =
+            Boolean(storedToken) &&
+            Boolean(token) &&
+            (token === storedToken ||
+              (PROFESSIONAL_SIGN_CODE_REGEX.test(storedToken.toUpperCase()) &&
+                token.toUpperCase() === storedToken.toUpperCase()));
+          if (!tokenMatches) {
             setBooking(null);
             setErrorMsg(
               'Tautan tanda tangan ini tidak valid, sudah diganti, atau telah kedaluwarsa.'
@@ -88,7 +135,7 @@ export default function ContractSignPage() {
     return () => {
       mounted = false;
     };
-  }, [bookingId, token]);
+  }, [bookingId, token, normalizedSignCode]);
 
   const cleanedPhoneDigits = String(booking?.phone || '').replace(/\D/g, '');
   const requiresPhoneChallenge = cleanedPhoneDigits.length >= 4;

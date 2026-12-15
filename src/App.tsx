@@ -134,6 +134,7 @@ export default function App() {
           </Route>
           <Route path="/login" element={<Login />} />
           <Route path="/verifikasi" element={<DocumentVerification />} />
+          <Route path="/ttd/:signCode" element={<ContractSignPage />} />
           <Route path="/sign/:bookingId" element={<ContractSignPage />} />
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<DashboardOverview />} />

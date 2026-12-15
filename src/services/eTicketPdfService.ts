@@ -1,6 +1,8 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
+import { getLocalDateISO } from '../lib/dateUtils';
+import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export interface ETicketPdfParams {
   bookingRefCode: string;
@@ -124,6 +126,12 @@ export async function downloadBookingETicketPdf(params: ETicketPdfParams): Promi
     );
   }
 
-  const safeName = (customerName || 'Warga').replace(/\s+/g, '_');
-  doc.save(`ETicket_${bookingRefCode}_${safeName}.pdf`);
+  const filename = buildPdfFilename([
+    'E-Tiket',
+    bookingRefCode,
+    customerName || 'Warga',
+    startDate || getLocalDateISO(),
+  ]);
+  applyPdfMetadata(doc, filename, `E-Tiket Reservasi ${bookingRefCode}`);
+  doc.save(filename);
 }

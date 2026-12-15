@@ -338,23 +338,53 @@ export const updateBookingStatus = async (id: string, updates: any) => {
   }
 };
 
-export function generateSignToken(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+export const PROFESSIONAL_SIGN_CODE_REGEX = /^GSG-\d{4}-[A-Z0-9]{8}$/;
+
+const SIGN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function resolveSignCodeYear(referenceDate?: string): number {
+  if (typeof referenceDate === 'string') {
+    const match = referenceDate.trim().match(/^(\d{4})/);
+    if (match) {
+      const parsed = Number(match[1]);
+      if (parsed >= 2020 && parsed <= 2099) {
+        return parsed;
+      }
+    }
   }
-  return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  return new Date().getFullYear();
+}
+
+export function generateSignToken(referenceDate?: string): string {
+  const year = resolveSignCodeYear(referenceDate);
+  let suffix = '';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    suffix = Array.from(bytes, (b) => SIGN_CODE_ALPHABET[b % SIGN_CODE_ALPHABET.length]).join('');
+  } else {
+    suffix = Array.from(
+      { length: 8 },
+      () => SIGN_CODE_ALPHABET[Math.floor(Math.random() * SIGN_CODE_ALPHABET.length)]
+    ).join('');
+  }
+  return `GSG-${year}-${suffix}`;
 }
 
 export const ensureBookingSignToken = async (
   id: string,
-  currentToken?: string
+  currentToken?: string,
+  options?: { isSigned?: boolean; referenceDate?: string }
 ): Promise<string> => {
-  if (typeof currentToken === 'string' && currentToken.trim().length >= 16) {
-    return currentToken.trim();
+  const trimmed = typeof currentToken === 'string' ? currentToken.trim() : '';
+  const upper = trimmed.toUpperCase();
+  if (PROFESSIONAL_SIGN_CODE_REGEX.test(upper)) {
+    return upper;
   }
-  const token = generateSignToken();
+  if (options?.isSigned && trimmed.length >= 16) {
+    return trimmed;
+  }
+  const token = generateSignToken(options?.referenceDate);
   try {
     await updateDoc(doc(db, 'bookings', id), {
       signToken: token,
@@ -401,8 +431,11 @@ export const submitTenantContractSignature = async (
   }
 };
 
-export const resetTenantContractSignature = async (id: string): Promise<string> => {
-  const newToken = generateSignToken();
+export const resetTenantContractSignature = async (
+  id: string,
+  referenceDate?: string
+): Promise<string> => {
+  const newToken = generateSignToken(referenceDate);
   try {
     await updateDoc(doc(db, 'bookings', id), {
       signToken: newToken,

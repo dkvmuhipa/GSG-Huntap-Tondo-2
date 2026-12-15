@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getLocalDateISO, parseLocalDate } from '../lib/dateUtils';
 import { generateVerificationQRDataURL } from '../lib/qrcode';
+import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export async function buildMonthlySchedulePosterDoc(
   monthDate: Date,
@@ -162,6 +163,7 @@ export async function buildMonthlySchedulePosterDoc(
     footerBoxY + 16
   );
 
-  const filename = `Poster_Jadwal_GSG_${monthPrefix}.pdf`;
+  const filename = buildPdfFilename(['Poster-Jadwal', monthPrefix]);
+  applyPdfMetadata(doc, filename, `Poster Jadwal Kegiatan GSG ${monthTitle}`);
   return { doc, filename };
 }
