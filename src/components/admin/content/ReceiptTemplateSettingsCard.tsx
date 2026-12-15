@@ -1,9 +1,11 @@
 import React from 'react';
-import { Receipt, RotateCcw, Save, CheckCircle2, Eye } from 'lucide-react';
+import { Receipt, RotateCcw, Save, CheckCircle2, Eye, FileText, Plus, Trash2 } from 'lucide-react';
 import {
   DEFAULT_RECEIPT_TEMPLATE,
+  DEFAULT_CONTRACT_CLAUSES,
   resolveReceiptTemplate,
   ReceiptInventoryItemConfig,
+  ContractClause,
 } from '../../../services/contractService';
 
 interface ReceiptTemplateSettingsCardProps {
@@ -68,7 +70,57 @@ export default function ReceiptTemplateSettingsCard({
         sound: { ...DEFAULT_RECEIPT_TEMPLATE.inventoryItems.sound },
         stage: { ...DEFAULT_RECEIPT_TEMPLATE.inventoryItems.stage },
       },
+      contractClauses: DEFAULT_CONTRACT_CLAUSES.map((c) => ({ ...c })),
     }));
+  };
+
+  const editableClauses: ContractClause[] =
+    Array.isArray(config?.contractClauses) && config.contractClauses.length > 0
+      ? config.contractClauses
+      : DEFAULT_CONTRACT_CLAUSES;
+
+  const handleClauseChange = (idx: number, patch: Partial<ContractClause>) => {
+    setConfig((prev: any) => {
+      const base =
+        Array.isArray(prev?.contractClauses) && prev.contractClauses.length > 0
+          ? prev.contractClauses
+          : DEFAULT_CONTRACT_CLAUSES.map((c) => ({ ...c }));
+      const next = base.map((item: ContractClause, i: number) =>
+        i === idx ? { ...item, ...patch } : item
+      );
+      return { ...prev, contractClauses: next };
+    });
+  };
+
+  const handleAddClause = () => {
+    setConfig((prev: any) => {
+      const base =
+        Array.isArray(prev?.contractClauses) && prev.contractClauses.length > 0
+          ? prev.contractClauses
+          : DEFAULT_CONTRACT_CLAUSES.map((c) => ({ ...c }));
+      if (base.length >= 10) return prev;
+      return {
+        ...prev,
+        contractClauses: [
+          ...base,
+          { title: `PASAL ${base.length + 1}: KETENTUAN TAMBAHAN`, desc: '' },
+        ],
+      };
+    });
+  };
+
+  const handleDeleteClause = (idx: number) => {
+    setConfig((prev: any) => {
+      const base =
+        Array.isArray(prev?.contractClauses) && prev.contractClauses.length > 0
+          ? prev.contractClauses
+          : DEFAULT_CONTRACT_CLAUSES.map((c) => ({ ...c }));
+      if (base.length <= 1) return prev;
+      return {
+        ...prev,
+        contractClauses: base.filter((_: ContractClause, i: number) => i !== idx),
+      };
+    });
   };
 
   return (
@@ -84,7 +136,7 @@ export default function ReceiptTemplateSettingsCard({
               Template Deskripsi Item Kuitansi &amp; Kontrak PDF
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              Atur judul rincian, header kolom, format deskripsi paket utama, dan label item tambahan pada kuitansi PDF.
+              Atur rincian kuitansi, label item tambahan inventaris, dan pasal Surat Perjanjian Sewa PDF.
             </p>
           </div>
         </div>
@@ -307,6 +359,83 @@ export default function ReceiptTemplateSettingsCard({
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Bagian 4: Editor Pasal Surat Perjanjian Sewa PDF */}
+      <div className="space-y-4 pt-4 border-t border-gray-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
+              <FileText className="w-4 h-4 text-[#1E40AF]" />
+              <span>4. Pasal-Pasal Surat Perjanjian Sewa PDF</span>
+            </h4>
+            <p className="text-[11px] text-gray-500 mt-1">
+              Berlaku seragam pada halaman tanda tangan digital penyewa &amp; dokumen PDF kontrak (maksimal 10 pasal). Gunakan{' '}
+              <code className="px-1.5 py-0.5 rounded bg-gray-100 font-mono text-[10px] text-[#1E40AF]">
+                {'{{NOMINAL}}'}
+              </code>{' '}
+              untuk menampilkan nominal biaya sewa otomatis.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleAddClause}
+            disabled={editableClauses.length >= 10}
+            className="shrink-0 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1E40AF] border border-blue-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Tambah Pasal Baru</span>
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          {editableClauses.map((clause, idx) => (
+            <div
+              key={idx}
+              className="p-4 rounded-2xl bg-gray-50/80 border border-gray-200/80 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#1E40AF]">Pasal {idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteClause(idx)}
+                  disabled={editableClauses.length <= 1}
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-[#DC2626] hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  title="Hapus Pasal Ini"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  Judul Pasal
+                </label>
+                <input
+                  type="text"
+                  value={clause.title}
+                  onChange={(e) => handleClauseChange(idx, { title: e.target.value })}
+                  placeholder={`PASAL ${idx + 1}: JUDUL PASAL`}
+                  className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-800 focus:border-primary outline-none transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  Isi Ketentuan Pasal
+                </label>
+                <textarea
+                  rows={3}
+                  value={clause.desc}
+                  onChange={(e) => handleClauseChange(idx, { desc: e.target.value })}
+                  placeholder="Tuliskan isi ketentuan pasal..."
+                  className="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium text-gray-700 leading-relaxed focus:border-primary outline-none transition-all resize-y"
+                />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

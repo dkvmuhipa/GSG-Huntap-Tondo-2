@@ -79,6 +79,70 @@ export function resolveReceiptTemplate(config: any): ReceiptTemplateConfig {
   };
 }
 
+export interface ContractClause {
+  title: string;
+  desc: string;
+}
+
+export const DEFAULT_CONTRACT_CLAUSES: ContractClause[] = [
+  {
+    title: 'PASAL 1: PERUNTUKAN, WAKTU, & KETERTIBAN LINGKUNGAN',
+    desc: 'Pihak Kedua dilarang menggunakan Gedung Serbaguna untuk kegiatan politik praktis, perjudian, minuman keras beralkohol, senjata tajam, narkotika, aktivitas amoral, atau tindakan yang melanggar hukum RI. Pihak Kedua wajib mematuhi jadwal pemakaian, menjaga ketenangan lingkungan warga Huntap Tondo 2, serta berkoordinasi maksimal H-2 apabila menggunakan daya listrik besar atau sound system panggung eksternal.'
+  },
+  {
+    title: 'PASAL 2: KEBERSIHAN, INVENTARIS, & TANGGUNG JAWAB KERUSAKAN',
+    desc: 'Pihak Kedua bersama panitia wajib menjaga kebersihan seluruh area gedung selama hingga selesai acara (batas pembersihan maksimal H+1 pagi). Dilarang merusak dinding, instalasi listrik, maupun sarana gedung. Segala bentuk kerusakan fisik atau kehilangan inventaris wajib diganti rugi 100% sesuai nilai perbaikan atau penggantian resmi.'
+  },
+  {
+    title: 'PASAL 3: PEMBAYARAN, UANG MUKA (DP), & PEMBATALAN',
+    desc: 'Biaya sewa resmi sebesar {{NOMINAL}} disalurkan dan dicatat melalui kas digital pengelola. Uang muka (DP) minimal 30% wajib dibayarkan paling lambat 3 hari setelah persetujuan jadwal dan pelunasan dilakukan sebelum hari pelaksanaan. Pembatalan sepihak kurang dari H-3 mengakibatkan DP hangus, sedangkan pembatalan sebelum H-7 memperoleh pengembalian 50% dari DP yang telah disetorkan.'
+  },
+  {
+    title: 'PASAL 4: KEADAAN KAHAR (FORCE MAJEURE) & PENYELESAIAN',
+    desc: 'Apabila terjadi keadaan di luar kendali para pihak (seperti bencana alam, pemadaman darurat skala luas, atau kebijakan pemerintah setempat), pelaksanaan acara dapat dijadwalkan ulang sesuai ketersediaan kalender gedung. Segala perselisihan yang timbul akan diselesaikan secara musyawarah mufakat bersama Pengurus RT 02 Huntap Tondo 2.'
+  },
+  {
+    title: 'PASAL 5: KEABSAHAN TANDA TANGAN ELEKTRONIK',
+    desc: 'Kedua belah pihak mengakui keabsahan Surat Perjanjian Sewa ini yang disetujui dan ditandatangani secara elektronis melalui portal resmi Gedung Serbaguna Huntap Tondo 2, dilengkapi pencatatan waktu penandatanganan serta kode QR verifikasi keaslian dokumen.'
+  }
+];
+
+function formatClauseText(text: string, amount?: number): string {
+  const nominalText = `Rp ${Number(amount || 0).toLocaleString('id-ID')}`;
+  return String(text || '').replace(/\{\{\s*NOMINAL\s*\}\}/gi, nominalText);
+}
+
+/**
+ * Resolves contract clauses using signed snapshot first, then global config, then safe defaults.
+ */
+export function resolveContractClauses(
+  config: any,
+  booking?: Partial<BookingData>
+): ContractClause[] {
+  const rawList: any[] =
+    Array.isArray(booking?.signedContractClauses) && booking.signedContractClauses.length > 0
+      ? booking.signedContractClauses
+      : Array.isArray(config?.contractClauses) && config.contractClauses.length > 0
+        ? config.contractClauses
+        : DEFAULT_CONTRACT_CLAUSES;
+
+  const cleaned = rawList
+    .filter((item) => item && (String(item.title || '').trim() || String(item.desc || '').trim()))
+    .map((item, idx) => ({
+      title: String(item.title || '').trim() || `PASAL ${idx + 1}`,
+      desc: formatClauseText(String(item.desc || '').trim(), booking?.amount),
+    }));
+
+  if (cleaned.length === 0) {
+    return DEFAULT_CONTRACT_CLAUSES.map((c) => ({
+      title: c.title,
+      desc: formatClauseText(c.desc, booking?.amount),
+    }));
+  }
+
+  return cleaned;
+}
+
 interface BookingData {
   id: string;
   customerName: string;
@@ -98,6 +162,7 @@ interface BookingData {
   tenantSignedName?: string;
   tenantSignedAt?: string;
   tenantConsentAccepted?: boolean;
+  signedContractClauses?: ContractClause[];
   status: string;
   paymentStatus?: string;
   selectedInventory?: Record<string, number>;
@@ -225,14 +290,20 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   const titleLines = doc.splitTextToSize('SURAT PERJANJIAN SEWA-MENYEWA FASILITAS GEDUNG', 110);
   doc.text(titleLines, margin, 14);
   
+  const contactAddress =
+    config?.contactAddress?.trim() ||
+    'Komp. Huntap Tondo 2, Kel. Tondo, Kec. Mantikulore, Kota Palu';
+  const contactEmail = config?.contactEmail?.trim() || 'officialhuntaptondo2@gmail.com';
+  const contactPhone = config?.contactPhone?.trim() || '+62 822-9157-8809';
+
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(226, 232, 240);
   const subTitle1 = doc.splitTextToSize('GEDUNG SERBAGUNA HUNTAP TONDO 2 - KOTA PALU', 110);
   doc.text(subTitle1, margin, 24);
-  const subTitle2 = doc.splitTextToSize('Komp. Huntap Tondo 2, Kel. Tondo, Kec. Mantikulore, Kota Palu', 110);
+  const subTitle2 = doc.splitTextToSize(contactAddress, 110);
   doc.text(subTitle2, margin, 29);
-  const subTitle3 = doc.splitTextToSize('Email: gsgtondo2@gmail.com | WhatsApp: +62 822-2615-1215', 110);
+  const subTitle3 = doc.splitTextToSize(`Email: ${contactEmail} | WhatsApp: ${contactPhone}`, 110);
   doc.text(subTitle3, margin, 34);
 
   // Digital Validation Box
@@ -276,7 +347,7 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   doc.text(`No. HP / WA   : ${booking.phone}`, margin + 5, 112);
   doc.text(`Peruntukan    : ${booking.purpose}`, margin + 5, 117);
 
-  doc.text('Kedua belah pihak setuju untuk menaati kewajiban, ketentuan tata tertib lokal, serta persentasi sewa berikut:', margin, 122);
+  doc.text('Kedua belah pihak setuju untuk menaati kewajiban, ketentuan tata tertib lokal, serta ketentuan sewa berikut:', margin, 122);
 
   // --- TABLE OF BOOKING AND EQUIPMENT INFO ---
   const bookingItems: Array<[string, string]> = [
@@ -300,51 +371,50 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
     columnStyles: { 0: { cellWidth: 55, fontStyle: 'bold' } }
   });
 
-  const tableFinalY = (doc as any).lastAutoTable.finalY + 12;
+  const tableFinalY = (doc as any).lastAutoTable.finalY + 10;
 
   // Pasals / Clauses
-  const clauses = [
-    {
-      title: 'PASAL 1: PERUNTUKAN & TATA TERTIB',
-      desc: 'Pihak Kedua dilarang keras menggunakan Gedung Serbaguna untuk acara berbau politik praktis, aktivitas amoral, narkotika, atau kegiatan melanggar hukum RI. Pembatalan sepihak berhak dilakukan pengelola jika terindikasi ketidaksesuaian.'
-    },
-    {
-      title: 'PASAL 2: KEBERSIHAN & TANGGUNG JAWAB',
-      desc: `Pihak Kedua wajib menjamin kebersihan area gedung sesudah acara rampung. Maksimal pembersihan selesai pada H+1 pagi hari. Segala bentuk kerusakan properti fisik gedung wajib diganti 100% senilai harga perbaikan resmi.`
-    },
-    {
-      title: 'PASAL 3: PEMBAYARAN & ADMINISTRASI',
-      desc: `Biaya sewa sejumlah Rp ${booking.amount.toLocaleString('id-ID')} telah disahkan sebagai jaminan legalitas pemakaian. Seluruh pelunasan harus disinkronkan melalui mutasi kas digital yang tercatat resmi.`
-    }
-  ];
+  const clauses = resolveContractClauses(config, booking);
 
   let currentY = tableFinalY;
   clauses.forEach((cl) => {
-    if (currentY > 215) {
-      doc.addPage();
-      currentY = 25;
-    }
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
-    doc.text(cl.title, margin, currentY);
-    currentY += 4.5;
+    const titleLines = doc.splitTextToSize(cl.title, 170);
+
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(accentSlate[0], accentSlate[1], accentSlate[2]);
+    doc.setFontSize(8);
     const splitDesc = doc.splitTextToSize(cl.desc, 170);
-    doc.text(splitDesc, margin, currentY, { lineHeightFactor: 1.4 });
-    currentY += (splitDesc.length * 4.5) + 5;
+
+    const neededHeight = (titleLines.length * 4) + (splitDesc.length * 3.8) + 4;
+    if (currentY + neededHeight > 268) {
+      doc.addPage();
+      currentY = 22;
+    }
+
+    doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text(titleLines, margin, currentY);
+    currentY += (titleLines.length * 4) + 1;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(accentSlate[0], accentSlate[1], accentSlate[2]);
+    doc.text(splitDesc, margin, currentY, { lineHeightFactor: 1.35 });
+    currentY += (splitDesc.length * 3.8) + 4;
     doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
   });
 
-  if (currentY > 230) {
+  if (currentY > 226) {
     doc.addPage();
-    currentY = 25;
+    currentY = 22;
   }
 
   // Terms agreement paragraph
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(8);
-  doc.text('Kesepakatan ini mengikat secara hukum sejak disetujui bersama secara elekronis.', margin, currentY + 3);
+  doc.text('Kesepakatan ini mulai berlaku dan mengikat kedua belah pihak sejak disetujui dan ditandatangani secara elektronis.', margin, currentY + 3);
 
   // --- SIGNATURE BLOCK ---
   const sigY = currentY + 14;
@@ -395,7 +465,7 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(5.5);
       doc.setTextColor(21, 128, 61);
-      doc.text(`Ditandatangani elektronik: ${signedAtStr}`, pageWidth - margin - 32, sigY + 30, { align: 'center' });
+      doc.text(`Ditandatangani elektronik: ${signedAtStr} WITA`, pageWidth - margin - 32, sigY + 30, { align: 'center' });
       doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
     }
   } else {
@@ -504,11 +574,12 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
   doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2', 38, 22);
+  const receiptEmail = config?.contactEmail?.trim() || 'officialhuntaptondo2@gmail.com';
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
   doc.text('Pusat Kegiatan Warga Huntap Tondo 2, Palu - Sulawesi Tengah', 38, 26);
-  doc.text('Website: gsght2.vercel.app | Email: officialhuntaptondo2@gmail.com', 38, 30);
+  doc.text(`Website: gsght2.vercel.app | Email: ${receiptEmail}`, 38, 30);
 
   // Status Check
   const isPaid = booking.paymentStatus === 'paid' || booking.status === 'paid';
@@ -600,7 +671,7 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.text(`Tgl Acara : ${eventDateStr}`, 112, gridY + 18);
   
   const printedDateStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' } as any);
-  doc.text(`Dicetak    : ${printedDateStr} WIB`, 112, gridY + 24);
+  doc.text(`Dicetak    : ${printedDateStr} WITA`, 112, gridY + 24);
 
   // Divider Line
   let currentY = gridY + cardHeight + 6;

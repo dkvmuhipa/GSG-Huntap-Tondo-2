@@ -214,7 +214,7 @@ service cloud.firestore {
          existing().signToken is string &&
          existing().signToken.size() >= 16 &&
          !('tenantSignedAt' in existing()) &&
-         incoming().diff(existing()).affectedKeys().hasOnly(['tenantSignatureDataUrl', 'tenantSignedName', 'tenantSignedAt', 'tenantConsentAccepted', 'updatedAt']) &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['tenantSignatureDataUrl', 'tenantSignedName', 'tenantSignedAt', 'tenantConsentAccepted', 'signedContractClauses', 'updatedAt']) &&
          incoming().signToken == existing().signToken &&
          incoming().tenantConsentAccepted == true &&
          incoming().tenantSignatureDataUrl is string &&
@@ -225,7 +225,9 @@ service cloud.firestore {
          incoming().tenantSignedName.size() >= 2 &&
          incoming().tenantSignedName.size() <= 120 &&
          incoming().tenantSignedAt is string &&
-         incoming().tenantSignedAt.size() <= 50)
+         incoming().tenantSignedAt.size() <= 50 &&
+         (!('signedContractClauses' in incoming()) ||
+          (incoming().signedContractClauses is list && incoming().signedContractClauses.size() <= 15)))
       );
       allow delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
     }

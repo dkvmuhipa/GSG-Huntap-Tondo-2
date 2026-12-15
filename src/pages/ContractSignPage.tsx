@@ -3,7 +3,7 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { getGlobalConfig, submitTenantContractSignature } from '../lib/db';
-import { generateContract, resolveReceiptTemplate } from '../services/contractService';
+import { generateContract, resolveReceiptTemplate, resolveContractClauses } from '../services/contractService';
 import SignaturePad from '../components/ui/SignaturePad';
 import {
   Building2,
@@ -18,21 +18,6 @@ import {
   ArrowLeft,
   AlertCircle,
 } from 'lucide-react';
-
-const CONTRACT_CLAUSES = [
-  {
-    title: 'PASAL 1: PERUNTUKAN & TATA TERTIB',
-    desc: 'Pihak Kedua dilarang keras menggunakan Gedung Serbaguna untuk acara berbau politik praktis, aktivitas amoral, narkotika, atau kegiatan melanggar hukum RI. Pembatalan sepihak berhak dilakukan pengelola jika terindikasi ketidaksesuaian.',
-  },
-  {
-    title: 'PASAL 2: KEBERSIHAN & TANGGUNG JAWAB',
-    desc: 'Pihak Kedua wajib menjamin kebersihan area gedung sesudah acara rampung. Maksimal pembersihan selesai pada H+1 pagi hari. Segala bentuk kerusakan properti fisik gedung wajib diganti 100% senilai harga perbaikan resmi.',
-  },
-  {
-    title: 'PASAL 3: PEMBAYARAN & ADMINISTRASI',
-    desc: 'Biaya sewa resmi yang tercantum telah disahkan sebagai jaminan legalitas pemakaian. Seluruh pelunasan disinkronkan melalui mutasi kas digital yang tercatat resmi oleh pengelola.',
-  },
-];
 
 export default function ContractSignPage() {
   const { bookingId } = useParams<{ bookingId: string }>();
@@ -110,6 +95,7 @@ export default function ContractSignPage() {
   const expectedLast4 = requiresPhoneChallenge ? cleanedPhoneDigits.slice(-4) : '';
 
   const receiptTpl = resolveReceiptTemplate(config);
+  const contractClauses = resolveContractClauses(config, booking);
   const packageDisplay =
     booking?.receiptItemDescription?.trim() ||
     booking?.packageTitle ||
@@ -157,6 +143,7 @@ export default function ContractSignPage() {
         tenantSignatureDataUrl: signatureDataUrl,
         tenantSignedName: trimmedName,
         tenantConsentAccepted: true,
+        signedContractClauses: contractClauses,
       });
 
       setBooking((prev: any) => ({
@@ -165,6 +152,7 @@ export default function ContractSignPage() {
         tenantSignedName: trimmedName,
         tenantSignedAt,
         tenantConsentAccepted: true,
+        signedContractClauses: contractClauses,
       }));
     } catch (err: any) {
       console.error('Submit tanda tangan error:', err);
@@ -429,9 +417,9 @@ export default function ContractSignPage() {
               </h2>
 
               <div className="space-y-3.5">
-                {CONTRACT_CLAUSES.map((clause) => (
+                {contractClauses.map((clause, idx) => (
                   <div
-                    key={clause.title}
+                    key={`${idx}-${clause.title}`}
                     className="p-3.5 rounded-xl bg-[#F8F9FA] border border-[#E5E7EB]"
                   >
                     <h3 className="text-xs font-bold text-[#1E293B] mb-1">{clause.title}</h3>
@@ -516,7 +504,11 @@ export default function ContractSignPage() {
                   className="mt-0.5 w-4 h-4 accent-[#1E40AF] shrink-0 cursor-pointer"
                 />
                 <span className="text-xs text-[#1E293B] leading-relaxed">
-                  Saya telah membaca dan menyetujui seluruh ketentuan Pasal 1 sampai Pasal 3 pada Surat Perjanjian Sewa Gedung Serbaguna Huntap Tondo 2 secara sadar tanpa paksaan.
+                  Saya telah membaca dan menyetujui seluruh ketentuan{' '}
+                  {contractClauses.length > 1
+                    ? `Pasal 1 sampai Pasal ${contractClauses.length}`
+                    : 'Pasal 1'}{' '}
+                  pada Surat Perjanjian Sewa Gedung Serbaguna Huntap Tondo 2 secara sadar tanpa paksaan.
                 </span>
               </label>
 

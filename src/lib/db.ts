@@ -373,15 +373,25 @@ export const submitTenantContractSignature = async (
     tenantSignatureDataUrl: string;
     tenantSignedName: string;
     tenantConsentAccepted: boolean;
+    signedContractClauses?: Array<{ title: string; desc: string }>;
   }
 ): Promise<{ tenantSignedAt: string }> => {
   const tenantSignedAt = new Date().toISOString();
+  const sanitizedClauses =
+    Array.isArray(payload.signedContractClauses) && payload.signedContractClauses.length > 0
+      ? payload.signedContractClauses.slice(0, 15).map((c) => ({
+          title: String(c?.title || '').trim(),
+          desc: String(c?.desc || '').trim(),
+        }))
+      : undefined;
+
   try {
     await updateDoc(doc(db, 'bookings', id), {
       tenantSignatureDataUrl: payload.tenantSignatureDataUrl,
       tenantSignedName: payload.tenantSignedName.trim(),
       tenantSignedAt,
       tenantConsentAccepted: true,
+      ...(sanitizedClauses ? { signedContractClauses: sanitizedClauses } : {}),
       updatedAt: serverTimestamp(),
     });
     return { tenantSignedAt };
@@ -400,6 +410,7 @@ export const resetTenantContractSignature = async (id: string): Promise<string> 
       tenantSignedName: deleteField(),
       tenantSignedAt: deleteField(),
       tenantConsentAccepted: deleteField(),
+      signedContractClauses: deleteField(),
       updatedAt: serverTimestamp(),
     });
     return newToken;
