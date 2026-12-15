@@ -27,6 +27,7 @@ interface BookingFormModalProps {
   handleSubmit: (e: React.FormEvent) => void;
   facilities?: any[];
   config?: any;
+  isEditing?: boolean;
 }
 
 export default function BookingFormModal({
@@ -37,6 +38,7 @@ export default function BookingFormModal({
   handleSubmit,
   facilities = [],
   config,
+  isEditing = false,
 }: BookingFormModalProps) {
   const receiptTpl = resolveReceiptTemplate(config);
   useEffect(() => {
@@ -74,8 +76,14 @@ export default function BookingFormModal({
                 <CalendarCheck className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-xl font-black text-slate-900 tracking-tight">Input Jadwal Booking</h3>
-                <p className="text-xs text-slate-500 font-medium mt-0.5">Catat jadwal pemakaian gedung oleh warga atau instansi.</p>
+                <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                  {isEditing ? 'Edit Data Booking' : 'Input Jadwal Booking'}
+                </h3>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  {isEditing
+                    ? 'Perbarui detail penyewa, jadwal, paket sewa, atau deskripsi item kuitansi.'
+                    : 'Catat jadwal pemakaian gedung oleh warga atau instansi.'}
+                </p>
               </div>
             </div>
             <button 
@@ -325,6 +333,12 @@ export default function BookingFormModal({
                       <option value="">
                         Gunakan Default ({receiptTpl.defaultPackageName})
                       </option>
+                      {formData.packageName &&
+                        !facilities.some((f: any) => f.title === formData.packageName) && (
+                          <option value={formData.packageName}>
+                            {formData.packageName} (Paket Tersimpan)
+                          </option>
+                        )}
                       {facilities.map((fac: any) => (
                         <option key={fac.id || fac.title} value={fac.title}>
                           {fac.title} {fac.price ? `(${fac.price})` : ''}
@@ -405,7 +419,7 @@ export default function BookingFormModal({
                 className="flex-2 py-4 bg-primary hover:bg-blue-800 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-xl shadow-primary/20 hover:scale-[1.01] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
               >
                 <CalendarCheck className="w-4 h-4" />
-                <span>Simpan Jadwal Booking</span>
+                <span>{isEditing ? 'Simpan Perubahan' : 'Simpan Jadwal Booking'}</span>
               </button>
             </div>
           </form>

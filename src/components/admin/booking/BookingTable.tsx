@@ -10,7 +10,8 @@ import {
   CheckCircle2, 
   XCircle, 
   Clock,
-  Eye 
+  Eye,
+  Pencil
 } from 'lucide-react';
 import { formatWhatsAppPhoneNumber } from '../../../lib/whatsapp';
 
@@ -22,6 +23,7 @@ interface BookingTableProps {
   generateReceipt: (booking: any) => void;
   onPreviewContract?: (booking: any) => void;
   onPreviewReceipt?: (booking: any) => void;
+  onEditBooking?: (booking: any) => void;
   handleDelete: (id: string) => void;
   handleStatusChange: (id: string, newStatus: string) => void;
   onOpenWhatsApp?: (booking: any) => void;
@@ -35,6 +37,7 @@ export default function BookingTable({
   generateReceipt,
   onPreviewContract,
   onPreviewReceipt,
+  onEditBooking,
   handleDelete,
   handleStatusChange,
   onOpenWhatsApp,
@@ -199,6 +202,16 @@ export default function BookingTable({
                           </button>
                         </>
                       )}
+                      {onEditBooking && (
+                        <button
+                          type="button"
+                          onClick={() => onEditBooking(booking)}
+                          className="p-2.5 bg-[#FFFBEB] text-[#B45309] rounded-lg border border-[#FDE68A] hover:bg-[#FEF3C7] transition-colors cursor-pointer"
+                          title="Edit Data Booking & Deskripsi Kuitansi"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                      )}
                       <button 
                         onClick={() => handleDelete(booking.id)} 
                         className="p-2.5 bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] hover:bg-[#FEE2E2] rounded-lg transition-colors" 
@@ -306,6 +319,16 @@ export default function BookingTable({
                 >
                   <Receipt className="w-4 h-4" /> Kuitansi
                 </button>
+                {onEditBooking && (
+                  <button
+                    type="button"
+                    onClick={() => onEditBooking(booking)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-[#FFFBEB] text-[#B45309] py-2.5 rounded-lg font-medium text-xs border border-[#FDE68A] hover:bg-[#FEF3C7] transition-colors cursor-pointer"
+                    title="Edit Data Booking & Deskripsi Kuitansi"
+                  >
+                    <Pencil className="w-4 h-4" /> Edit
+                  </button>
+                )}
                 <button 
                   onClick={() => handleDelete(booking.id)} 
                   className="w-10 h-10 flex items-center justify-center bg-[#FEF2F2] text-[#DC2626] rounded-lg border border-[#FECACA] hover:bg-[#FEE2E2] transition-colors"

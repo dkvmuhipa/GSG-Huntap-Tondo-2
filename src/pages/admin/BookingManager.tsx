@@ -61,6 +61,26 @@ import { buildMonthlySchedulePosterDoc } from '../../services/schedulePosterPdfS
 import { getLocalDateISO, getLocalMonthKey, parseLocalDate } from '../../lib/dateUtils';
 import { formatWhatsAppPhoneNumber } from '../../lib/whatsapp';
 
+const EMPTY_BOOKING_FORM = {
+  customerName: '',
+  phone: '',
+  nik: '',
+  address: '',
+  organization: '',
+  organizerType: 'Perorangan / Keluarga',
+  organizerName: '',
+  purpose: '',
+  startDate: '',
+  endDate: '',
+  startTime: '08:00',
+  endTime: '17:00',
+  guests: '',
+  amount: '',
+  packageName: '',
+  receiptItemDescription: '',
+  notes: ''
+};
+
 export default function BookingManager() {
   const { userRole, adminProfile } = useOutletContext<{ userRole: string, adminProfile: any }>();
   const auth = getAuth();
@@ -70,6 +90,7 @@ export default function BookingManager() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingBookingId, setEditingBookingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('list'); // 'list' or 'calendar'
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
@@ -133,25 +154,43 @@ export default function BookingManager() {
   });
 
   // Form State
-  const [formData, setFormData] = useState({
-    customerName: '',
-    phone: '',
-    nik: '',
-    address: '',
-    organization: '',
-    organizerType: 'Perorangan / Keluarga',
-    organizerName: '',
-    purpose: '',
-    startDate: '',
-    endDate: '',
-    startTime: '08:00',
-    endTime: '17:00',
-    guests: '',
-    amount: '',
-    packageName: '',
-    receiptItemDescription: '',
-    notes: ''
-  });
+  const [formData, setFormData] = useState(EMPTY_BOOKING_FORM);
+
+  const handleOpenCreateModal = () => {
+    setEditingBookingId(null);
+    setFormData(EMPTY_BOOKING_FORM);
+    setIsAddModalOpen(true);
+  };
+
+  const handleOpenEditModal = (booking: any) => {
+    setEditingBookingId(booking.id);
+    setFormData({
+      customerName: booking.customerName || '',
+      phone: booking.phone || '',
+      nik: booking.nik || '',
+      address: booking.address || '',
+      organization: booking.organization || '',
+      organizerType: booking.organizerType || 'Perorangan / Keluarga',
+      organizerName: booking.organizerName || '',
+      purpose: booking.purpose || '',
+      startDate: booking.startDate || '',
+      endDate: booking.endDate || '',
+      startTime: booking.startTime || '08:00',
+      endTime: booking.endTime || '17:00',
+      guests: booking.guests !== undefined && booking.guests !== null ? String(booking.guests) : '',
+      amount: booking.amount !== undefined && booking.amount !== null ? String(booking.amount) : '',
+      packageName: booking.packageName || booking.packageTitle || '',
+      receiptItemDescription: booking.receiptItemDescription || '',
+      notes: booking.notes || ''
+    });
+    setIsAddModalOpen(true);
+  };
+
+  const handleCloseFormModal = () => {
+    setIsAddModalOpen(false);
+    setEditingBookingId(null);
+    setFormData(EMPTY_BOOKING_FORM);
+  };
 
   const filteredBookings = useMemo(() => {
     return bookings.filter(b => {
@@ -310,49 +349,60 @@ export default function BookingManager() {
     
     const saveBooking = async () => {
       try {
-        const createdId = await addBooking({
-          ...formData,
-          amount: Number(formData.amount),
-          status: 'approved'
-        });
+        const cleanedPackageName = formData.packageName.trim();
+        const cleanedReceiptDesc = formData.receiptItemDescription.trim();
 
-        await logAdminActivity({
-          action: 'BOOKING_CREATED_MANUAL',
-          description: `Menambahkan jadwal booking manual: ${formData.purpose} (${formData.customerName}) pada ${formData.startDate}`,
-          targetId: createdId || undefined,
-          actorInfo: {
-            email: auth.currentUser?.email || null,
-            displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
-            role: userRole
-          }
-        });
+        if (editingBookingId) {
+          await updateBookingStatus(editingBookingId, {
+            ...formData,
+            amount: Number(formData.amount),
+            packageName: cleanedPackageName,
+            packageTitle: cleanedPackageName,
+            receiptItemDescription: cleanedReceiptDesc,
+          });
 
-        setIsAddModalOpen(false);
-        setFormData({
-          customerName: '',
-          phone: '',
-          nik: '',
-          address: '',
-          organization: '',
-          organizerType: 'Perorangan / Keluarga',
-          organizerName: '',
-          purpose: '',
-          startDate: '',
-          endDate: '',
-          startTime: '08:00',
-          endTime: '17:00',
-          guests: '',
-          amount: '',
-          packageName: '',
-          receiptItemDescription: '',
-          notes: ''
-        });
+          await logAdminActivity({
+            action: 'BOOKING_UPDATED',
+            description: `Memperbarui data booking: ${formData.purpose} (${formData.customerName}) pada ${formData.startDate}`,
+            targetId: editingBookingId,
+            actorInfo: {
+              email: auth.currentUser?.email || null,
+              displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
+              role: userRole
+            }
+          });
+
+          handleActionNotifyResult(true, 'Data booking dan rincian kuitansi berhasil diperbarui.');
+          handleCloseFormModal();
+        } else {
+          const createdId = await addBooking({
+            ...formData,
+            amount: Number(formData.amount),
+            packageName: cleanedPackageName,
+            packageTitle: cleanedPackageName,
+            receiptItemDescription: cleanedReceiptDesc,
+            status: 'approved'
+          });
+
+          await logAdminActivity({
+            action: 'BOOKING_CREATED_MANUAL',
+            description: `Menambahkan jadwal booking manual: ${formData.purpose} (${formData.customerName}) pada ${formData.startDate}`,
+            targetId: createdId || undefined,
+            actorInfo: {
+              email: auth.currentUser?.email || null,
+              displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
+              role: userRole
+            }
+          });
+
+          handleCloseFormModal();
+        }
       } catch (error) {
         console.error(error);
       }
     };
 
-    if (checkConflicts(formData.startDate, formData.endDate)) {
+    if (checkConflicts(formData.startDate, formData.endDate, editingBookingId || undefined)) {
       setConfirmConfig({
         isOpen: true,
         title: 'Konflik Jadwal',
@@ -634,7 +684,7 @@ export default function BookingManager() {
             <Download className="w-4 h-4 text-[#525252]" />
             Laporan
           </button>
-          <button onClick={() => setIsAddModalOpen(true)} className="flex items-center justify-center gap-2 bg-[#1E40AF] hover:bg-[#1D3A8A] text-white px-4 py-2.5 rounded-lg font-medium text-xs transition-colors flex-1 md:flex-none cursor-pointer">
+          <button onClick={handleOpenCreateModal} className="flex items-center justify-center gap-2 bg-[#1E40AF] hover:bg-[#1D3A8A] text-white px-4 py-2.5 rounded-lg font-medium text-xs transition-colors flex-1 md:flex-none cursor-pointer">
             <Plus className="w-4 h-4" />
             Booking Baru
           </button>
@@ -770,6 +820,7 @@ export default function BookingManager() {
                 generateReceipt={generateReceipt}
                 onPreviewContract={handlePreviewContract}
                 onPreviewReceipt={handlePreviewReceipt}
+                onEditBooking={handleOpenEditModal}
                 handleDelete={handleDelete}
                 handleStatusChange={handleStatusChange}
                 onOpenWhatsApp={(booking) => setSelectedBookingForWA(booking)}
@@ -788,12 +839,13 @@ export default function BookingManager() {
 
       <BookingFormModal 
         isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
+        onClose={handleCloseFormModal}
         formData={formData}
         setFormData={setFormData}
         handleSubmit={handleSubmit}
         facilities={facilities}
         config={config}
+        isEditing={!!editingBookingId}
       />
 
       <LayoutReviewModal 
