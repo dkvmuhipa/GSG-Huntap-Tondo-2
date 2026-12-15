@@ -17,7 +17,7 @@ import {
   writeBatch,
   deleteField
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import { getLocalDateISO } from './dateUtils';
 import {
   toPublicScheduleDoc,
@@ -502,9 +502,14 @@ export const addBooking = async (data: any) => {
       buildBookingLookupKeys(bookingRef.id, payload.phone),
     ]);
 
-    // Only create booking_lookup keys that do not already exist (repeat residents' phone_* may already exist and public rules forbid overwrite)
+    // Signed-in staff update phone_* to the newest booking; unauthenticated callers only create missing lookup docs
     const creatableKeys: string[] = [];
+    const isStaffSignedIn = Boolean(auth.currentUser);
     for (const key of lookupKeys) {
+      if (isStaffSignedIn) {
+        creatableKeys.push(key);
+        continue;
+      }
       const existingSnap = await getDoc(doc(db, 'booking_lookup', key));
       if (!existingSnap.exists()) {
         creatableKeys.push(key);

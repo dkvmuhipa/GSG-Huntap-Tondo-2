@@ -252,15 +252,25 @@ service cloud.firestore {
       allow create: if (
         hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
         (docId.matches('^sched_[a-f0-9]{64}$') &&
+         incoming().keys().hasOnly([
+           'startDate', 'endDate', 'startTime', 'endTime', 'status', 'isPublic',
+           'purpose', 'customerName', 'packageTitle', 'packageName',
+           'organizerName', 'organizerType', 'facilityId', 'selectedInventory', 'updatedAt'
+         ]) &&
          incoming().status == 'pending' &&
-         incoming().startDate is string &&
-         incoming().startDate.size() > 0 &&
-         !('phone' in incoming()) &&
-         !('paymentProofUrl' in incoming()) &&
-         !('tenantSignatureDataUrl' in incoming()) &&
-         !('signToken' in incoming()) &&
-         !('signedWithCode' in incoming()) &&
-         !('amount' in incoming()))
+         incoming().isPublic is bool &&
+         incoming().startDate is string && incoming().startDate.size() > 0 && incoming().startDate.size() <= 20 &&
+         incoming().endDate is string && incoming().endDate.size() <= 20 &&
+         incoming().startTime is string && incoming().startTime.size() <= 20 &&
+         incoming().endTime is string && incoming().endTime.size() <= 20 &&
+         incoming().purpose is string && incoming().purpose.size() <= 500 &&
+         incoming().customerName is string && incoming().customerName.size() <= 200 &&
+         incoming().packageTitle is string && incoming().packageTitle.size() <= 200 &&
+         incoming().packageName is string && incoming().packageName.size() <= 200 &&
+         incoming().organizerName is string && incoming().organizerName.size() <= 200 &&
+         incoming().organizerType is string && incoming().organizerType.size() <= 100 &&
+         incoming().facilityId is string && incoming().facilityId.size() <= 128 &&
+         incoming().selectedInventory is map && incoming().selectedInventory.size() <= 25)
       );
       allow update, delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
     }

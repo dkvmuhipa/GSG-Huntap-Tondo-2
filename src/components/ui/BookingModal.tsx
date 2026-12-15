@@ -454,10 +454,13 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
   };
 
   const handleGoToTracker = () => {
+    const trackedCode = submittedBookingId ? bookingRefCode : undefined;
     const trackedPhone = formData.phone;
     handleResetAndClose();
     setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('activate-tracking-tab', { detail: { phone: trackedPhone } }));
+      window.dispatchEvent(
+        new CustomEvent('activate-tracking-tab', { detail: { code: trackedCode, phone: trackedPhone } })
+      );
     }, 120);
   };
 
