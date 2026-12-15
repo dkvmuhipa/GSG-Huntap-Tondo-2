@@ -206,9 +206,10 @@ service cloud.firestore {
       allow delete: if hasAnyRole(['owner', 'admin', 'finance', 'bendahara']); // Izinkan finance & bendahara hapus juga jika diperlukan
     }
 
-    // Booking Gedung
+    // Booking Gedung (Dokumen lengkap dilindungi dari enumerasi publik)
     match /bookings/{docId} {
-      allow read: if true; // Publik perlu lihat jadwal
+      allow get: if true; // Diperlukan untuk halaman verifikasi QR, TTD elektronik, & pelacakan by exact docId
+      allow list: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
       allow create: if (
         hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
         (isValidBooking(incoming()) && incoming().status == 'pending' && incoming().paymentStatus == 'unpaid')
@@ -241,6 +242,39 @@ service cloud.firestore {
          incoming().diff(existing()).affectedKeys().hasOnly(['tenantSignatureDataUrl', 'tenantSignedName', 'tenantSignedAt', 'tenantConsentAccepted', 'signedContractClauses', 'updatedAt']) &&
          incoming().signToken == existing().signToken &&
          isValidTenantSignaturePayload(incoming()))
+      );
+      allow delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
+    }
+
+    // Proyeksi Jadwal Publik Tersanitasi (tanpa nomor HP, bukti bayar, TTD, atau token rahasia)
+    match /public_schedule/{docId} {
+      allow read: if true;
+      allow create: if (
+        hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
+        (incoming().status == 'pending' &&
+         incoming().startDate is string &&
+         incoming().startDate.size() > 0 &&
+         !('phone' in incoming()) &&
+         !('paymentProofUrl' in incoming()) &&
+         !('tenantSignatureDataUrl' in incoming()) &&
+         !('signToken' in incoming()) &&
+         !('signedWithCode' in incoming()) &&
+         !('amount' in incoming()))
+      );
+      allow update, delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
+    }
+
+    // Indeks Lookup Pelacakan Warga (get by exact key/hash only; anti-list publik)
+    match /booking_lookup/{lookupKey} {
+      allow get: if true;
+      allow list: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
+      allow create, update: if (
+        hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
+        (incoming().keys().hasOnly(['bookingId', 'updatedAt']) &&
+         incoming().bookingId is string &&
+         incoming().bookingId.size() > 0 &&
+         incoming().bookingId.size() <= 128 &&
+         existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId)))
       );
       allow delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
     }

@@ -8,6 +8,8 @@ import {
 } from '../src/lib/dateUtils';
 import { PROFESSIONAL_SIGN_CODE_REGEX, generateSignToken } from '../src/lib/db';
 import { resolveKwitansiDetails } from '../src/services/financePdfService';
+import { toPublicScheduleDoc, buildBookingLookupKeys } from '../src/lib/publicSchedule';
+import { isAllowedOrigin } from '../src/lib/apiSecurity';
 
 // 1. WITA (GMT+8) boundary: 17:30 UTC on Dec 15 is 01:30 WITA on Dec 16
 const utcEvening = new Date('2026-12-15T17:30:00.000Z');
@@ -46,4 +48,54 @@ assert.equal(kw.partyText, 'ADITYA — Beat Palu');
 assert.equal(kw.purposeText, 'Sewa Gedung Serbaguna — NIGHT RIDE');
 assert.equal(kw.dateLabel, 'Tanggal Kegiatan');
 
-console.log('verify-core: all assertions passed');
+// 4. Public schedule PII stripping & private masking
+const publicView: Record<string, unknown> = {
+  ...toPublicScheduleDoc({
+    id: 'booking-123456',
+    startDate: '2026-12-26',
+    status: 'approved',
+    isPublic: true,
+    purpose: 'Resepsi Warga',
+    customerName: 'Budi Santoso',
+    phone: '081234567890',
+    amount: 500000,
+    paymentProofUrl: 'https://example.com/proof.jpg',
+    tenantSignatureDataUrl: 'data:image/png;base64,abc',
+    signToken: 'GSG-2026-AAAAAAAA',
+  }),
+};
+assert.equal(publicView.purpose, 'Resepsi Warga');
+assert.equal('phone' in publicView, false);
+assert.equal('paymentProofUrl' in publicView, false);
+assert.equal('tenantSignatureDataUrl' in publicView, false);
+assert.equal('signToken' in publicView, false);
+assert.equal('amount' in publicView, false);
+
+const privateView = toPublicScheduleDoc({
+  startDate: '2026-12-27',
+  isPublic: false,
+  purpose: 'Acara Rahasia',
+  customerName: 'Siti',
+  organizerName: 'Keluarga Besar',
+});
+assert.equal(privateView.purpose, 'Acara Warga (Privat)');
+assert.equal(privateView.customerName, 'Warga Huntap 2');
+assert.equal(privateView.organizerName, '');
+
+// 5. API Origin allowlist guard
+assert.equal(isAllowedOrigin('https://gsght2.vercel.app', null, { isProd: true }), true);
+assert.equal(isAllowedOrigin('https://gsg-huntap-tondo-2-git-fix-abc.vercel.app', null, { isProd: true }), true);
+assert.equal(isAllowedOrigin('https://evil-attacker.com', null, { isProd: true }), false);
+assert.equal(isAllowedOrigin(null, null, { isProd: true }), false);
+assert.equal(isAllowedOrigin('http://localhost:5173', null, { isProd: false }), true);
+assert.equal(isAllowedOrigin('http://localhost:5173', null, { isProd: true }), false);
+
+async function runAsyncChecks() {
+  const keys = await buildBookingLookupKeys('abcDEF123456', '0812-3456-7890');
+  assert.ok(keys.includes('ref_123456'));
+  assert.ok(keys.includes('ref_ABCDEF12'));
+  assert.ok(keys.some((k) => k.startsWith('phone_') && k.length === 70));
+  console.log('verify-core: all assertions passed');
+}
+
+void runAsyncChecks();

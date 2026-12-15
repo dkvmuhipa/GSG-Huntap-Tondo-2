@@ -3,6 +3,8 @@ import {
   subscribeToConfig, 
   subscribeToFacilities, 
   subscribeToBookings, 
+  subscribeToPublicSchedule,
+  backfillPublicSchedule,
   subscribeToAdmins, 
   subscribeToTransactions,
   subscribeToInventory,
@@ -101,11 +103,6 @@ export const useAppStore = create<AppState>((set) => ({
           set({ facilities: data, isFacilitiesLoaded: true });
         });
       }
-      if (!unsubscribeBookings) {
-        unsubscribeBookings = subscribeToBookings((data) => {
-          set({ bookings: data, isBookingsLoaded: true });
-        });
-      }
       if (!unsubscribeTransactions) {
         unsubscribeTransactions = subscribeToTransactions((data) => {
           set({ transactions: data, isTransactionsLoaded: true });
@@ -117,11 +114,19 @@ export const useAppStore = create<AppState>((set) => ({
         });
       }
 
-      // Dynamic listener for admin-only data using Firebase Auth state
+      // Public visitors subscribe to sanitized public_schedule; signed-in staff upgrade to full bookings
       if (!unsubscribeAuth) {
         unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+          if (unsubscribeBookings) {
+            unsubscribeBookings();
+            unsubscribeBookings = null;
+          }
+
           if (user) {
-            // Logged in: subscribe to admin-only collections
+            unsubscribeBookings = subscribeToBookings((data) => {
+              set({ bookings: data, isBookingsLoaded: true });
+              void backfillPublicSchedule(data);
+            });
             if (!unsubscribeAdmins) {
               unsubscribeAdmins = subscribeToAdmins((data) => {
                 set({ admins: data, isAdminsLoaded: true });
@@ -133,7 +138,9 @@ export const useAppStore = create<AppState>((set) => ({
               });
             }
           } else {
-            // Logged out: clean up admin subscriptions to prevent "Missing or insufficient permissions"
+            unsubscribeBookings = subscribeToPublicSchedule((data) => {
+              set({ bookings: data, isBookingsLoaded: true });
+            });
             if (unsubscribeAdmins) { unsubscribeAdmins(); unsubscribeAdmins = null; }
             if (unsubscribeInventory) { unsubscribeInventory(); unsubscribeInventory = null; }
             set({ admins: [], isAdminsLoaded: false, inventory: [], isInventoryLoaded: false });

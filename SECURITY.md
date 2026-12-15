@@ -20,6 +20,7 @@ Audit keamanan menyeluruh dilakukan dengan fokus pada pencegahan OWASP Top 10: p
 | **5. Backend API Hardening (`server.ts`)** | 🟢 PASSED | Mengaktifkan `trust proxy = 1` (Vercel), limit JSON `100kb`, pembersihan memori *sliding-window rate limiter*, validasi *magic bytes* biner (PNG/JPEG/PDF) pada `/api/upload`, sanitasi pesan error & `/api/health`, validasi URL `https://` pada notifikasi bukti transfer, serta HTTP Security Headers. |
 | **6. Supply Chain & Dependencies** | 🟢 PASSED | Paket tak terpakai dengan CVE tinggi (`xlsx` dan `@google/genai`) telah dihapus (`npm uninstall`). `npm audit fix` per 15 Desember 2026 menutup advisory kritis (`cross-spawn`) dan tinggi pada `react-router-dom` / `websocket-driver` (`0 critical` tersisa). |
 | **7. E-Sign Token Isolation (`contract_sign_links`)** | 🟢 PASSED | Kode tautan e-Sign (`GSG-YYYY-XXXXXXXX`) diisolasi ke koleksi terpisah `contract_sign_links` dengan `allow list` hanya untuk pengurus sehingga token tidak terekspos di pembacaan publik `bookings`. |
+| **8. PII Isolation & API Origin Guard** | 🟢 PASSED | Jadwal publik dibaca dari proyeksi tersanitasi `public_schedule` (tanpa nomor HP, bukti bayar, TTD, atau nominal); indeks `booking_lookup` memakai hash SHA-256 nomor WA; `allow list` pada `bookings` dikunci khusus pengurus; dan endpoint `/api/upload` serta `/api/notify-admin` dilindungi validasi `Origin`/`Referer`. |
 
 ---
 
@@ -34,6 +35,9 @@ Audit keamanan menyeluruh dilakukan dengan fokus pada pencegahan OWASP Top 10: p
    - Menyamakan pemformatan nomor WhatsApp menggunakan `formatWhatsAppPhoneNumber` pada `BookingTable.tsx` agar terhindar dari duplikasi awalan `6262...`.
 3. **Pembaruan Dependensi (`npm audit fix`)**:
    - `npm audit fix` (tanpa `--force`) berhasil menurunkan temuan dari `11` (`1 critical`, `7 high`) menjadi **`6` advisory transitif** (`0 critical`, `4 high` pada `@grpc/grpc-js` di dalam `firebase`, `1 moderate` pada `qs`, dan `1 low` pada `esbuild`).
+4. **Isolasi PII Jadwal Publik & Pengamanan Origin API (`public_schedule`, `booking_lookup`, `server.ts`)**:
+   - Mengunci `allow list` koleksi `bookings` khusus pengurus sehingga publik hanya menerima `public_schedule` tersanitasi dan melacak booking via `booking_lookup` berbasis kode referensi / hash SHA-256 nomor HP.
+   - Menambahkan middleware validasi `Origin` / `Referer` (`src/lib/apiSecurity.ts`) pada `/api/upload` dan `/api/notify-admin` agar endpoint tidak dapat dipanggil langsung dari domain asing.
 
 ---
 

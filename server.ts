@@ -4,6 +4,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { isAllowedOrigin } from './src/lib/apiSecurity.ts';
 
 async function startServer() {
   const app = express();
@@ -34,7 +35,7 @@ async function startServer() {
     }
   });
 
-  // Security Headers Middleware
+  // Security Headers & Origin Guard Middleware
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use((req, res, next) => {
@@ -44,6 +45,15 @@ async function startServer() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
   });
+
+  const requireAllowedOrigin = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (!isAllowedOrigin(req.get('origin'), req.get('referer'))) {
+      return res.status(403).json({
+        error: 'Akses ditolak: permintaan hanya diizinkan dari domain resmi GSG Huntap Tondo 2.',
+      });
+    }
+    next();
+  };
 
   const pruneExpiredEntries = (map: Map<string, { count: number; resetTime: number }>, now: number) => {
     if (map.size > 500) {
@@ -55,6 +65,7 @@ async function startServer() {
     }
   };
 
+  // shortcut: in-memory rate limit resets on serverless cold starts; upgrade to Upstash Redis / Vercel KV if abuse persists
   // Upload Rate Limiter (sliding window per IP: max 25 uploads per 15 minutes)
   const uploadRateLimitMap = new Map<string, { count: number; resetTime: number }>();
   const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
@@ -82,6 +93,7 @@ async function startServer() {
     next();
   };
 
+  // shortcut: in-memory rate limit resets on serverless cold starts; upgrade to Upstash Redis / Vercel KV if abuse persists
   // Notify Admin Rate Limiter (sliding window per IP: max 15 requests per 15 minutes)
   const notifyRateLimitMap = new Map<string, { count: number; resetTime: number }>();
   const NOTIFY_WINDOW_MS = 15 * 60 * 1000;
@@ -138,7 +150,7 @@ async function startServer() {
   });
 
   // Upload API
-  app.post('/api/upload', rateLimitUpload, (req, res, next) => {
+  app.post('/api/upload', requireAllowedOrigin, rateLimitUpload, (req, res, next) => {
     upload.single('file')(req, res, (err: any) => {
       if (err) {
         console.error('Multer upload error:', err.message);
@@ -210,7 +222,7 @@ async function startServer() {
   });
 
   // Server-side Automated Notification to Admin (keeps gateway secrets off client)
-  app.post('/api/notify-admin', rateLimitNotify, async (req, res) => {
+  app.post('/api/notify-admin', requireAllowedOrigin, rateLimitNotify, async (req, res) => {
     try {
       const { type, bookingData, paymentProofUrl } = req.body || {};
       if (!type || !bookingData) {

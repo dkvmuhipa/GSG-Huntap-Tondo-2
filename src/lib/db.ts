@@ -19,6 +19,12 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { getLocalDateISO } from './dateUtils';
+import {
+  toPublicScheduleDoc,
+  buildBookingLookupKeys,
+  normalizePhoneForLookup,
+  sha256Hex,
+} from './publicSchedule';
 
 export enum OperationType {
   CREATE = 'create',
@@ -256,7 +262,7 @@ export const removeAdminAccount = async (id: string) => {
   }
 };
 
-// Bookings
+// Bookings (admin full collection + sanitized public_schedule projection)
 export const subscribeToBookings = (callback: (data: any[]) => void) => {
   const colRef = collection(db, 'bookings');
   const q = query(colRef, orderBy('startDate', 'desc'));
@@ -264,6 +270,121 @@ export const subscribeToBookings = (callback: (data: any[]) => void) => {
   return onSnapshot(q, (snapshot) => {
     callback(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
   }, (err) => handleFirestoreError(err, OperationType.LIST, 'bookings'));
+};
+
+export const subscribeToPublicSchedule = (callback: (data: any[]) => void) => {
+  const colRef = collection(db, 'public_schedule');
+  const q = query(colRef, orderBy('startDate', 'desc'));
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      callback(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'public_schedule')
+  );
+};
+
+export const lookupBookingPublic = async (queryInput: string): Promise<any | null> => {
+  const trimmed = queryInput.trim();
+  if (!trimmed) return null;
+
+  const candidateIds: string[] = [];
+  const cleanedCode = trimmed.replace(/^#/, '').replace(/^GSG-/i, '').replace(/\s+/g, '').toUpperCase();
+
+  // Direct doc ID guess if user pasted full Firestore ID
+  if (/^[a-zA-Z0-9_-]{16,128}$/.test(trimmed)) {
+    candidateIds.push(trimmed);
+  }
+
+  // Try reference code keys (last 6 or first 8 chars)
+  const lookupKeys: string[] = [];
+  if ((/[A-Z]/i.test(trimmed) || trimmed.startsWith('#')) && cleanedCode.length >= 6) {
+    if (cleanedCode.length >= 8) {
+      lookupKeys.push(`ref_${cleanedCode.slice(0, 8)}`);
+    }
+    lookupKeys.push(`ref_${cleanedCode.slice(-6)}`);
+  }
+
+  // Try normalized hashed phone lookup
+  const normPhone = normalizePhoneForLookup(trimmed);
+  if (normPhone.length >= 8) {
+    const phoneHash = await sha256Hex(normPhone);
+    lookupKeys.push(`phone_${phoneHash}`);
+  }
+
+  for (const key of lookupKeys) {
+    try {
+      const snap = await getDoc(doc(db, 'booking_lookup', key));
+      if (snap.exists()) {
+        const bId = snap.data()?.bookingId;
+        if (typeof bId === 'string' && bId.trim()) {
+          candidateIds.push(bId.trim());
+        }
+      }
+    } catch {
+      // Ignore single lookup failure and continue candidates
+    }
+  }
+
+  for (const bId of Array.from(new Set(candidateIds))) {
+    try {
+      const bSnap = await getDoc(doc(db, 'bookings', bId));
+      if (bSnap.exists()) {
+        return { id: bSnap.id, ...bSnap.data() };
+      }
+    } catch {
+      // Ignore inaccessible/missing booking ID
+    }
+  }
+
+  return null;
+};
+
+let hasBackfilledPublicSchedule = false;
+
+export const backfillPublicSchedule = async (bookingsList: any[]): Promise<void> => {
+  if (hasBackfilledPublicSchedule || !Array.isArray(bookingsList) || bookingsList.length === 0) {
+    return;
+  }
+  hasBackfilledPublicSchedule = true;
+  try {
+    const existingSnap = await getDocs(collection(db, 'public_schedule'));
+    const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+    const missing = bookingsList.filter((b) => b?.id && !existingIds.has(b.id));
+    if (missing.length === 0) return;
+
+    let batch = writeBatch(db);
+    let opCount = 0;
+
+    for (const b of missing) {
+      const keys = await buildBookingLookupKeys(b.id, b.phone);
+      const neededOps = 1 + keys.length;
+      if (opCount + neededOps > 400) {
+        await batch.commit();
+        batch = writeBatch(db);
+        opCount = 0;
+      }
+      batch.set(doc(db, 'public_schedule', b.id), {
+        ...toPublicScheduleDoc(b),
+        updatedAt: serverTimestamp(),
+      });
+      opCount++;
+      for (const k of keys) {
+        batch.set(doc(db, 'booking_lookup', k), {
+          bookingId: b.id,
+          updatedAt: serverTimestamp(),
+        });
+        opCount++;
+      }
+    }
+
+    if (opCount > 0) {
+      await batch.commit();
+    }
+  } catch (err) {
+    console.warn('Public schedule backfill skipped or failed:', err);
+  }
 };
 
 /**
@@ -311,16 +432,48 @@ export const checkCurrentAvailability = (bookings: any[], config: any, facilityI
   };
 };
 
+const PUBLIC_SCHEDULE_FIELDS = new Set([
+  'startDate',
+  'endDate',
+  'startTime',
+  'endTime',
+  'status',
+  'isPublic',
+  'purpose',
+  'customerName',
+  'packageTitle',
+  'packageName',
+  'organizerName',
+  'organization',
+  'organizerType',
+  'facilityId',
+]);
+
 export const addBooking = async (data: any) => {
   const colRef = collection(db, 'bookings');
   try {
-    const docRef = await addDoc(colRef, {
+    const bookingRef = doc(colRef);
+    const payload = {
       ...data,
       status: data.status || 'pending',
       paymentStatus: data.paymentStatus || 'unpaid',
-      createdAt: Timestamp.now()
+      createdAt: Timestamp.now(),
+    };
+    const lookupKeys = await buildBookingLookupKeys(bookingRef.id, payload.phone);
+    const batch = writeBatch(db);
+    batch.set(bookingRef, payload);
+    batch.set(doc(db, 'public_schedule', bookingRef.id), {
+      ...toPublicScheduleDoc(payload),
+      updatedAt: serverTimestamp(),
     });
-    return docRef.id;
+    for (const key of lookupKeys) {
+      batch.set(doc(db, 'booking_lookup', key), {
+        bookingId: bookingRef.id,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return bookingRef.id;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, 'bookings');
   }
@@ -329,10 +482,49 @@ export const addBooking = async (data: any) => {
 export const updateBookingStatus = async (id: string, updates: any) => {
   try {
     const docRef = doc(db, 'bookings', id);
-    await updateDoc(docRef, {
+    const touchesPublicSchedule = Object.keys(updates || {}).some((k) =>
+      PUBLIC_SCHEDULE_FIELDS.has(k)
+    );
+    const touchesPhone = typeof updates?.phone === 'string';
+
+    if (!touchesPublicSchedule && !touchesPhone) {
+      await updateDoc(docRef, {
+        ...updates,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    const existingSnap = await getDoc(docRef);
+    const mergedBooking = existingSnap.exists()
+      ? { id, ...existingSnap.data(), ...updates }
+      : { id, ...updates };
+
+    const batch = writeBatch(db);
+    batch.update(docRef, {
       ...updates,
-      updatedAt: serverTimestamp()
+      updatedAt: serverTimestamp(),
     });
+    if (touchesPublicSchedule) {
+      batch.set(
+        doc(db, 'public_schedule', id),
+        {
+          ...toPublicScheduleDoc(mergedBooking),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+    if (touchesPhone) {
+      const lookupKeys = await buildBookingLookupKeys(id, mergedBooking.phone);
+      for (const key of lookupKeys) {
+        batch.set(doc(db, 'booking_lookup', key), {
+          bookingId: id,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `bookings/${id}`);
   }
@@ -496,7 +688,10 @@ export const resetTenantContractSignature = async (
 
 export const removeBooking = async (id: string) => {
   try {
-    await deleteDoc(doc(db, 'bookings', id));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'bookings', id));
+    batch.delete(doc(db, 'public_schedule', id));
+    await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, 'bookings');
   }
@@ -584,14 +779,24 @@ export const approveBookingSafe = async (
       return { success: false, conflictBooking: conflict };
     }
 
-    // Safe to approve
+    // Safe to approve (update bookings + public_schedule atomically)
+    const batch = writeBatch(db);
     const docRef = doc(db, 'bookings', bookingId);
-    await updateDoc(docRef, {
+    batch.update(docRef, {
       status: 'approved',
       approvedAt: serverTimestamp(),
       approvedBy: actorInfo?.email || 'admin',
-      updatedAt: serverTimestamp()
+      updatedAt: serverTimestamp(),
     });
+    batch.set(
+      doc(db, 'public_schedule', bookingId),
+      {
+        ...toPublicScheduleDoc({ ...targetBooking, status: 'approved' }),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    await batch.commit();
 
     // Write to audit trail
     await logAdminActivity({

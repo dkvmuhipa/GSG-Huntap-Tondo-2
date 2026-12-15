@@ -54,15 +54,19 @@ export default function DocumentVerification() {
           return;
         }
 
-        // Try lookup by receiptNo or partial id
-        const bq = query(collection(db, 'bookings'), where('receiptNo', '==', cleanId));
-        const bSnap = await getDocs(bq);
-        if (!bSnap.empty) {
-          const docItem = bSnap.docs[0];
-          setDocData({ id: docItem.id, ...docItem.data() });
-          setDocType('booking');
-          setIsLoading(false);
-          return;
+        // Try lookup by receiptNo (staff-only when bookings list is restricted)
+        try {
+          const bq = query(collection(db, 'bookings'), where('receiptNo', '==', cleanId));
+          const bSnap = await getDocs(bq);
+          if (!bSnap.empty) {
+            const docItem = bSnap.docs[0];
+            setDocData({ id: docItem.id, ...docItem.data() });
+            setDocType('booking');
+            setIsLoading(false);
+            return;
+          }
+        } catch {
+          // Public visitors cannot list bookings; direct docId / QR lookup still works above
         }
       }
 
