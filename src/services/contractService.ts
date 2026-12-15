@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { getGlobalConfig } from '../lib/db';
 import { getTransparentPNG } from '../lib/cloudinary';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
-import { getLocalDateISO } from '../lib/dateUtils';
+import { getLocalDateISO, formatWitaDateTime } from '../lib/dateUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export interface ReceiptInventoryItemConfig {
@@ -458,17 +458,11 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
       console.error('Failed to add Pihak Kedua signature to contract:', e);
     }
     if (booking.tenantSignedAt) {
-      const signedAtStr = new Date(booking.tenantSignedAt).toLocaleString('id-ID', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      const signedAtStr = formatWitaDateTime(booking.tenantSignedAt, 'short');
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(5.5);
       doc.setTextColor(21, 128, 61);
-      doc.text(`Ditandatangani elektronik: ${signedAtStr} WITA`, pageWidth - margin - 32, sigY + 30, { align: 'center' });
+      doc.text(`Ditandatangani elektronik: ${signedAtStr}`, pageWidth - margin - 32, sigY + 30, { align: 'center' });
       doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
     }
   } else {

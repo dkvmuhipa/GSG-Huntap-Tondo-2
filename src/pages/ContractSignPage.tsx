@@ -3,6 +3,7 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { getGlobalConfig, PROFESSIONAL_SIGN_CODE_REGEX, submitTenantContractSignature } from '../lib/db';
+import { parseLocalDate, formatWitaDateTime } from '../lib/dateUtils';
 import { generateContract, resolveReceiptTemplate, resolveContractClauses } from '../services/contractService';
 import SignaturePad from '../components/ui/SignaturePad';
 import {
@@ -37,6 +38,7 @@ export default function ContractSignPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [loadedViaSignLink, setLoadedViaSignLink] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -61,22 +63,54 @@ export default function ContractSignPage() {
             return;
           }
 
-          const [querySnap, globalCfg] = await Promise.all([
-            getDocs(
-              query(
-                collection(db, 'bookings'),
-                where('signToken', '==', normalizedSignCode),
-                limit(1)
-              )
-            ),
+          const [linkSnap, globalCfg] = await Promise.all([
+            getDoc(doc(db, 'contract_sign_links', normalizedSignCode)),
             getGlobalConfig(),
           ]);
 
           if (!mounted) return;
           setConfig(globalCfg);
 
+          if (linkSnap.exists()) {
+            const linkData: any = linkSnap.data();
+            if (linkData?.active === true && linkData?.bookingId) {
+              const bookingSnap = await getDoc(doc(db, 'bookings', linkData.bookingId));
+              if (!mounted) return;
+              if (bookingSnap.exists()) {
+                const data: any = { id: bookingSnap.id, ...bookingSnap.data() };
+                setBooking(data);
+                setSignerName(data.tenantSignedName || data.customerName || '');
+                setLoadedViaSignLink(true);
+                setErrorMsg(null);
+              } else {
+                setBooking(null);
+                setLoadedViaSignLink(false);
+                setErrorMsg('Data reservasi tidak ditemukan.');
+              }
+            } else {
+              setBooking(null);
+              setLoadedViaSignLink(false);
+              setErrorMsg(
+                'Tautan tanda tangan ini tidak valid, sudah diganti, atau telah kedaluwarsa.'
+              );
+            }
+            return;
+          }
+
+          // Fallback kompatibilitas link lama berbasis signToken pada dokumen bookings
+          const querySnap = await getDocs(
+            query(
+              collection(db, 'bookings'),
+              where('signToken', '==', normalizedSignCode),
+              limit(1)
+            )
+          );
+
+          if (!mounted) return;
+
           if (querySnap.empty) {
             setBooking(null);
+            setLoadedViaSignLink(false);
             setErrorMsg(
               'Tautan tanda tangan ini tidak valid, sudah diganti, atau telah kedaluwarsa.'
             );
@@ -85,6 +119,7 @@ export default function ContractSignPage() {
             const data: any = { id: matchedDoc.id, ...matchedDoc.data() };
             setBooking(data);
             setSignerName(data.tenantSignedName || data.customerName || '');
+            setLoadedViaSignLink(false);
             setErrorMsg(null);
           }
           return;
@@ -118,6 +153,7 @@ export default function ContractSignPage() {
           } else {
             setBooking(data);
             setSignerName(data.tenantSignedName || data.customerName || '');
+            setLoadedViaSignLink(false);
             setErrorMsg(null);
           }
         }
@@ -150,7 +186,7 @@ export default function ContractSignPage() {
     receiptTpl.defaultPackageName;
 
   const formattedEventDate = booking?.startDate
-    ? new Date(booking.startDate).toLocaleDateString('id-ID', {
+    ? parseLocalDate(booking.startDate).toLocaleDateString('id-ID', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -191,6 +227,7 @@ export default function ContractSignPage() {
         tenantSignedName: trimmedName,
         tenantConsentAccepted: true,
         signedContractClauses: contractClauses,
+        ...(loadedViaSignLink && normalizedSignCode ? { signedWithCode: normalizedSignCode } : {}),
       });
 
       setBooking((prev: any) => ({
@@ -200,6 +237,7 @@ export default function ContractSignPage() {
         tenantSignedAt,
         tenantConsentAccepted: true,
         signedContractClauses: contractClauses,
+        ...(loadedViaSignLink && normalizedSignCode ? { signedWithCode: normalizedSignCode } : {}),
       }));
     } catch (err: any) {
       console.error('Submit tanda tangan error:', err);
@@ -311,14 +349,7 @@ export default function ContractSignPage() {
                     {booking.tenantSignedName || booking.customerName}
                   </p>
                   <p className="text-[11px] text-[#15803D] font-medium">
-                    Waktu sah:{' '}
-                    {new Date(booking.tenantSignedAt).toLocaleString('id-ID', {
-                      day: '2-digit',
-                      month: 'long',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
+                    Waktu sah: {formatWitaDateTime(booking.tenantSignedAt, 'long')}
                   </p>
                 </div>
                 <div className="bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg p-3 flex flex-col items-center justify-center">

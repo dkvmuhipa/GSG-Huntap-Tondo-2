@@ -4,7 +4,7 @@ import { terbilang } from './contractService';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
 import { getTransparentPNG } from '../lib/cloudinary';
 import { auth } from '../lib/firebase';
-import { getLocalDateISO } from '../lib/dateUtils';
+import { getLocalDateISO, formatWitaDate, formatWitaDateTime, formatWitaTodayLong } from '../lib/dateUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export const displayCategory = (cat: string): string => {
@@ -49,21 +49,12 @@ interface ResolvedKwitansiDetails {
 function formatKwitansiDate(rawDate: unknown): string {
   const raw = typeof rawDate === 'string' ? rawDate.trim() : '';
   if (!raw) return '-';
-  try {
-    const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const parsed = isoMatch
-      ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]))
-      : new Date(raw);
-    if (Number.isNaN(parsed.getTime())) return raw;
-    return parsed.toLocaleDateString('id-ID', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return raw;
-  }
+  return formatWitaDate(raw, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 export function resolveKwitansiDetails(tx: any): ResolvedKwitansiDetails {
@@ -322,7 +313,7 @@ export const buildKwitansiDoc = async (
   doc.text(`Rp ${absAmount.toLocaleString('id-ID')},-`, 18, footerTopY + 13.5);
 
   // --- SIGNATURES SECTION ---
-  const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const todayStr = formatWitaTodayLong();
   const leftSigX = 127;
   const rightSigX = 175;
   const sigMode = config?.receiptSignatureMode || 'both';
@@ -492,13 +483,7 @@ export const buildFinanceReportDoc = async (
   const stampImg = config?.reportStamp ? await getTransparentPNG(config.reportStamp) : null;
 
   const doc = new jsPDF();
-  const generationDate = new Date().toLocaleString('id-ID', { 
-    day: 'numeric', 
-    month: 'long', 
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const generationDate = formatWitaDateTime(new Date(), 'long');
 
   // Page margin configuration
   const margin = 15;
@@ -858,7 +843,7 @@ export const buildFinanceReportDoc = async (
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
   
-  const sigDate = `Palu, ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const sigDate = `Palu, ${formatWitaTodayLong()}`;
   const signBlockWidth = 60;
   
   // Right Block: Bendahara

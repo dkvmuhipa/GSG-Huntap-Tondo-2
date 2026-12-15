@@ -377,22 +377,37 @@ export const ensureBookingSignToken = async (
   options?: { isSigned?: boolean; referenceDate?: string }
 ): Promise<string> => {
   const trimmed = typeof currentToken === 'string' ? currentToken.trim() : '';
-  const upper = trimmed.toUpperCase();
-  if (PROFESSIONAL_SIGN_CODE_REGEX.test(upper)) {
-    return upper;
-  }
   if (options?.isSigned && trimmed.length >= 16) {
     return trimmed;
   }
-  const token = generateSignToken(options?.referenceDate);
+
   try {
-    await updateDoc(doc(db, 'bookings', id), {
-      signToken: token,
+    const existingLinksSnap = await getDocs(
+      query(collection(db, 'contract_sign_links'), where('bookingId', '==', id))
+    );
+    const activeLink = existingLinksSnap.docs.find((d) => d.data()?.active === true);
+    if (activeLink && PROFESSIONAL_SIGN_CODE_REGEX.test(activeLink.id.toUpperCase())) {
+      return activeLink.id.toUpperCase();
+    }
+
+    const code = generateSignToken(options?.referenceDate);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'contract_sign_links', code), {
+      bookingId: id,
+      signCode: code,
+      active: true,
+      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    return token;
+    batch.update(doc(db, 'bookings', id), {
+      hasSignLink: true,
+      signToken: deleteField(),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return code;
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `bookings/${id}`);
+    handleFirestoreError(err, OperationType.WRITE, `contract_sign_links/${id}`);
     throw err;
   }
 };
@@ -404,6 +419,7 @@ export const submitTenantContractSignature = async (
     tenantSignedName: string;
     tenantConsentAccepted: boolean;
     signedContractClauses?: Array<{ title: string; desc: string }>;
+    signedWithCode?: string;
   }
 ): Promise<{ tenantSignedAt: string }> => {
   const tenantSignedAt = new Date().toISOString();
@@ -422,6 +438,7 @@ export const submitTenantContractSignature = async (
       tenantSignedAt,
       tenantConsentAccepted: true,
       ...(sanitizedClauses ? { signedContractClauses: sanitizedClauses } : {}),
+      ...(payload.signedWithCode ? { signedWithCode: payload.signedWithCode } : {}),
       updatedAt: serverTimestamp(),
     });
     return { tenantSignedAt };
@@ -435,10 +452,33 @@ export const resetTenantContractSignature = async (
   id: string,
   referenceDate?: string
 ): Promise<string> => {
-  const newToken = generateSignToken(referenceDate);
+  const newCode = generateSignToken(referenceDate);
   try {
-    await updateDoc(doc(db, 'bookings', id), {
-      signToken: newToken,
+    const existingLinksSnap = await getDocs(
+      query(collection(db, 'contract_sign_links'), where('bookingId', '==', id))
+    );
+    const batch = writeBatch(db);
+    for (const d of existingLinksSnap.docs) {
+      if (d.data()?.active === true) {
+        batch.update(doc(db, 'contract_sign_links', d.id), {
+          active: false,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+
+    batch.set(doc(db, 'contract_sign_links', newCode), {
+      bookingId: id,
+      signCode: newCode,
+      active: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'bookings', id), {
+      hasSignLink: true,
+      signToken: deleteField(),
+      signedWithCode: deleteField(),
       tenantSignatureDataUrl: deleteField(),
       tenantSignedName: deleteField(),
       tenantSignedAt: deleteField(),
@@ -446,7 +486,8 @@ export const resetTenantContractSignature = async (
       signedContractClauses: deleteField(),
       updatedAt: serverTimestamp(),
     });
-    return newToken;
+    await batch.commit();
+    return newCode;
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `bookings/${id}`);
     throw err;

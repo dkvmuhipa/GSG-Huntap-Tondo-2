@@ -15,6 +15,7 @@ import {
   PenTool
 } from 'lucide-react';
 import { formatWhatsAppPhoneNumber } from '../../../lib/whatsapp';
+import { parseLocalDate } from '../../../lib/dateUtils';
 
 interface BookingTableProps {
   filteredBookings: any[];
@@ -53,7 +54,7 @@ export default function BookingTable({
         </span>
       );
     }
-    if (booking.signToken) {
+    if (booking.hasSignLink || booking.signToken) {
       return (
         <span className="inline-flex items-center gap-1 bg-[#EFF6FF] text-[#1E40AF] px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#BFDBFE]">
           <PenTool className="w-2.5 h-2.5" /> Menunggu TTD
@@ -125,7 +126,15 @@ export default function BookingTable({
                     <p className="font-semibold text-[#171717] leading-tight">{booking.customerName}</p>
                     <button 
                       type="button"
-                      onClick={() => onOpenWhatsApp ? onOpenWhatsApp(booking) : window.open(`https://wa.me/62${booking.phone.startsWith('0') ? booking.phone.slice(1) : booking.phone}`, '_blank')}
+                      onClick={() =>
+                        onOpenWhatsApp
+                          ? onOpenWhatsApp(booking)
+                          : window.open(
+                              `https://wa.me/${formatWhatsAppPhoneNumber(booking.phone || '')}`,
+                              '_blank',
+                              'noopener,noreferrer'
+                            )
+                      }
                       className="text-[11px] font-mono tabular-nums font-medium text-[#15803D] bg-[#F0FDF4] hover:bg-[#DCFCE7] transition-colors px-2 py-0.5 rounded-md mt-1.5 inline-flex items-center gap-1 border border-[#BBF7D0]"
                       title="Kirim Pesan WhatsApp Cepat"
                     >
@@ -135,7 +144,13 @@ export default function BookingTable({
                   <td className="px-6 py-5">
                     <p className="font-semibold text-[#171717] leading-tight">{booking.purpose}</p>
                     <p className="text-[11px] font-mono tabular-nums text-[#737373] mt-1.5">
-                      {new Date(booking.startDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
+                      {booking.startDate
+                        ? parseLocalDate(booking.startDate).toLocaleDateString('id-ID', {
+                            day: '2-digit',
+                            month: 'long',
+                            year: 'numeric',
+                          })
+                        : '-'}
                     </p>
                   </td>
                   <td className="px-6 py-5 text-center">
@@ -279,7 +294,13 @@ export default function BookingTable({
                 <div>
                   <h4 className="font-semibold text-[#171717] text-base">{booking.customerName}</h4>
                   <p className="text-xs font-mono tabular-nums font-medium text-[#1E40AF] bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 rounded-md inline-block mt-1">
-                    {new Date(booking.startDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}
+                    {booking.startDate
+                      ? parseLocalDate(booking.startDate).toLocaleDateString('id-ID', {
+                          day: '2-digit',
+                          month: 'long',
+                          year: 'numeric',
+                        })
+                      : '-'}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">

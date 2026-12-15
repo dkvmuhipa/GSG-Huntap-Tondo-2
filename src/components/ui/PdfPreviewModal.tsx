@@ -106,7 +106,7 @@ export default function PdfPreviewModal({
 
   const handleOpenNewTab = () => {
     if (blobUrl) {
-      window.open(blobUrl, '_blank');
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
