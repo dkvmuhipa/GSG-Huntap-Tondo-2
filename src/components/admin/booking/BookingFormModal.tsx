@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { parseLocalDate } from '../../../lib/dateUtils';
 import { 
   X, 
   User, 
@@ -261,7 +262,7 @@ export default function BookingFormModal({
                   <div className="sm:col-span-2 px-4 py-2.5 bg-blue-50 border border-blue-200/80 rounded-2xl flex items-center gap-2.5">
                     <Zap className="w-4 h-4 text-primary shrink-0" />
                     <p className="text-[11px] font-black text-primary uppercase tracking-wide">
-                      Durasi Multi-Hari: {Math.ceil((new Date(formData.endDate).getTime() - new Date(formData.startDate).getTime()) / (1000 * 3600 * 24)) + 1} Hari Pemakaian Gedung
+                      Durasi Multi-Hari: {Math.ceil((parseLocalDate(formData.endDate).getTime() - parseLocalDate(formData.startDate).getTime()) / (1000 * 3600 * 24)) + 1} Hari Pemakaian Gedung
                     </p>
                   </div>
                 )}

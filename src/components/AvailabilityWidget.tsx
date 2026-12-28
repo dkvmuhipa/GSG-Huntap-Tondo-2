@@ -54,9 +54,17 @@ const normalizePhoneDigits = (raw: string): string => {
 const findBookingByQuery = (bookingsList: any[], queryInput: string) => {
   const trimmed = queryInput.trim();
   if (!trimmed) return undefined;
-  const sorted = [...bookingsList].sort(
-    (a, b) => new Date(b.createdAt || b.startDate || 0).getTime() - new Date(a.createdAt || a.startDate || 0).getTime()
-  );
+  const toTimestampMs = (item: any): number => {
+    const raw = item?.createdAt;
+    if (raw && typeof raw.toMillis === 'function') return raw.toMillis();
+    if (typeof raw?.seconds === 'number') return raw.seconds * 1000;
+    if (raw) {
+      const ms = new Date(raw).getTime();
+      if (!Number.isNaN(ms)) return ms;
+    }
+    return item?.startDate ? parseLocalDate(item.startDate).getTime() : 0;
+  };
+  const sorted = [...bookingsList].sort((a, b) => toTimestampMs(b) - toTimestampMs(a));
 
   const cleanedCode = trimmed.replace(/^#/, '').replace(/^GSG-/i, '').replace(/\s+/g, '').toUpperCase();
   if (/[A-Z]/i.test(trimmed) || trimmed.startsWith('#')) {

@@ -1,5 +1,6 @@
 import { PROFESSIONAL_SIGN_CODE_REGEX } from './db';
 import { getBookingPaymentSummary, MIN_DP_PERCENT } from './paymentUtils';
+import { formatWitaDate, formatWitaTodayLong } from './dateUtils';
 
 /**
  * WhatsApp Generator & Automation Utility for GSG Huntap Tondo 2
@@ -26,7 +27,7 @@ export function generateBookingApprovalMessage(booking: any, config?: any): stri
   const customerName = booking.customerName || 'Bapak/Ibu';
   const purpose = booking.purpose || 'Acara Warga';
   const dateStr = booking.startDate 
-    ? new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    ? formatWitaDate(booking.startDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     : '-';
   const totalAmount = Number(booking.amount || 0).toLocaleString('id-ID');
   const contactName = config?.reportBendaharaName || 'Pengurus GSG';
@@ -62,7 +63,7 @@ _${contactName}_`;
 export function generatePaymentReminderMessage(booking: any, config?: any): string {
   const customerName = booking.customerName || 'Bapak/Ibu';
   const dateStr = booking.startDate 
-    ? new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    ? formatWitaDate(booking.startDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     : '-';
   const pay = getBookingPaymentSummary(booking);
   const totalAmount = pay.totalAmount.toLocaleString('id-ID');
@@ -98,9 +99,9 @@ export function generatePaymentReceiptMessage(booking: any, config?: any): strin
   const paidAmount = pay.paidAmount.toLocaleString('id-ID');
   const remainingAmount = pay.remainingAmount.toLocaleString('id-ID');
   const dateStr = booking.startDate 
-    ? new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    ? formatWitaDate(booking.startDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     : '-';
-  const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const todayStr = formatWitaTodayLong();
 
   if (pay.isDpPaid) {
     return `*TANDA TERIMA UANG MUKA (DP)*
@@ -149,7 +150,7 @@ export function generateHMinus1ReminderMessage(booking: any, config?: any): stri
   const customerName = booking.customerName || 'Bapak/Ibu';
   const purpose = booking.purpose || 'Acara';
   const dateStr = booking.startDate 
-    ? new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    ? formatWitaDate(booking.startDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     : 'Besok';
   const contactName = config?.reportBendaharaName || 'Pengurus GSG Huntap Tondo 2';
   const contactPhone = config?.contactPhone || '+62 822-9157-8809';
@@ -205,7 +206,7 @@ export function generateContractSignMessage(
   const customerName = booking.customerName || 'Bapak/Ibu';
   const purpose = booking.purpose || 'Acara Warga';
   const dateStr = booking.startDate
-    ? new Date(booking.startDate).toLocaleDateString('id-ID', {
+    ? formatWitaDate(booking.startDate, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',

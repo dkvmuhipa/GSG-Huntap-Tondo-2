@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { formatWitaDate } from '../lib/dateUtils';
 import { 
   MessageSquare, 
   Star, 
@@ -177,7 +178,7 @@ export default function FeedbackSection() {
                             <Calendar className="w-3 h-3" />
                             <span>
                               {reviews[activeIndex]?.eventDate
-                                ? new Date(reviews[activeIndex].eventDate!).toLocaleDateString('id-ID', {
+                                ? formatWitaDate(reviews[activeIndex].eventDate!, {
                                     day: 'numeric',
                                     month: 'long',
                                     year: 'numeric'

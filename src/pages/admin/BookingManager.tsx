@@ -62,7 +62,7 @@ import BookingPaymentModal from '../../components/admin/booking/BookingPaymentMo
 import HandoverChecklistModal, { HandoverReport } from '../../components/admin/booking/HandoverChecklistModal';
 import PdfPreviewModal from '../../components/ui/PdfPreviewModal';
 import { buildMonthlySchedulePosterDoc } from '../../services/schedulePosterPdfService';
-import { getLocalDateISO, getLocalMonthKey, parseLocalDate } from '../../lib/dateUtils';
+import { getLocalDateISO, getLocalMonthKey, parseLocalDate, formatWitaDate } from '../../lib/dateUtils';
 import { formatWhatsAppPhoneNumber } from '../../lib/whatsapp';
 
 const EMPTY_BOOKING_FORM = {
@@ -224,15 +224,15 @@ export default function BookingManager() {
 
   // Conflict Checking Logic
   const checkConflicts = (start: string, end: string, id?: string) => {
-    const newStart = new Date(start);
-    const newEnd = new Date(end || start);
+    const newStart = parseLocalDate(start);
+    const newEnd = parseLocalDate(end || start);
     
     return bookings.some(b => {
       if (b.id === id) return false;
       if (b.status !== 'approved' && b.status !== 'completed') return false;
       
-      const bStart = new Date(b.startDate);
-      const bEnd = new Date(b.endDate || b.startDate);
+      const bStart = parseLocalDate(b.startDate);
+      const bEnd = parseLocalDate(b.endDate || b.startDate);
       
       return (newStart <= bEnd && newEnd >= bStart);
     });
@@ -587,8 +587,8 @@ export default function BookingManager() {
     drawHeader(1);
 
     const sortedBookings = [...filteredBookings].sort((a, b) => {
-      const dateA = new Date(a.startDate).getTime();
-      const dateB = new Date(b.startDate).getTime();
+      const dateA = parseLocalDate(a.startDate).getTime();
+      const dateB = parseLocalDate(b.startDate).getTime();
       return dateB - dateA;
     });
 
@@ -596,7 +596,7 @@ export default function BookingManager() {
       i + 1,
       b.customerName,
       b.purpose,
-      `${new Date(b.startDate).toLocaleDateString('id-ID')} ${b.endDate && b.endDate !== b.startDate ? '- ' + new Date(b.endDate).toLocaleDateString('id-ID') : ''}`,
+      `${formatWitaDate(b.startDate, { day: 'numeric', month: 'numeric', year: 'numeric' })} ${b.endDate && b.endDate !== b.startDate ? '- ' + formatWitaDate(b.endDate, { day: 'numeric', month: 'numeric', year: 'numeric' }) : ''}`,
       b.status.toUpperCase(),
       `Rp ${Number(b.amount).toLocaleString('id-ID')}`,
       b.paymentStatus.toUpperCase()

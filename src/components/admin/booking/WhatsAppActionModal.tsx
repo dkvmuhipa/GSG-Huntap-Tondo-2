@@ -29,7 +29,7 @@ import {
   generateContractSignMessage
 } from '../../../lib/whatsapp';
 import { ensureBookingSignToken, resetTenantContractSignature } from '../../../lib/db';
-import { formatWitaDateTime } from '../../../lib/dateUtils';
+import { formatWitaDateTime, parseLocalDate, getLocalDateISO } from '../../../lib/dateUtils';
 import { sendAutomatedWhatsAppMessage } from '../../../services/whatsappGatewayService';
 
 export type TemplateType = 'approval' | 'reminder' | 'receipt' | 'hminus1' | 'contractSign';
@@ -133,10 +133,8 @@ export default function WhatsAppActionModal({
     // Calculate if event is tomorrow
     let isEventTomorrow = false;
     if (booking.startDate) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const eventDate = new Date(booking.startDate);
-      eventDate.setHours(0, 0, 0, 0);
+      const today = parseLocalDate(getLocalDateISO());
+      const eventDate = parseLocalDate(booking.startDate);
       const diffDays = Math.round((eventDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
       if (diffDays === 1) isEventTomorrow = true;
     }

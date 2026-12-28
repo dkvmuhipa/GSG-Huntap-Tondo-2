@@ -52,7 +52,15 @@ export default function BookingActionAlerts({
     if (res.sent) {
       const sentAt = new Date().toISOString();
       setSentIds((prev) => ({ ...prev, [booking.id]: true }));
-      await updateBookingStatus(booking.id, { hMinus1RemindedAt: sentAt });
+      try {
+        await updateBookingStatus(booking.id, { hMinus1RemindedAt: sentAt });
+      } catch (err) {
+        console.warn('WA H-1 sent, but failed to persist hMinus1RemindedAt:', err);
+        return {
+          ok: true,
+          message: `Pengingat H-1 terkirim ke ${booking.customerName} (status gagal tersimpan di server, harap jangan kirim ulang).`,
+        };
+      }
       return { ok: true, message: `Pengingat H-1 berhasil dikirim ke ${booking.customerName}.` };
     }
     return { ok: false, message: res.message || 'Gagal mengirim pengingat WhatsApp.' };
