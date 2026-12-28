@@ -41,6 +41,7 @@ import { uploadToCloudinary } from '../lib/cloudinary';
 import { notifyAdminPaymentProofUploaded } from '../services/whatsappGatewayService';
 import { getLocalDateISO, getOffsetLocalDateISO, parseLocalDate, maskPhoneNumber } from '../lib/dateUtils';
 import { formatWhatsAppPhoneNumber } from '../lib/whatsapp';
+import { getBookingPaymentSummary, MIN_DP_PERCENT } from '../lib/paymentUtils';
 
 const normalizePhoneDigits = (raw: string): string => {
   const digits = String(raw || '').replace(/\D/g, '');
@@ -608,8 +609,10 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
             {trackedBooking && (() => {
               const isApproved = trackedBooking.status === 'approved' || trackedBooking.status === 'completed';
               const isRejected = trackedBooking.status === 'rejected';
-              const isPaid = trackedBooking.paymentStatus === 'paid';
-              const isVerifying = trackedBooking.paymentStatus === 'verifying';
+              const pay = getBookingPaymentSummary(trackedBooking);
+              const isPaid = pay.isPaid;
+              const isDpPaid = pay.isDpPaid;
+              const isVerifying = pay.isVerifying;
 
               // 4-Stage Stepper calculation
               const steps = [
@@ -627,15 +630,27 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                 },
                 {
                   id: 3,
-                  label: 'Setoran DP (30%)',
-                  desc: isPaid ? 'Pembayaran Sah' : isVerifying ? 'Verifikasi Struk' : isApproved ? 'Menunggu Transfer' : 'Menunggu Persetujuan',
-                  status: isPaid ? 'completed' : isVerifying ? 'current' : isApproved ? 'pending' : 'upcoming'
+                  label: `Setoran DP (${MIN_DP_PERCENT}%)`,
+                  desc: isPaid
+                    ? 'Lunas Sah'
+                    : isDpPaid
+                      ? `DP Masuk · Sisa Rp ${pay.remainingAmount.toLocaleString('id-ID')}`
+                      : isVerifying
+                        ? 'Verifikasi Struk'
+                        : isApproved
+                          ? 'Menunggu Transfer'
+                          : 'Menunggu Persetujuan',
+                  status: isPaid || isDpPaid ? 'completed' : isVerifying ? 'current' : isApproved ? 'pending' : 'upcoming'
                 },
                 {
                   id: 4,
-                  label: 'Serah Terima Gedung',
-                  desc: isApproved && isPaid ? 'Siap Digunakan' : 'Menunggu Pelunasan',
-                  status: isApproved && isPaid ? 'completed' : 'upcoming'
+                  label: 'Pelunasan & Serah Terima',
+                  desc: isApproved && isPaid
+                    ? 'Siap Digunakan'
+                    : isApproved && isDpPaid
+                      ? `Sisa Rp ${pay.remainingAmount.toLocaleString('id-ID')}`
+                      : 'Menunggu Pelunasan',
+                  status: isApproved && isPaid ? 'completed' : isApproved && isDpPaid ? 'current' : 'upcoming'
                 }
               ];
 
@@ -772,14 +787,22 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                             ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]'
                             : isVerifying
                               ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
-                              : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                              : isDpPaid
+                                ? 'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4]'
+                                : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
                         }`}>
-                          {isPaid ? 'Lunas (Sah)' : isVerifying ? 'Verifikasi bukti' : 'Belum lunas'}
+                          {isPaid
+                            ? 'Lunas (Sah)'
+                            : isVerifying
+                              ? 'Verifikasi bukti'
+                              : isDpPaid
+                                ? `DP Masuk · Sisa Rp ${pay.remainingAmount.toLocaleString('id-ID')}`
+                                : 'Belum lunas'}
                         </span>
                       </div>
                     </div>
 
-                    {/* PAYMENT STUB FOR APPROVED & UNPAID BOOKINGS */}
+                    {/* PAYMENT STUB FOR APPROVED & UNPAID / DP_PAID BOOKINGS */}
                     {isApproved && !isPaid && (
                       <div className="p-4 sm:p-5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#FDE68A]">
@@ -789,33 +812,43 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                             </div>
                             <div>
                               <h5 className="text-xs font-semibold text-[#111827]">
-                                Instruksi Setoran Uang Muka (DP 30%)
+                                {isDpPaid
+                                  ? 'DP Diterima — Instruksi Pelunasan Sisa'
+                                  : `Instruksi Setoran Uang Muka (DP ${MIN_DP_PERCENT}%)`}
                               </h5>
                               <p className="text-[11px] text-[#B45309]">
-                                Kunci kepastian jadwal sewa gedung Anda maksimal 3 hari setelah disetujui.
+                                {isDpPaid
+                                  ? 'Jadwal telah terkunci. Selesaikan sisa pelunasan sebelum hari pelaksanaan acara.'
+                                  : 'Kunci kepastian jadwal sewa gedung Anda maksimal 3 hari setelah disetujui.'}
                               </p>
                             </div>
                           </div>
                           <span className="text-[11px] font-mono tabular-nums font-medium px-2.5 py-1 rounded-md bg-[#FEF3C7] text-[#92400E] self-start sm:self-auto shrink-0">
-                            Tenggat: H+3 Disetujui
+                            {isDpPaid ? 'Pelunasan H-2 Acara' : 'Tenggat: H+3 Disetujui'}
                           </span>
                         </div>
 
                         {/* Nominal Breakdown Split */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="bg-[#FCFCFD] p-3.5 rounded-lg border border-[#FDE68A]">
-                            <span className="text-[11px] text-[#6B7280] font-medium block">Nominal DP Wajib (30%)</span>
-                            <p className="text-lg font-mono tabular-nums font-semibold text-[#B45309] leading-tight mt-0.5">
-                              Rp {Math.round(Number(trackedBooking.amount || 0) * 0.3).toLocaleString('id-ID')}
+                            <span className="text-[11px] text-[#6B7280] font-medium block">
+                              {isDpPaid ? 'Sudah Dibayar (DP)' : `Nominal DP Wajib (${MIN_DP_PERCENT}%)`}
+                            </span>
+                            <p className={`text-lg font-mono tabular-nums font-semibold leading-tight mt-0.5 ${isDpPaid ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
+                              Rp {(isDpPaid ? pay.paidAmount : pay.minDpAmount).toLocaleString('id-ID')}
                             </p>
-                            <span className="text-[11px] text-[#6B7280]">Diperlukan untuk mengunci tanggal acara</span>
+                            <span className="text-[11px] text-[#6B7280]">
+                              {isDpPaid ? 'Tercatat & terverifikasi di kas pengurus' : 'Diperlukan untuk mengunci tanggal acara'}
+                            </span>
                           </div>
                           <div className="bg-[#FCFCFD] p-3.5 rounded-lg border border-[#FDE68A]">
-                            <span className="text-[11px] text-[#6B7280] font-medium block">Sisa Pelunasan (70%)</span>
-                            <p className="text-base font-mono tabular-nums font-semibold text-[#111827] leading-tight mt-0.5">
-                              Rp {Math.round(Number(trackedBooking.amount || 0) * 0.7).toLocaleString('id-ID')}
+                            <span className="text-[11px] text-[#6B7280] font-medium block">
+                              {isDpPaid ? 'Sisa Pelunasan Wajib' : `Sisa Pelunasan (${100 - MIN_DP_PERCENT}%)`}
+                            </span>
+                            <p className={`text-base font-mono tabular-nums font-semibold leading-tight mt-0.5 ${isDpPaid ? 'text-[#B45309]' : 'text-[#111827]'}`}>
+                              Rp {(isDpPaid ? pay.remainingAmount : pay.totalAmount - pay.minDpAmount).toLocaleString('id-ID')}
                             </p>
-                            <span className="text-[11px] text-[#6B7280]">Dilunasi paling lambat H-7 pelaksanaan acara</span>
+                            <span className="text-[11px] text-[#6B7280]">Dilunasi paling lambat H-2 sebelum acara</span>
                           </div>
                         </div>
 
@@ -913,7 +946,11 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                           href={`https://wa.me/${formatWhatsAppPhoneNumber(
                             config?.contactPhone || '+62 822-9157-8809'
                           )}?text=${encodeURIComponent(
-                            `Yth. Pengelola GSG Huntap Tondo 2,\n\nSaya ingin mengonfirmasi pembayaran uang muka (DP) sewa gedung:\n• Kode Pengajuan: #GSG-${trackedBooking.id?.slice(-6).toUpperCase()}\n• Nama Pemohon: ${trackedBooking.customerName}\n• Tanggal Acara: ${trackedBooking.startDate}\n• Nominal DP: Rp ${Math.round(Number(trackedBooking.amount || 0) * 0.3).toLocaleString('id-ID')}\n${trackedBooking.paymentProofUrl ? `• Tautan Bukti: ${trackedBooking.paymentProofUrl}\n` : ''}\nMohon diverifikasi. Terima kasih.`
+                            `Yth. Pengelola GSG Huntap Tondo 2,\n\nSaya ingin mengonfirmasi pembayaran ${
+                              isDpPaid ? 'pelunasan' : `uang muka (DP ${MIN_DP_PERCENT}%)`
+                            } sewa gedung:\n• Kode Pengajuan: #GSG-${trackedBooking.id?.slice(-6).toUpperCase()}\n• Nama Pemohon: ${trackedBooking.customerName}\n• Tanggal Acara: ${trackedBooking.startDate}\n• ${
+                              isDpPaid ? 'Nominal Pelunasan' : `Nominal DP (${MIN_DP_PERCENT}%)`
+                            }: Rp ${(isDpPaid ? pay.remainingAmount : pay.minDpAmount).toLocaleString('id-ID')}\n${trackedBooking.paymentProofUrl ? `• Tautan Bukti: ${trackedBooking.paymentProofUrl}\n` : ''}\nMohon diverifikasi. Terima kasih.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"

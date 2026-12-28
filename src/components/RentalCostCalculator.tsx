@@ -136,7 +136,7 @@ export default function RentalCostCalculator({ onOpenBooking }: RentalCostCalcul
   }, [addonQuantities]);
 
   const grandTotal = packageTotal + addonsTotal + cleaningFee;
-  const downPaymentEst = Math.round(grandTotal * 0.3); // 30% DP
+  const downPaymentEst = Math.round(grandTotal * 0.5); // 50% DP
   const remainingPayment = grandTotal - downPaymentEst;
 
   const handleConsultWhatsApp = () => {
@@ -153,7 +153,7 @@ Saya tertarik untuk menyewa gedung dengan simulasi kalkulasi berikut:
 📅 *Durasi:* ${durationDays} Hari
 ${activeAddonsList ? `\n📦 *Fasilitas Tambahan:*\n${activeAddonsList}` : ''}
 🧹 *Biaya Kebersihan:* ${includeCleaning ? 'Rp 25.000' : 'Tidak diambil'}
-💰 *Estimasi Total:* Rp ${grandTotal.toLocaleString('id-ID')} (Perkiraan DP 30%: Rp ${downPaymentEst.toLocaleString('id-ID')})
+💰 *Estimasi Total:* Rp ${grandTotal.toLocaleString('id-ID')} (Minimal DP 50%: Rp ${downPaymentEst.toLocaleString('id-ID')})
 
 Mohon informasi ketersediaan tanggal dan verifikasi jadwal acara saya. Terima kasih.`;
 
@@ -429,13 +429,13 @@ Mohon informasi ketersediaan tanggal dan verifikasi jadwal acara saya. Terima ka
                 {/* DP & Sisa Pelunasan Badge */}
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-3">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Perkiraan DP (30%)</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Minimal DP (50%)</p>
                     <p className="text-sm font-black text-amber-300 mt-1">
                       Rp {downPaymentEst.toLocaleString('id-ID')}
                     </p>
                   </div>
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-3">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sisa Pelunasan (70%)</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sisa Pelunasan (50%)</p>
                     <p className="text-sm font-black text-blue-200 mt-1">
                       Rp {remainingPayment.toLocaleString('id-ID')}
                     </p>

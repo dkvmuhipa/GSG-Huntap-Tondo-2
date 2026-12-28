@@ -34,10 +34,11 @@ import {
   updateBookingStatus, 
   removeBooking, 
   addBooking, 
-  recordBookingToFinance,
+  recordBookingPayment,
   approveBookingSafe,
   logAdminActivity 
 } from '../../lib/db';
+import { getBookingPaymentSummary } from '../../lib/paymentUtils';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getAuth } from 'firebase/auth';
@@ -57,6 +58,8 @@ import BookingFormModal from '../../components/admin/booking/BookingFormModal';
 import LayoutReviewModal from '../../components/admin/booking/LayoutReviewModal';
 import WhatsAppActionModal, { TemplateType } from '../../components/admin/booking/WhatsAppActionModal';
 import BookingActionAlerts from '../../components/admin/booking/BookingActionAlerts';
+import BookingPaymentModal from '../../components/admin/booking/BookingPaymentModal';
+import HandoverChecklistModal, { HandoverReport } from '../../components/admin/booking/HandoverChecklistModal';
 import PdfPreviewModal from '../../components/ui/PdfPreviewModal';
 import { buildMonthlySchedulePosterDoc } from '../../services/schedulePosterPdfService';
 import { getLocalDateISO, getLocalMonthKey, parseLocalDate } from '../../lib/dateUtils';
@@ -97,6 +100,16 @@ export default function BookingManager() {
 
   // Layout Review Modal State
   const [selectedBookingForLayoutReview, setSelectedBookingForLayoutReview] = useState<any | null>(null);
+  const [selectedBookingForPaymentId, setSelectedBookingForPaymentId] = useState<string | null>(null);
+  const selectedBookingForPayment = useMemo(
+    () => (selectedBookingForPaymentId ? bookings.find(b => b.id === selectedBookingForPaymentId) || null : null),
+    [bookings, selectedBookingForPaymentId]
+  );
+  const [selectedBookingForHandoverId, setSelectedBookingForHandoverId] = useState<string | null>(null);
+  const selectedBookingForHandover = useMemo(
+    () => (selectedBookingForHandoverId ? bookings.find(b => b.id === selectedBookingForHandoverId) || null : null),
+    [bookings, selectedBookingForHandoverId]
+  );
   const [selectedBookingForWAId, setSelectedBookingForWAId] = useState<string | null>(null);
   const [waModalInitialTemplate, setWaModalInitialTemplate] = useState<TemplateType | undefined>(undefined);
   const selectedBookingForWA = useMemo(
@@ -270,52 +283,104 @@ export default function BookingManager() {
     }
   };
 
+  const handleSaveHandoverReport = async (
+    booking: any,
+    report: HandoverReport,
+    markCompleted: boolean
+  ) => {
+    const actorInfo = {
+      email: auth.currentUser?.email || null,
+      displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
+      role: userRole,
+    };
+    await updateBookingStatus(booking.id, {
+      handoverReport: report,
+      ...(markCompleted && booking.status === 'approved' ? { status: 'completed' } : {}),
+    });
+    const okCount = [
+      report.cleanlinessOk,
+      report.utilitiesOff,
+      report.inventoryIntact,
+      report.keysReturned,
+    ].filter(Boolean).length;
+    await logAdminActivity({
+      action: 'HANDOVER_RECORDED',
+      description: `Mencatat berita acara cek gedung H+1 (${okCount}/4 item terpenuhi) untuk ${booking.customerName}${
+        markCompleted && booking.status === 'approved' ? ' & menandai Selesai' : ''
+      }`,
+      targetId: booking.id,
+      actorInfo,
+    });
+    setActionBanner({
+      success: true,
+      message: `Berita acara cek gedung H+1 untuk ${booking.customerName} (${okCount}/4 terpenuhi) berhasil disimpan.`,
+    });
+  };
+
+  const handleRecordStagedPayment = async (
+    booking: any,
+    paymentAmount: number,
+    stage: 'dp' | 'settlement' | 'full'
+  ) => {
+    const actorInfo = {
+      email: auth.currentUser?.email || null,
+      displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
+      role: userRole,
+    };
+    const result = await recordBookingPayment(booking, paymentAmount, stage, actorInfo);
+    const updatedBooking = {
+      ...booking,
+      paidAmount: result.newPaidAmount,
+      paymentStatus: result.newStatus,
+    };
+    notifyCitizenOnPayment(updatedBooking, config);
+    await logAdminActivity({
+      action: result.newStatus === 'paid' ? 'PAYMENT_SYNCED_FINANCE' : 'PAYMENT_DP_RECORDED',
+      description: `Mencatat ${
+        result.newStatus === 'paid' ? 'pelunasan' : 'DP 50%'
+      } sewa Rp ${result.recordedAmount.toLocaleString('id-ID')} (${booking.customerName}) ke pembukuan kas`,
+      targetId: booking.id,
+      actorInfo,
+    });
+    setActionBanner({
+      success: true,
+      message:
+        result.newStatus === 'paid'
+          ? `Pelunasan Rp ${result.recordedAmount.toLocaleString('id-ID')} (${booking.customerName}) tercatat lunas & sinkron ke kas.`
+          : `DP Rp ${result.recordedAmount.toLocaleString('id-ID')} (${booking.customerName}) tercatat ke kas. Sisa pelunasan Rp ${result.remainingAmount.toLocaleString('id-ID')}.`,
+    });
+  };
+
   const handlePaymentStatusChange = async (id: string, newStatus: string) => {
     const booking = bookings.find(b => b.id === id);
     if (!booking) return;
 
+    const pay = getBookingPaymentSummary(booking);
+    if (!pay.isPaid) {
+      setSelectedBookingForPaymentId(booking.id);
+      return;
+    }
+
     try {
-      if (newStatus === 'paid' && !booking.financeAdded) {
-        setConfirmConfig({
-          isOpen: true,
-          title: 'Sinkronkan Keuangan?',
-          message: `Sinkronkan pembayaran Rp ${Number(booking.amount).toLocaleString('id-ID')} ke Laporan Keuangan?\n(Akan otomatis membagi Dana Pengembangan & Operasional)`,
-          onConfirm: async () => {
-            await recordBookingToFinance(booking, {
+      setConfirmConfig({
+        isOpen: true,
+        title: 'Ubah Status Pembayaran?',
+        message: `Booking atas nama ${booking.customerName} saat ini sudah berstatus LUNAS.\nYakin ingin mengubah statusnya kembali ke "${newStatus.toUpperCase()}"? (Catatan transaksi kas tidak dihapus otomatis.)`,
+        onConfirm: async () => {
+          await updateBookingStatus(id, { paymentStatus: newStatus });
+          await logAdminActivity({
+            action: 'PAYMENT_STATUS_UPDATED',
+            description: `Mengubah status bayar menjadi "${newStatus.toUpperCase()}" untuk pemesan ${booking.customerName}`,
+            targetId: id,
+            actorInfo: {
               email: auth.currentUser?.email || null,
               displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
-              role: userRole
-            });
-            notifyCitizenOnPayment({ ...booking, paymentStatus: 'paid' }, config);
-            await logAdminActivity({
-              action: 'PAYMENT_SYNCED_FINANCE',
-              description: `Mencatat pembayaran sewa Rp ${Number(booking.amount).toLocaleString('id-ID')} (${booking.customerName}) ke pembukuan kas`,
-              targetId: booking.id,
-              actorInfo: {
-                email: auth.currentUser?.email || null,
-                displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
-                role: userRole
-              }
-            });
-          },
-          type: 'info'
-        });
-      } else {
-        await updateBookingStatus(id, { paymentStatus: newStatus });
-        if (newStatus === 'paid') {
-          notifyCitizenOnPayment({ ...booking, paymentStatus: 'paid' }, config);
-        }
-        await logAdminActivity({
-          action: 'PAYMENT_STATUS_UPDATED',
-          description: `Mengubah status bayar menjadi "${newStatus.toUpperCase()}" untuk pemesan ${booking.customerName}`,
-          targetId: id,
-          actorInfo: {
-            email: auth.currentUser?.email || null,
-            displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
-            role: userRole
-          }
-        });
-      }
+              role: userRole,
+            },
+          });
+        },
+        type: 'warning',
+      });
     } catch (error) {
       console.error(error);
     }
@@ -755,8 +820,14 @@ export default function BookingManager() {
           <div className="w-9 h-9 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-lg flex items-center justify-center mb-3">
             <Zap className="w-4 h-4" />
           </div>
-          <p className="text-xs font-medium text-[#737373]">Tagihan Aktif</p>
-          <h4 className="text-xl sm:text-2xl font-mono tabular-nums font-semibold text-[#171717] mt-1">Rp {bookings.filter(b => b.paymentStatus === 'unpaid').reduce((acc, b) => acc + Number(b.amount || 0), 0).toLocaleString('id-ID')}</h4>
+          <p className="text-xs font-medium text-[#737373]">Sisa Tagihan Aktif</p>
+          <h4 className="text-xl sm:text-2xl font-mono tabular-nums font-semibold text-[#171717] mt-1">
+            Rp{' '}
+            {bookings
+              .filter((b) => b.status !== 'rejected')
+              .reduce((acc, b) => acc + getBookingPaymentSummary(b).remainingAmount, 0)
+              .toLocaleString('id-ID')}
+          </h4>
         </div>
       </div>
 
@@ -833,6 +904,7 @@ export default function BookingManager() {
                   setWaModalInitialTemplate('contractSign');
                   setSelectedBookingForWAId(booking.id);
                 }}
+                onOpenHandover={(booking) => setSelectedBookingForHandoverId(booking.id)}
                 handleDelete={handleDelete}
                 handleStatusChange={handleStatusChange}
                 onOpenWhatsApp={(booking) => {
@@ -861,6 +933,19 @@ export default function BookingManager() {
         facilities={facilities}
         config={config}
         isEditing={!!editingBookingId}
+      />
+
+      <BookingPaymentModal
+        booking={selectedBookingForPayment}
+        onClose={() => setSelectedBookingForPaymentId(null)}
+        onSubmitPayment={handleRecordStagedPayment}
+      />
+
+      <HandoverChecklistModal
+        booking={selectedBookingForHandover}
+        actorName={adminProfile?.displayName || auth.currentUser?.displayName || auth.currentUser?.email || 'Pengurus GSG'}
+        onClose={() => setSelectedBookingForHandoverId(null)}
+        onSave={handleSaveHandoverReport}
       />
 
       <LayoutReviewModal 

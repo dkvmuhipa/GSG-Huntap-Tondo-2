@@ -63,7 +63,7 @@ export default function RulesProcedures() {
   const checklistTasks = [
     { text: 'Memastikan ketersediaan tanggal acara di kalender reservasi online', tag: 'Administrasi' },
     { text: 'Menyiapkan foto KTP asli pemohon untuk verifikasi legalitas pengurus', tag: 'Identitas' },
-    { text: 'Menyetorkan Uang Muka (DP 30%) maksimal 3 hari setelah disetujui', tag: 'Keuangan' },
+    { text: 'Menyetorkan Uang Muka (DP 50%) maksimal 3 hari setelah disetujui', tag: 'Keuangan' },
     { text: 'Koordinasi teknis penataan panggung, batas daya listrik, & area parkir (H-2)', tag: 'Operasional' },
     { text: 'Pelunasan sisa biaya dan serah terima kunci serta inventaris aula', tag: 'Hari-H' }
   ];
@@ -119,7 +119,7 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta langkah
     },
     {
       num: '03',
-      title: 'DP Minimal 30%',
+      title: 'DP Minimal 50%',
       desc: 'Bayar uang muka (DP) paling lambat 3 hari setelah disetujui. Unggah bukti pembayaran di sistem.',
       icon: BadgePercent,
       color: 'text-amber-500 bg-amber-50 border-amber-100',
@@ -162,7 +162,7 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta langkah
       icon: CreditCard,
       items: [
         'Pembayaran dapat dilakukan melalui transfer rekening bank resmi yayasan atau tunai kepada Bendahara Pengelola.',
-        'Uang muka (Down Payment/DP) minimal senilai 30% wajib dibayarkan maksimal 3 hari setelah pendaftaran disetujui.',
+        'Uang muka (Down Payment/DP) minimal senilai 50% wajib dibayarkan maksimal 3 hari setelah pendaftaran disetujui.',
         'Pelunasan sisa biaya sewa wajib diselesaikan paling lambat 2 hari (H-2) sebelum tanggal pelaksanaan acara.',
         'Bukti penyerahan transfer wajib diunggah ke sistem atau dikonfirmasikan langsung melalui kanal WhatsApp resmi.'
       ]

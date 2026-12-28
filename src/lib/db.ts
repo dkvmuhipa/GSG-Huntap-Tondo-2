@@ -19,6 +19,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import { getLocalDateISO } from './dateUtils';
+import { getBookingPaymentSummary, MIN_DP_PERCENT, type BookingPaymentStatus } from './paymentUtils';
 import {
   toPublicScheduleDoc,
   getPublicScheduleDocId,
@@ -778,30 +779,66 @@ export const removeBooking = async (id: string) => {
   }
 };
 
-// Integration: Booking to Finance
-export const recordBookingToFinance = async (booking: any, authorInfo?: { email: string | null; displayName?: string; role?: string }) => {
+// Integration: Booking to Finance (supports staged DP 50% -> Pelunasan or direct full payment)
+export const recordBookingPayment = async (
+  booking: any,
+  paymentAmount: number,
+  stage: 'dp' | 'settlement' | 'full',
+  authorInfo?: { email: string | null; displayName?: string; role?: string }
+): Promise<{
+  recordedAmount: number;
+  newPaidAmount: number;
+  remainingAmount: number;
+  newStatus: BookingPaymentStatus;
+}> => {
+  const summary = getBookingPaymentSummary(booking);
+  const requested = Math.round(Number(paymentAmount) || 0);
+  if (requested <= 0) {
+    throw new Error('Nominal pembayaran harus lebih besar dari Rp 0.');
+  }
+
+  const recordedAmount =
+    summary.totalAmount > 0 && summary.remainingAmount > 0
+      ? Math.min(requested, summary.remainingAmount)
+      : requested;
+
+  const newPaidAmount =
+    summary.totalAmount > 0
+      ? Math.min(summary.totalAmount, summary.paidAmount + recordedAmount)
+      : summary.paidAmount + recordedAmount;
+  const remainingAmount = Math.max(0, summary.totalAmount - newPaidAmount);
+  const newStatus: BookingPaymentStatus =
+    summary.totalAmount > 0 && remainingAmount === 0 ? 'paid' : 'dp_paid';
+
+  const stageNote =
+    newStatus === 'paid'
+      ? summary.paidAmount > 0 || stage === 'settlement'
+        ? 'Pelunasan Sewa'
+        : 'Pembayaran Lunas Sewa'
+      : `Pembayaran DP (Min. ${MIN_DP_PERCENT}%)`;
+
   try {
     const configDoc = await getDoc(doc(db, 'config', 'global'));
     const devFundRate = configDoc.exists() ? (configDoc.data().devFundRate || 0.2) : 0.2;
-    
-    const amount = Number(booking.amount) || 0;
-    const devFund = amount * devFundRate;
-    const ops = amount - devFund;
 
-    // Atomic Batch: Create Transaction and Update Booking simultaneously
+    const devFund = recordedAmount * devFundRate;
+    const ops = recordedAmount - devFund;
+
     const batch = writeBatch(db);
     const newTxRef = doc(collection(db, 'transactions'));
-    
+
     batch.set(newTxRef, {
-      date: booking.startDate,
+      date: getLocalDateISO(),
+      eventDate: booking.startDate || getLocalDateISO(),
       source: `Sewa: ${booking.purpose} (${booking.customerName})`,
+      notes: stageNote,
       type: 'income',
-      amount: amount,
-      devFund: devFund,
-      ops: ops,
+      amount: recordedAmount,
+      devFund,
+      ops,
       category: 'sewa',
       allocationMode: 'auto',
-      expenseSource: 'ops', // Default placeholder for income
+      expenseSource: 'ops',
       status: 'completed',
       bookingId: booking.id,
       organizerType: booking.organizerType || 'Perorangan / Keluarga',
@@ -809,21 +846,35 @@ export const recordBookingToFinance = async (booking: any, authorInfo?: { email:
       addedBy: authorInfo?.email || 'system',
       addedByName: authorInfo?.displayName || authorInfo?.email?.split('@')[0] || 'Administrator',
       addedByRole: authorInfo?.role || 'system',
-      createdAt: serverTimestamp()
+      createdAt: serverTimestamp(),
     });
 
+    const nowIso = new Date().toISOString();
     const bookingRef = doc(db, 'bookings', booking.id);
     batch.update(bookingRef, {
-      financeAdded: true,
-      paymentStatus: 'paid',
-      updatedAt: serverTimestamp()
+      paidAmount: newPaidAmount,
+      paymentStatus: newStatus,
+      financeAdded: newStatus === 'paid',
+      ...(newStatus === 'paid' ? { paidAt: nowIso } : { dpPaidAt: nowIso }),
+      updatedAt: serverTimestamp(),
     });
 
     await batch.commit();
-
+    return { recordedAmount, newPaidAmount, remainingAmount, newStatus };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'integration/booking-finance');
+    throw err;
   }
+};
+
+export const recordBookingToFinance = async (
+  booking: any,
+  authorInfo?: { email: string | null; displayName?: string; role?: string }
+) => {
+  const summary = getBookingPaymentSummary(booking);
+  const amountToRecord = summary.remainingAmount > 0 ? summary.remainingAmount : summary.totalAmount;
+  if (amountToRecord <= 0) return;
+  await recordBookingPayment(booking, amountToRecord, 'full', authorInfo);
 };
 
 // Inventory

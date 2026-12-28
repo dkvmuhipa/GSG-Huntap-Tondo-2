@@ -1,4 +1,5 @@
 import { PROFESSIONAL_SIGN_CODE_REGEX } from './db';
+import { getBookingPaymentSummary, MIN_DP_PERCENT } from './paymentUtils';
 
 /**
  * WhatsApp Generator & Automation Utility for GSG Huntap Tondo 2
@@ -43,7 +44,13 @@ Permohonan sewa Gedung Serbaguna Huntap Tondo 2 telah *DISETUJUI* oleh pengurus.
 • Tanggal Pelaksanaan: *${dateStr}*
 • Paket / Fasilitas: ${booking.packageTitle || booking.packageName || 'Paket Standar'}
 • Total Biaya Sewa: *Rp ${totalAmount}*
-• Status Pembayaran: *${booking.paymentStatus === 'paid' ? 'LUNAS' : 'MENUNGGU PEMBAYARAN'}*
+• Minimal Uang Muka (DP ${MIN_DP_PERCENT}%): *Rp ${getBookingPaymentSummary(booking).minDpAmount.toLocaleString('id-ID')}*
+• Status Pembayaran: *${(() => {
+    const p = getBookingPaymentSummary(booking);
+    if (p.isPaid) return 'LUNAS';
+    if (p.isDpPaid) return `DP MASUK (Sisa Rp ${p.remainingAmount.toLocaleString('id-ID')})`;
+    return `MENUNGGU DP MIN. ${MIN_DP_PERCENT}%`;
+  })()}*
 
 Silakan simpan konfirmasi ini sebagai bukti reservasi resmi Anda. Untuk informasi teknis atau koordinasi kebersihan/tata ruang, silakan hubungi pengurus.
 
@@ -57,8 +64,12 @@ export function generatePaymentReminderMessage(booking: any, config?: any): stri
   const dateStr = booking.startDate 
     ? new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     : '-';
-  const totalAmount = Number(booking.amount || 0).toLocaleString('id-ID');
+  const pay = getBookingPaymentSummary(booking);
+  const totalAmount = pay.totalAmount.toLocaleString('id-ID');
   const bankAccount = config?.bankAccountInfo || 'Bank BSI / Mandiri a.n Pengurus Gedung Serbaguna';
+  const billLine = pay.isDpPaid
+    ? `💰 *Sudah Masuk (DP):* Rp ${pay.paidAmount.toLocaleString('id-ID')}\n💳 *Sisa Pelunasan:* *Rp ${pay.remainingAmount.toLocaleString('id-ID')}*`
+    : `💰 *Total Biaya Sewa:* Rp ${totalAmount}\n💳 *Minimal DP (${MIN_DP_PERCENT}%):* *Rp ${pay.minDpAmount.toLocaleString('id-ID')}*`;
 
   return `*PENGINGAT PEMBAYARAN SEWA GEDUNG*
 *Gedung Serbaguna Huntap Tondo 2*
@@ -69,12 +80,12 @@ Semoga sehat selalu. Kami menginformasikan perihal jadwal acara Anda di GSG Hunt
 
 📅 *Tanggal Acara:* ${dateStr}
 🎯 *Keperluan:* ${booking.purpose || '-'}
-💰 *Nominal Tagihan:* *Rp ${totalAmount}*
+${billLine}
 
 Pembayaran dapat disalurkan melalui transfer ke rekening resmi pengurus:
 🏦 *${bankAccount}*
 
-Mohon kirimkan bukti transfer setelah pembayaran dilakukan agar status reservasi Anda dapat segera diperbarui menjadi *Lunas*.
+Mohon kirimkan bukti transfer setelah pembayaran dilakukan agar status reservasi Anda dapat segera diperbarui.
 
 Terima kasih atas kerja samanya,
 *Administrasi Keuangan GSG Huntap Tondo 2*`;
@@ -82,11 +93,37 @@ Terima kasih atas kerja samanya,
 
 export function generatePaymentReceiptMessage(booking: any, config?: any): string {
   const customerName = booking.customerName || 'Bapak/Ibu';
-  const totalAmount = Number(booking.amount || 0).toLocaleString('id-ID');
+  const pay = getBookingPaymentSummary(booking);
+  const totalAmount = pay.totalAmount.toLocaleString('id-ID');
+  const paidAmount = pay.paidAmount.toLocaleString('id-ID');
+  const remainingAmount = pay.remainingAmount.toLocaleString('id-ID');
   const dateStr = booking.startDate 
     ? new Date(booking.startDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     : '-';
   const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  if (pay.isDpPaid) {
+    return `*TANDA TERIMA UANG MUKA (DP)*
+*Gedung Serbaguna Huntap Tondo 2*
+----------------------------------------
+Yth. *${customerName}*,
+
+Pembayaran Uang Muka (DP) sewa Gedung Serbaguna Huntap Tondo 2 telah *KAMI TERIMA & DIVERIFIKASI*.
+
+🧾 *Rincian Pembayaran:*
+• No. Registrasi: #${booking.id?.substring(0, 8).toUpperCase()}
+• Tanggal Catat: ${todayStr}
+• Tanggal Acara: *${dateStr}*
+• Total Biaya Sewa: Rp ${totalAmount}
+• DP Diterima: *Rp ${paidAmount}*
+• Sisa Pelunasan: *Rp ${remainingAmount}*
+• Status: *DP DITERIMA (JADWAL TERKUNCI)*
+
+Mohon selesaikan sisa pelunasan sebelum hari pelaksanaan acara. Terima kasih atas kepercayaan Anda.
+
+Salam hangat,
+*Bendahara & Pengurus GSG Huntap Tondo 2*`;
+  }
 
   return `*BUKTI PEMBAYARAN SEWA RESMI*
 *Gedung Serbaguna Huntap Tondo 2*
@@ -116,8 +153,12 @@ export function generateHMinus1ReminderMessage(booking: any, config?: any): stri
     : 'Besok';
   const contactName = config?.reportBendaharaName || 'Pengurus GSG Huntap Tondo 2';
   const contactPhone = config?.contactPhone || '+62 822-9157-8809';
-  const isPaid = booking.paymentStatus === 'paid';
-  const totalAmount = Number(booking.amount || 0).toLocaleString('id-ID');
+  const pay = getBookingPaymentSummary(booking);
+  const paymentStatusText = pay.isPaid
+    ? 'LUNAS (SAH) ✅'
+    : pay.isDpPaid
+      ? `DP MASUK · SISA PELUNASAN Rp ${pay.remainingAmount.toLocaleString('id-ID')} ⚠️`
+      : `BELUM LUNAS (Rp ${pay.totalAmount.toLocaleString('id-ID')}) ⚠️`;
 
   return `🔔 *PENGINGAT H-1 PELAKSANAAN ACARA*
 *Gedung Serbaguna Huntap Tondo 2*
@@ -131,7 +172,7 @@ Mengingatkan kembali bahwa jadwal penggunaan Gedung Serbaguna Huntap Tondo 2 unt
 • Tanggal: *${dateStr}*
 • Waktu: ${booking.startTime || '08:00'} - ${booking.endTime || 'Selesai'} WITA
 • Paket: ${booking.packageTitle || booking.packageName || 'Standar'}
-• Status Pembayaran: *${isPaid ? 'LUNAS (SAH) ✅' : `BELUM LUNAS (Rp ${totalAmount}) ⚠️`}*
+• Status Pembayaran: *${paymentStatusText}*
 
 🔑 *Instruksi Serah Terima & Ketertiban:*
 1. Serah terima kunci dan pengecekan kelistrikan dapat dilakukan mulai pagi hari via pengurus.

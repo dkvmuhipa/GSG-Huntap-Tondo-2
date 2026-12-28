@@ -92,7 +92,7 @@ export async function downloadBookingETicketPdf(params: ETicketPdfParams): Promi
       ],
       ['Status Saat Ini', 'PENDING (Menunggu Verifikasi & Pembayaran DP)'],
       ['Total Estimasi Biaya', `Rp ${grandTotal.toLocaleString('id-ID')}`],
-      ['Minimal Uang Muka (DP 30%)', `Rp ${Math.ceil(grandTotal * 0.3).toLocaleString('id-ID')}`],
+      ['Minimal Uang Muka (DP 50%)', `Rp ${Math.ceil(grandTotal * 0.5).toLocaleString('id-ID')}`],
     ],
     theme: 'grid',
     headStyles: { fillColor: [15, 23, 42], textColor: 255, fontSize: 10 },

@@ -4,6 +4,7 @@ import { getGlobalConfig } from '../lib/db';
 import { getTransparentPNG } from '../lib/cloudinary';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
 import { getLocalDateISO, formatWitaDate, formatWitaDateTime, formatWitaTodayLong } from '../lib/dateUtils';
+import { getBookingPaymentSummary, MIN_DP_PERCENT } from '../lib/paymentUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export interface ReceiptInventoryItemConfig {
@@ -97,7 +98,7 @@ export const DEFAULT_CONTRACT_CLAUSES: ContractClause[] = [
   },
   {
     title: 'PASAL 3: PEMBAYARAN, UANG MUKA (DP), & PEMBATALAN',
-    desc: 'Biaya sewa resmi sebesar {{NOMINAL}} disalurkan dan dicatat melalui kas digital pengelola. Uang muka (DP) minimal 30% wajib dibayarkan paling lambat 3 hari setelah persetujuan jadwal dan pelunasan dilakukan sebelum hari pelaksanaan. Pembatalan sepihak kurang dari H-3 mengakibatkan DP hangus, sedangkan pembatalan sebelum H-7 memperoleh pengembalian 50% dari DP yang telah disetorkan.'
+    desc: 'Biaya sewa resmi sebesar {{NOMINAL}} disalurkan dan dicatat melalui kas digital pengelola. Uang muka (DP) minimal 50% wajib dibayarkan paling lambat 3 hari setelah persetujuan jadwal dan pelunasan dilakukan sebelum hari pelaksanaan. Pembatalan sepihak kurang dari H-3 mengakibatkan DP hangus, sedangkan pembatalan sebelum H-7 memperoleh pengembalian 50% dari DP yang telah disetorkan.'
   },
   {
     title: 'PASAL 4: KEADAAN KAHAR (FORCE MAJEURE) & PENYELESAIAN',
@@ -168,6 +169,7 @@ interface BookingData {
   signedContractClauses?: ContractClause[];
   status: string;
   paymentStatus?: string;
+  paidAmount?: number;
   selectedInventory?: Record<string, number>;
   layoutDraft?: {
     template: string;
@@ -586,7 +588,9 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.text(`Website: gsght2.vercel.app | Email: ${receiptEmail}`, 38, 30);
 
   // Status Check
-  const isPaid = booking.paymentStatus === 'paid' || booking.status === 'paid';
+  const paySummary = getBookingPaymentSummary(booking);
+  const isPaid = paySummary.isPaid;
+  const isDpPaid = paySummary.isDpPaid;
 
   // Receipt Badge / Status Box on top right
   doc.setFillColor(bgLight[0], bgLight[1], bgLight[2]);
@@ -607,6 +611,9 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   if (isPaid) {
     doc.setTextColor(accentColor[0], accentColor[1], accentColor[2]); // Emerald Green for Lunas
     doc.text(`STATUS: LUNAS`, pageWidth - 63, 32.5);
+  } else if (isDpPaid) {
+    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]); // Royal Blue for DP Paid
+    doc.text(`STATUS: DP MASUK`, pageWidth - 63, 32.5);
   } else {
     doc.setTextColor(warningColor[0], warningColor[1], warningColor[2]); // Amber for pending
     doc.text(`STATUS: TAGIHAN`, pageWidth - 63, 32.5);
@@ -788,10 +795,19 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.text('STATUS VERIFIKASI TRANSAKSI:', 18 + (boxWidth / 2), tableY + 5.5, { align: 'center' });
-  doc.setFontSize(10);
-  doc.text(isPaid ? 'LUNAS (MUTASI OK)' : 'MENUNGGU PELUNASAN', 18 + (boxWidth / 2), tableY + 12.5, { align: 'center' });
+  doc.setFontSize(isDpPaid ? 8.5 : 10);
+  doc.text(
+    isPaid
+      ? 'LUNAS (MUTASI OK)'
+      : isDpPaid
+        ? `DP MASUK: Rp ${paySummary.paidAmount.toLocaleString('id-ID')}`
+        : `MENUNGGU DP MIN. ${MIN_DP_PERCENT}%`,
+    18 + (boxWidth / 2),
+    tableY + 12.5,
+    { align: 'center' }
+  );
 
-  // Right Box: Total Invoice Bill (Centered content inside card to guarantee no text boundary clipping)
+  // Right Box: Total Invoice Bill or Remaining Balance
   doc.setFillColor(bgLight[0], bgLight[1], bgLight[2]);
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.roundedRect(108, tableY, boxWidth, boxHeight, 2, 2, 'F');
@@ -800,11 +816,17 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-  doc.text('TOTAL TAGIHAN / INVOICE BILL:', 108 + (boxWidth / 2), tableY + 5.5, { align: 'center' });
+  doc.text(
+    isDpPaid ? 'SISA PELUNASAN / REMAINING:' : 'TOTAL TAGIHAN / INVOICE BILL:',
+    108 + (boxWidth / 2),
+    tableY + 5.5,
+    { align: 'center' }
+  );
   
   doc.setTextColor(accentColor[0], accentColor[1], accentColor[2]); // emerald green for money
   doc.setFontSize(12.5);
-  doc.text(`Rp ${booking.amount.toLocaleString('id-ID')},-`, 108 + (boxWidth / 2), tableY + 12.5, { align: 'center' });
+  const headlineAmount = isDpPaid ? paySummary.remainingAmount : paySummary.totalAmount;
+  doc.text(`Rp ${headlineAmount.toLocaleString('id-ID')},-`, 108 + (boxWidth / 2), tableY + 12.5, { align: 'center' });
 
   // --- 5. FULL-WIDTH TERBILANG BANNER ---
   const terbilangY = tableY + boxHeight + 4;

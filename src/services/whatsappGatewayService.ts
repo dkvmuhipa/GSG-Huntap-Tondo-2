@@ -409,7 +409,7 @@ export async function notifyAdminPaymentProofUploaded(bookingData: any, paymentP
     const purpose = bookingData.purpose || 'Acara Warga';
     const dateStr = bookingData.startDate || '-';
     const amount = Number(bookingData.amount || 0).toLocaleString('id-ID');
-    const dpAmount = Math.round(Number(bookingData.amount || 0) * 0.3).toLocaleString('id-ID');
+    const dpAmount = Math.round(Number(bookingData.amount || 0) * 0.5).toLocaleString('id-ID');
     const phone = bookingData.phone || '-';
 
     const message = `🔔 *BUKTI TRANSFER PEMBAYARAN MASUK*
@@ -421,7 +421,7 @@ Penyewa telah mengunggah bukti pembayaran sewa gedung:
 • *No. WhatsApp:* ${phone}
 • *Keperluan:* ${purpose}
 • *Tanggal Acara:* ${dateStr}
-• *Estimasi DP (30%):* Rp ${dpAmount} (Total: Rp ${amount})
+• *Minimal DP (50%):* Rp ${dpAmount} (Total: Rp ${amount})
 • *Tautan Bukti Struk:* ${paymentProofUrl}
 
 Silakan periksa mutasi rekening dan verifikasi status pembayaran:

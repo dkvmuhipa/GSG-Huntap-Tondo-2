@@ -68,7 +68,7 @@ export default function BookingModal({ isOpen, onClose, selectedPackage, initial
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   const TERMS = [
-    "Pembayaran DP minimal 30% dilakukan maksimal 3 hari setelah permohonan disetujui.",
+    "Pembayaran DP minimal 50% dilakukan maksimal 3 hari setelah permohonan disetujui.",
     "Pelunasan wajib dilakukan paling lambat 7 hari sebelum hari H.",
     "Pembatalan kurang dari 7 hari sebelum acara dikenakan denda 50% dari uang muka.",
     "Penyewa wajib menjaga kebersihan dan fasilitas gedung selama acara berlangsung.",

@@ -12,10 +12,12 @@ import {
   Clock,
   Eye,
   Pencil,
-  PenTool
+  PenTool,
+  ClipboardCheck
 } from 'lucide-react';
 import { formatWhatsAppPhoneNumber } from '../../../lib/whatsapp';
 import { parseLocalDate } from '../../../lib/dateUtils';
+import { getBookingPaymentSummary } from '../../../lib/paymentUtils';
 
 interface BookingTableProps {
   filteredBookings: any[];
@@ -27,6 +29,7 @@ interface BookingTableProps {
   onPreviewReceipt?: (booking: any) => void;
   onEditBooking?: (booking: any) => void;
   onSendSignLink?: (booking: any) => void;
+  onOpenHandover?: (booking: any) => void;
   handleDelete: (id: string) => void;
   handleStatusChange: (id: string, newStatus: string) => void;
   onOpenWhatsApp?: (booking: any) => void;
@@ -42,6 +45,7 @@ export default function BookingTable({
   onPreviewReceipt,
   onEditBooking,
   onSendSignLink,
+  onOpenHandover,
   handleDelete,
   handleStatusChange,
   onOpenWhatsApp,
@@ -160,28 +164,48 @@ export default function BookingTable({
                     </div>
                   </td>
                   <td className="px-6 py-5">
-                    <div className="flex flex-col items-center justify-center gap-1.5">
-                      <span className="text-xs font-mono tabular-nums font-semibold text-[#171717]">
-                        Rp {Number(booking.amount || 0).toLocaleString('id-ID')}
-                      </span>
-                      <button 
-                        onClick={() => handlePaymentStatusChange(booking.id, booking.paymentStatus === 'paid' ? 'unpaid' : 'paid')}
-                        className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors border ${
-                          booking.paymentStatus === 'paid' 
-                            ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] hover:bg-[#DCFCE7]' 
-                            : booking.paymentStatus === 'verifying'
-                              ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] hover:bg-[#DBEAFE]'
-                              : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A] hover:bg-[#FEF3C7]'
-                        }`}
-                        title={booking.paymentStatus === 'verifying' ? 'Klik untuk verifikasi & tandai lunas' : undefined}
-                      >
-                        {booking.paymentStatus === 'paid' 
-                          ? 'Lunas (Sinkron)' 
-                          : booking.paymentStatus === 'verifying' 
-                            ? 'Verifikasi Bukti' 
-                            : 'Tagih Pembayaran'}
-                      </button>
-                    </div>
+                    {(() => {
+                      const pay = getBookingPaymentSummary(booking);
+                      return (
+                        <div className="flex flex-col items-center justify-center gap-1.5">
+                          <span className="text-xs font-mono tabular-nums font-semibold text-[#171717]">
+                            Rp {pay.totalAmount.toLocaleString('id-ID')}
+                          </span>
+                          {pay.isDpPaid && (
+                            <span className="text-[10px] font-mono tabular-nums text-[#0F766E]">
+                              Masuk Rp {pay.paidAmount.toLocaleString('id-ID')} · Sisa Rp {pay.remainingAmount.toLocaleString('id-ID')}
+                            </span>
+                          )}
+                          <button
+                            onClick={() => handlePaymentStatusChange(booking.id, pay.isPaid ? 'unpaid' : 'paid')}
+                            className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors border cursor-pointer ${
+                              pay.isPaid
+                                ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] hover:bg-[#DCFCE7]'
+                                : pay.isVerifying
+                                  ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] hover:bg-[#DBEAFE]'
+                                  : pay.isDpPaid
+                                    ? 'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4] hover:bg-[#CCFBF1]'
+                                    : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A] hover:bg-[#FEF3C7]'
+                            }`}
+                            title={
+                              pay.isPaid
+                                ? 'Klik untuk ubah status bayar'
+                                : pay.isDpPaid
+                                  ? 'Klik untuk catat pelunasan sisa tagihan'
+                                  : 'Klik untuk catat DP 50% atau pelunasan'
+                            }
+                          >
+                            {pay.isPaid
+                              ? 'Lunas (Sinkron)'
+                              : pay.isVerifying
+                                ? 'Verifikasi Bukti'
+                                : pay.isDpPaid
+                                  ? 'DP Masuk · Lunasi'
+                                  : 'Catat DP / Bayar'}
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </td>
                   <td className="px-6 py-5">
                     <div className="flex items-center justify-end gap-1.5">
@@ -225,6 +249,24 @@ export default function BookingTable({
                           title="Kirim Link TTD Digital ke Pihak Kedua"
                         >
                           <PenTool className="w-4 h-4" />
+                        </button>
+                      )}
+                      {onOpenHandover && (booking.status === 'approved' || booking.status === 'completed') && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenHandover(booking)}
+                          className={`p-2.5 rounded-lg border transition-colors cursor-pointer ${
+                            booking.handoverReport
+                              ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] hover:bg-[#DCFCE7]'
+                              : 'bg-[#F4F4F5] text-[#525252] border-[#E4E4E7] hover:bg-[#E4E4E7]'
+                          }`}
+                          title={
+                            booking.handoverReport
+                              ? 'Lihat / Ubah Berita Acara Cek Gedung H+1'
+                              : 'Isi Berita Acara Cek Gedung & Inventaris H+1'
+                          }
+                        >
+                          <ClipboardCheck className="w-4 h-4" />
                         </button>
                       )}
                       <button 
@@ -314,28 +356,46 @@ export default function BookingTable({
                   <FileText className="w-4 h-4 text-[#737373]" />
                   <p className="text-sm font-medium text-[#525252]">{booking.purpose}</p>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-[#737373]" />
-                    <p className="text-sm font-mono tabular-nums font-semibold text-[#171717]">Rp {Number(booking.amount || 0).toLocaleString('id-ID')}</p>
-                  </div>
-                  <button 
-                    onClick={() => handlePaymentStatusChange(booking.id, booking.paymentStatus === 'paid' ? 'unpaid' : 'paid')}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors border ${
-                      booking.paymentStatus === 'paid' 
-                        ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] hover:bg-[#DCFCE7]' 
-                        : booking.paymentStatus === 'verifying'
-                          ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] hover:bg-[#DBEAFE]'
-                          : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A] hover:bg-[#FEF3C7]'
-                    }`}
-                  >
-                    {booking.paymentStatus === 'paid' 
-                      ? 'Lunas (Sinkron)' 
-                      : booking.paymentStatus === 'verifying' 
-                        ? 'Verifikasi Bukti' 
-                        : 'Tagih Pembayaran'}
-                  </button>
-                </div>
+                {(() => {
+                  const pay = getBookingPaymentSummary(booking);
+                  return (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Zap className="w-4 h-4 text-[#737373]" />
+                          <p className="text-sm font-mono tabular-nums font-semibold text-[#171717]">
+                            Rp {pay.totalAmount.toLocaleString('id-ID')}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => handlePaymentStatusChange(booking.id, pay.isPaid ? 'unpaid' : 'paid')}
+                          className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors border cursor-pointer ${
+                            pay.isPaid
+                              ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] hover:bg-[#DCFCE7]'
+                              : pay.isVerifying
+                                ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] hover:bg-[#DBEAFE]'
+                                : pay.isDpPaid
+                                  ? 'bg-[#F0FDFA] text-[#0F766E] border-[#99F6E4] hover:bg-[#CCFBF1]'
+                                  : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A] hover:bg-[#FEF3C7]'
+                          }`}
+                        >
+                          {pay.isPaid
+                            ? 'Lunas (Sinkron)'
+                            : pay.isVerifying
+                              ? 'Verifikasi Bukti'
+                              : pay.isDpPaid
+                                ? 'DP Masuk · Lunasi'
+                                : 'Catat DP / Bayar'}
+                        </button>
+                      </div>
+                      {pay.isDpPaid && (
+                        <p className="text-[11px] font-mono tabular-nums text-[#0F766E]">
+                          Masuk Rp {pay.paidAmount.toLocaleString('id-ID')} · Sisa Rp {pay.remainingAmount.toLocaleString('id-ID')}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E4E4E7]">
@@ -377,6 +437,19 @@ export default function BookingTable({
                     title="Kirim Link TTD Digital ke Pihak Kedua"
                   >
                     <PenTool className="w-4 h-4" /> Link TTD
+                  </button>
+                )}
+                {onOpenHandover && (booking.status === 'approved' || booking.status === 'completed') && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenHandover(booking)}
+                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg font-medium text-xs border transition-colors cursor-pointer ${
+                      booking.handoverReport
+                        ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0] hover:bg-[#DCFCE7]'
+                        : 'bg-[#F4F4F5] text-[#525252] border-[#E4E4E7] hover:bg-[#E4E4E7]/60'
+                    }`}
+                  >
+                    <ClipboardCheck className="w-4 h-4" /> Cek H+1
                   </button>
                 )}
                 <button 

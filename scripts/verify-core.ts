@@ -14,6 +14,7 @@ import {
   buildBookingLookupKeys,
 } from '../src/lib/publicSchedule';
 import { isAllowedOrigin } from '../src/lib/apiSecurity';
+import { getBookingPaymentSummary, MIN_DP_PERCENT } from '../src/lib/paymentUtils';
 
 // 1. WITA (GMT+8) boundary: 17:30 UTC on Dec 15 is 01:30 WITA on Dec 16
 const utcEvening = new Date('2026-12-15T17:30:00.000Z');
@@ -67,6 +68,8 @@ const publicView: Record<string, unknown> = {
     paymentProofUrl: 'https://example.com/proof.jpg',
     tenantSignatureDataUrl: 'data:image/png;base64,abc',
     signToken: 'GSG-2026-AAAAAAAA',
+    hMinus1RemindedAt: '2026-12-25T08:00:00.000Z',
+    handoverReport: { cleanlinessOk: true, notes: 'Aman', photoUrls: ['https://example.com/p1.jpg'] },
   }),
 };
 assert.equal(publicView.purpose, 'Resepsi Warga');
@@ -75,6 +78,8 @@ assert.equal('paymentProofUrl' in publicView, false);
 assert.equal('tenantSignatureDataUrl' in publicView, false);
 assert.equal('signToken' in publicView, false);
 assert.equal('amount' in publicView, false);
+assert.equal('hMinus1RemindedAt' in publicView, false);
+assert.equal('handoverReport' in publicView, false);
 assert.deepEqual(publicView.selectedInventory, { chair: 50, table: 5 });
 
 const privateView = toPublicScheduleDoc({
@@ -102,6 +107,29 @@ assert.equal(isAllowedOrigin('https://evil-attacker.com', null, { isProd: true }
 assert.equal(isAllowedOrigin(null, null, { isProd: true }), false);
 assert.equal(isAllowedOrigin('http://localhost:5173', null, { isProd: false }), true);
 assert.equal(isAllowedOrigin('http://localhost:5173', null, { isProd: true }), false);
+
+// 6. Staged payment & minimal DP 50% calculations
+assert.equal(MIN_DP_PERCENT, 50);
+const unpaidPay = getBookingPaymentSummary({ amount: 500000, paymentStatus: 'unpaid' });
+assert.equal(unpaidPay.minDpAmount, 250000);
+assert.equal(unpaidPay.paidAmount, 0);
+assert.equal(unpaidPay.remainingAmount, 500000);
+assert.equal(unpaidPay.isPaid, false);
+assert.equal(unpaidPay.isDpPaid, false);
+
+const dpPay = getBookingPaymentSummary({ amount: 500000, paymentStatus: 'dp_paid', paidAmount: 250000 });
+assert.equal(dpPay.isDpPaid, true);
+assert.equal(dpPay.isPaid, false);
+assert.equal(dpPay.remainingAmount, 250000);
+
+const paidPay = getBookingPaymentSummary({ amount: 500000, paymentStatus: 'paid', paidAmount: 250000 });
+assert.equal(paidPay.isPaid, true);
+assert.equal(paidPay.paidAmount, 500000);
+assert.equal(paidPay.remainingAmount, 0);
+
+const clampedPay = getBookingPaymentSummary({ amount: 500000, paymentStatus: 'dp_paid', paidAmount: 999999 });
+assert.equal(clampedPay.paidAmount, 500000);
+assert.equal(clampedPay.isPaid, true);
 
 async function runAsyncChecks() {
   const schedId = await getPublicScheduleDocId('booking-123456');

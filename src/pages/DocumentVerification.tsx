@@ -252,7 +252,11 @@ export default function DocumentVerification() {
                     <span className="text-xs font-bold text-gray-500">Status Validasi:</span>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-black uppercase tracking-wider">
-                    {docData.paymentStatus === 'paid' || docData.status === 'completed' ? 'Lunas / Sah' : 'Terdaftar (Pending)'}
+                    {docData.paymentStatus === 'paid' || docData.status === 'completed'
+                      ? 'Lunas / Sah'
+                      : docData.paymentStatus === 'dp_paid'
+                        ? 'DP 50% Masuk (Belum Lunas)'
+                        : 'Terdaftar (Pending)'}
                   </span>
                 </div>
 

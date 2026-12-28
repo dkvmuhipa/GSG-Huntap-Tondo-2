@@ -768,9 +768,10 @@ export function exportBookingsToExcel(bookings: Booking[], filterStatus = 'Semua
     }
 
     const isPaid = b.paymentStatus === 'paid';
-    const payText = isPaid ? 'LUNAS' : 'BELUM BAYAR';
-    const payBg = isPaid ? PALETTE.paidBg : PALETTE.unpaidBg;
-    const payFg = isPaid ? PALETTE.paidText : PALETTE.unpaidText;
+    const isDpPaid = b.paymentStatus === 'dp_paid';
+    const payText = isPaid ? 'LUNAS' : isDpPaid ? 'DP MASUK' : 'BELUM BAYAR';
+    const payBg = isPaid ? PALETTE.paidBg : isDpPaid ? PALETTE.reallocBg : PALETTE.unpaidBg;
+    const payFg = isPaid ? PALETTE.paidText : isDpPaid ? PALETTE.reallocText : PALETTE.unpaidText;
 
     const addons = (b as any).selectedAddons 
       ? Object.entries((b as any).selectedAddons)

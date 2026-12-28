@@ -95,7 +95,7 @@ service cloud.firestore {
              data.startDate is string &&
              (data.amount is int || data.amount is float) &&
              data.status in ['pending', 'approved', 'completed', 'rejected'] &&
-             data.paymentStatus in ['unpaid', 'paid'];
+             data.paymentStatus in ['unpaid', 'verifying', 'dp_paid', 'paid'];
     }
 
     function isValidInventory(data) {
@@ -216,8 +216,8 @@ service cloud.firestore {
       );
       allow update: if (
         hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']) ||
-        // Izinkan penyewa mengunggah bukti pembayaran mandiri (hanya transisi ke 'verifying' + URL https valid)
-        (existing().paymentStatus in ['unpaid', 'verifying'] &&
+        // Izinkan penyewa mengunggah bukti pembayaran mandiri (DP maupun pelunasan -> transisi ke 'verifying' + URL https valid)
+        (existing().paymentStatus in ['unpaid', 'verifying', 'dp_paid'] &&
          incoming().diff(existing()).affectedKeys().hasOnly(['paymentProofUrl', 'paymentStatus', 'paymentProofUploadedAt', 'updatedAt']) &&
          incoming().paymentStatus == 'verifying' &&
          incoming().paymentProofUrl is string &&

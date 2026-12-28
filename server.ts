@@ -257,11 +257,11 @@ async function startServer() {
         const purpose = String(bookingData.purpose || 'Acara Warga').slice(0, 150);
         const dateStr = String(bookingData.startDate || '-').slice(0, 30);
         const amount = Number(bookingData.amount || 0).toLocaleString('id-ID');
-        const dpAmount = Math.round(Number(bookingData.amount || 0) * 0.3).toLocaleString('id-ID');
+        const dpAmount = Math.round(Number(bookingData.amount || 0) * 0.5).toLocaleString('id-ID');
         const phone = String(bookingData.phone || '-').slice(0, 30);
         const proofUrl = String(paymentProofUrl || '-').slice(0, 500);
 
-        message = `🔔 *BUKTI TRANSFER PEMBAYARAN MASUK*\n*Gedung Serbaguna Huntap Tondo 2*\n----------------------------------------\nPenyewa telah mengunggah bukti pembayaran sewa gedung:\n\n• *Nama Pemohon:* ${customerName}\n• *No. WhatsApp:* ${phone}\n• *Keperluan:* ${purpose}\n• *Tanggal Acara:* ${dateStr}\n• *Estimasi DP (30%):* Rp ${dpAmount} (Total: Rp ${amount})\n• *Tautan Bukti Struk:* ${proofUrl}\n\nSilakan periksa mutasi rekening dan verifikasi status pembayaran:\n👉 https://gsght2.vercel.app/admin/bookings`;
+        message = `🔔 *BUKTI TRANSFER PEMBAYARAN MASUK*\n*Gedung Serbaguna Huntap Tondo 2*\n----------------------------------------\nPenyewa telah mengunggah bukti pembayaran sewa gedung:\n\n• *Nama Pemohon:* ${customerName}\n• *No. WhatsApp:* ${phone}\n• *Keperluan:* ${purpose}\n• *Tanggal Acara:* ${dateStr}\n• *Minimal DP (50%):* Rp ${dpAmount} (Total: Rp ${amount})\n• *Tautan Bukti Struk:* ${proofUrl}\n\nSilakan periksa mutasi rekening dan verifikasi status pembayaran:\n👉 https://gsght2.vercel.app/admin/bookings`;
       } else {
         return res.status(400).json({ error: 'Tipe notifikasi tidak didukung.' });
       }

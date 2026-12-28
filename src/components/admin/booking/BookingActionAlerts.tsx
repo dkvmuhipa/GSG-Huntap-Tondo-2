@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { BellRing, CreditCard, Clock, MessageCircle, Check, Loader2, ArrowRight } from 'lucide-react';
-import { getLocalDateISO, getOffsetLocalDateISO } from '../../../lib/dateUtils';
+import { BellRing, CreditCard, Clock, MessageCircle, Check, Loader2, ArrowRight, Send } from 'lucide-react';
+import { getLocalDateISO, getOffsetLocalDateISO, formatWitaDateTime } from '../../../lib/dateUtils';
+import { getBookingPaymentSummary } from '../../../lib/paymentUtils';
+import { updateBookingStatus } from '../../../lib/db';
 import { notifyCitizenHMinus1Reminder } from '../../../services/whatsappGatewayService';
 
 interface BookingActionAlertsProps {
@@ -17,6 +19,7 @@ export default function BookingActionAlerts({
   onNotifyResult,
 }: BookingActionAlertsProps) {
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [isSendingAll, setIsSendingAll] = useState(false);
   const [sentIds, setSentIds] = useState<Record<string, boolean>>({});
 
   const todayStr = getLocalDateISO();
@@ -25,9 +28,15 @@ export default function BookingActionAlerts({
   const tomorrowBookings = bookings.filter(
     (b) => (b.status === 'approved' || b.status === 'completed') && b.startDate === tomorrowStr
   );
+  const unsentTomorrowBookings = tomorrowBookings.filter(
+    (b) => !b.hMinus1RemindedAt && !sentIds[b.id]
+  );
   const verifyingBookings = bookings.filter((b) => b.paymentStatus === 'verifying');
   const unpaidApprovedBookings = bookings.filter(
-    (b) => b.status === 'approved' && b.paymentStatus === 'unpaid' && (b.startDate || '') >= todayStr
+    (b) =>
+      b.status === 'approved' &&
+      (b.paymentStatus === 'unpaid' || b.paymentStatus === 'dp_paid') &&
+      (b.startDate || '') >= todayStr
   );
 
   if (
@@ -38,20 +47,61 @@ export default function BookingActionAlerts({
     return null;
   }
 
+  const sendReminderForBooking = async (booking: any): Promise<{ ok: boolean; message: string }> => {
+    const res = await notifyCitizenHMinus1Reminder(booking, config);
+    if (res.sent) {
+      const sentAt = new Date().toISOString();
+      setSentIds((prev) => ({ ...prev, [booking.id]: true }));
+      await updateBookingStatus(booking.id, { hMinus1RemindedAt: sentAt });
+      return { ok: true, message: `Pengingat H-1 berhasil dikirim ke ${booking.customerName}.` };
+    }
+    return { ok: false, message: res.message || 'Gagal mengirim pengingat WhatsApp.' };
+  };
+
   const handleSendHMinus1 = async (booking: any) => {
     setSendingId(booking.id);
     try {
-      const res = await notifyCitizenHMinus1Reminder(booking, config);
-      if (res.sent) {
-        setSentIds((prev) => ({ ...prev, [booking.id]: true }));
-        onNotifyResult(true, `Pengingat H-1 berhasil dikirim ke ${booking.customerName}.`);
-      } else {
-        onNotifyResult(false, res.message || 'Gagal mengirim pengingat WhatsApp.');
-      }
+      const outcome = await sendReminderForBooking(booking);
+      onNotifyResult(outcome.ok, outcome.message);
     } catch (err: any) {
       onNotifyResult(false, err?.message || 'Terjadi kesalahan saat mengirim pengingat.');
     } finally {
       setSendingId(null);
+    }
+  };
+
+  const handleSendAllHMinus1 = async () => {
+    if (unsentTomorrowBookings.length === 0 || isSendingAll) return;
+    setIsSendingAll(true);
+    let sentCount = 0;
+    let lastError = '';
+    try {
+      for (const b of unsentTomorrowBookings) {
+        setSendingId(b.id);
+        try {
+          const outcome = await sendReminderForBooking(b);
+          if (outcome.ok) {
+            sentCount++;
+          } else {
+            lastError = outcome.message;
+          }
+        } catch (err: any) {
+          lastError = err?.message || 'Gagal mengirim ke salah satu jadwal.';
+        }
+      }
+      if (sentCount === unsentTomorrowBookings.length) {
+        onNotifyResult(true, `Semua pengingat H-1 (${sentCount} jadwal) berhasil dikirim via WhatsApp.`);
+      } else if (sentCount > 0) {
+        onNotifyResult(
+          true,
+          `${sentCount} dari ${unsentTomorrowBookings.length} pengingat H-1 terkirim. Catatan: ${lastError}`
+        );
+      } else {
+        onNotifyResult(false, lastError || 'Gagal mengirim pengingat H-1.');
+      }
+    } finally {
+      setSendingId(null);
+      setIsSendingAll(false);
     }
   };
 
@@ -74,15 +124,35 @@ export default function BookingActionAlerts({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {tomorrowBookings.length > 0 && (
           <div className="lg:col-span-2 bg-[#FAFAFA] border border-[#E4E4E7] rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#15803D] flex items-center gap-1.5 font-mono tabular-nums">
                 <Clock className="w-3.5 h-3.5" />
                 Acara Besok ({tomorrowStr}) · {tomorrowBookings.length} Jadwal
               </span>
+              {unsentTomorrowBookings.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isSendingAll || sendingId !== null}
+                  onClick={handleSendAllHMinus1}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1E40AF] hover:bg-[#1D3A8A] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {isSendingAll ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Mengirim Semua...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Kirim Semua H-1 ({unsentTomorrowBookings.length})</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
             <div className="space-y-2">
               {tomorrowBookings.map((b) => {
-                const isSent = !!sentIds[b.id];
+                const isSent = Boolean(b.hMinus1RemindedAt || sentIds[b.id]);
                 const isSending = sendingId === b.id;
                 return (
                   <div
@@ -95,12 +165,22 @@ export default function BookingActionAlerts({
                       </p>
                       <p className="text-[11px] font-mono tabular-nums text-[#737373] mt-0.5">
                         {b.startTime || '08:00'} - {b.endTime || '17:00'} WITA ·{' '}
-                        {b.paymentStatus === 'paid' ? 'Lunas' : 'Belum Lunas'}
+                        {(() => {
+                          const p = getBookingPaymentSummary(b);
+                          if (p.isPaid) return 'Lunas';
+                          if (p.isDpPaid) return `DP Masuk (Sisa Rp ${p.remainingAmount.toLocaleString('id-ID')})`;
+                          return 'Belum Lunas';
+                        })()}
                       </p>
+                      {b.hMinus1RemindedAt && (
+                        <p className="text-[10px] text-[#15803D] mt-0.5">
+                          Terkirim: {formatWitaDateTime(b.hMinus1RemindedAt, 'short')}
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"
-                      disabled={isSending || isSent}
+                      disabled={isSending || isSendingAll || isSent}
                       onClick={() => handleSendHMinus1(b)}
                       className={`px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:opacity-65 ${
                         isSent
@@ -161,7 +241,7 @@ export default function BookingActionAlerts({
                 <div>
                   <span className="text-xs font-medium text-[#B45309] flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
-                    Tagihan DP Aktif
+                    Tagihan DP &amp; Pelunasan Aktif
                   </span>
                   <p className="text-sm font-semibold font-mono tabular-nums text-[#171717] mt-1">
                     {unpaidApprovedBookings.length} Jadwal Disetujui Belum Lunas
