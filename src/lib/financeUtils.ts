@@ -1,4 +1,4 @@
-import { getLocalMonthKey } from './dateUtils';
+import { formatWitaDate, getLocalDateISO, getLocalMonthKey } from './dateUtils';
 import { getBookingPaymentSummary, BookingPaymentSummary } from './paymentUtils';
 
 export interface RecurringExpenseTemplate {
@@ -96,4 +96,66 @@ export function getPendingReceivables(bookings: any[]): {
   const totalRemaining = items.reduce((sum, item) => sum + item.summary.remainingAmount, 0);
 
   return { items, totalRemaining };
+}
+
+export interface WhatsAppFinanceSummaryInput {
+  totalOps: number;
+  totalDevFund: number;
+  receivablesTotal: number;
+  receivablesCount: number;
+  recurringPaidCount: number;
+  recurringTotalCount: number;
+  lastReconciliation?: BankReconciliationRecord | null;
+  upcomingBookings: Array<{ startDate?: string; customerName?: string; purpose?: string }>;
+  dateISO?: string;
+}
+
+export function buildWhatsAppFinanceSummary(input: WhatsAppFinanceSummaryInput): string {
+  const dateISO = input.dateISO || getLocalDateISO();
+  const dateLabel = formatWitaDate(dateISO, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const totalCash = Math.round(input.totalOps + input.totalDevFund);
+  const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+
+  const lines = [
+    `*RINGKASAN KAS GSG HUNTAP TONDO 2*`,
+    `Per ${dateLabel} (WITA)`,
+    ``,
+    `• *Total Saldo Buku*: ${fmt(totalCash)}`,
+    `  - Dana Operasional: ${fmt(input.totalOps)}`,
+    `  - Dana Cadangan: ${fmt(input.totalDevFund)}`,
+    `• *Piutang Sewa Belum Lunas*: ${fmt(input.receivablesTotal)} (${input.receivablesCount} booking)`,
+    `• *Tagihan Rutin Bulan Ini*: ${input.recurringPaidCount}/${input.recurringTotalCount} terbayar`,
+  ];
+
+  if (input.lastReconciliation?.reconciledAt) {
+    const recStatus =
+      input.lastReconciliation.diff === 0
+        ? 'Klop'
+        : `Selisih ${fmt(Math.abs(input.lastReconciliation.diff))}`;
+    lines.push(
+      `• *Cek Saldo Bank Terakhir*: ${formatWitaDate(input.lastReconciliation.reconciledAt, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })} (${recStatus})`
+    );
+  }
+
+  if (input.upcomingBookings.length > 0) {
+    lines.push(``, `*Jadwal Sewa Terdekat:*`);
+    for (const b of input.upcomingBookings.slice(0, 3)) {
+      const bDate = b.startDate
+        ? formatWitaDate(b.startDate, { day: 'numeric', month: 'short' })
+        : '-';
+      lines.push(`- ${bDate}: ${b.customerName || 'Warga'} (${b.purpose || 'Acara'})`);
+    }
+  }
+
+  lines.push(``, `_Dikirim dari Dashboard Pengurus GSG Huntap Tondo 2_`);
+  return lines.join('\n');
 }

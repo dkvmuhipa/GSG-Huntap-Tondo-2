@@ -43,6 +43,8 @@ import { getBookingPaymentSummary } from '../../lib/paymentUtils';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getAuth } from 'firebase/auth';
+import { collection, addDoc, Timestamp } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { generateContract, generateReceipt, buildContractDoc, buildReceiptDoc } from '../../services/contractService';
 import { getTransparentPNG } from '../../lib/cloudinary';
@@ -319,7 +321,8 @@ export default function BookingManager() {
   const handleSaveHandoverReport = async (
     booking: any,
     report: HandoverReport,
-    markCompleted: boolean
+    markCompleted: boolean,
+    maintenanceLog?: { itemName: string; notes: string }
   ) => {
     const actorInfo = {
       email: auth.currentUser?.email || null,
@@ -330,6 +333,21 @@ export default function BookingManager() {
       handoverReport: report,
       ...(markCompleted && booking.status === 'approved' ? { status: 'completed' } : {}),
     });
+    if (maintenanceLog) {
+      try {
+        await addDoc(collection(db, 'maintenance_logs'), {
+          itemName: maintenanceLog.itemName,
+          action: 'Temuan Cek H+1',
+          date: getLocalDateISO(),
+          performedBy: actorInfo.displayName || actorInfo.email || 'Pengurus GSG',
+          notes: maintenanceLog.notes,
+          bookingId: booking.id,
+          createdAt: Timestamp.now(),
+        });
+      } catch (err) {
+        console.warn('Gagal mencatat maintenance_logs dari H+1:', err);
+      }
+    }
     const okCount = [
       report.cleanlinessOk,
       report.utilitiesOff,

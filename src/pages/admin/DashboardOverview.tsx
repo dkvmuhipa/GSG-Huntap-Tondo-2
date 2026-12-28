@@ -12,7 +12,13 @@ import {
   LayoutGrid,
   MapPin,
   Bell,
-  ArrowRight
+  ArrowRight,
+  HandCoins,
+  CalendarCheck2,
+  Landmark,
+  ClipboardCheck,
+  Copy,
+  Check
 } from 'lucide-react';
 import { 
   BarChart, 
@@ -26,7 +32,13 @@ import {
   Area
 } from 'recharts';
 import { syncFinanceTotals, checkCurrentAvailability } from '../../lib/db';
-import { getLocalDateISO } from '../../lib/dateUtils';
+import { formatWitaDate, getLocalDateISO, getLocalMonthKey } from '../../lib/dateUtils';
+import {
+  buildWhatsAppFinanceSummary,
+  findRecurringMatchInMonth,
+  getPendingReceivables,
+  resolveRecurringTemplates,
+} from '../../lib/financeUtils';
 import { useAppStore } from '../../store/useAppStore';
 
 import { useOutletContext, Link } from 'react-router-dom';
@@ -39,8 +51,56 @@ export default function DashboardOverview() {
   const bookings = useAppStore(state => state.bookings);
   const config = useAppStore(state => state.config);
   const adminCount = useAppStore(state => state.admins.length);
+  const [waCopied, setWaCopied] = useState(false);
 
   const availability = checkCurrentAvailability(bookings, config, 'all');
+  const todayISO = getLocalDateISO();
+  const currentMonthKey = getLocalMonthKey();
+
+  const totalOpsNum = transactions.reduce((sum, t) => sum + (Number(t.ops) || 0), 0);
+  const totalDevNum = transactions.reduce((sum, t) => sum + (Number(t.devFund) || 0), 0);
+  const receivables = getPendingReceivables(bookings);
+  const recurringTemplates = resolveRecurringTemplates(config?.recurringExpenses);
+  const recurringPaidCount = recurringTemplates.filter(
+    (tpl) => !!findRecurringMatchInMonth(tpl, transactions, currentMonthKey)
+  ).length;
+  const lastRecon = config?.lastBankReconciliation || null;
+  const pendingHandoverCount = bookings.filter(
+    (b) =>
+      b.status === 'approved' &&
+      b.startDate &&
+      b.startDate < todayISO &&
+      !b.handoverReport?.checkedAt
+  ).length;
+  const upcomingBookings = bookings
+    .filter(
+      (b) =>
+        (b.status === 'approved' || b.status === 'dp_paid' || b.status === 'confirmed') &&
+        b.startDate &&
+        b.startDate >= todayISO
+    )
+    .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+
+  const handleCopyWaSummary = async () => {
+    const text = buildWhatsAppFinanceSummary({
+      totalOps: totalOpsNum,
+      totalDevFund: totalDevNum,
+      receivablesTotal: receivables.totalRemaining,
+      receivablesCount: receivables.items.length,
+      recurringPaidCount,
+      recurringTotalCount: recurringTemplates.length,
+      lastReconciliation: lastRecon,
+      upcomingBookings,
+      dateISO: todayISO,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setWaCopied(true);
+      setTimeout(() => setWaCopied(false), 2500);
+    } catch {
+      window.prompt('Salin ringkasan kas WA berikut:', text);
+    }
+  };
 
   // Calculate 7-day stats
   const getChartData = () => {
@@ -228,6 +288,115 @@ export default function DashboardOverview() {
 
       {/* Quick Menu Grid */}
       <QuickMenuGrid userRole={userRole} pendingBookingsCount={pendingBookings} />
+
+      {/* Ringkasan Kendali Harian (Data dari Store, 0 Query Tambahan) */}
+      <div className="bg-white rounded-xl border border-[#E4E4E7] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 className="text-sm font-semibold text-[#171717]">Kendali Operasional Hari Ini</h3>
+            <p className="text-xs text-[#737373]">Ringkasan cepat piutang, tagihan rutin, rekonsiliasi bank, dan berita acara H+1.</p>
+          </div>
+          {userRole !== 'editor' && (
+            <button
+              type="button"
+              onClick={handleCopyWaSummary}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                waCopied
+                  ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]'
+                  : 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] hover:bg-[#DBEAFE]'
+              }`}
+            >
+              {waCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{waCopied ? 'Ringkasan WA Tersalin' : 'Salin Ringkasan WA RT'}</span>
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <Link
+            to="/admin/bookings"
+            className="p-3.5 rounded-lg border border-[#E4E4E7] hover:border-[#1E40AF]/40 bg-[#FAFAFA] hover:bg-white transition-colors flex items-start gap-3"
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] flex items-center justify-center shrink-0">
+              <HandCoins className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-[#737373]">Piutang Sewa</p>
+              <p className="text-sm font-mono tabular-nums font-semibold text-[#171717] truncate">
+                {userRole === 'editor' ? '••••••' : `Rp ${receivables.totalRemaining.toLocaleString('id-ID')}`}
+              </p>
+              <p className="text-[10px] text-[#737373]">{receivables.items.length} booking belum lunas</p>
+            </div>
+          </Link>
+
+          <Link
+            to="/admin/finance"
+            className="p-3.5 rounded-lg border border-[#E4E4E7] hover:border-[#1E40AF]/40 bg-[#FAFAFA] hover:bg-white transition-colors flex items-start gap-3"
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] flex items-center justify-center shrink-0">
+              <CalendarCheck2 className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-[#737373]">Tagihan Rutin Bulan Ini</p>
+              <p className="text-sm font-mono tabular-nums font-semibold text-[#171717]">
+                {userRole === 'editor' ? '••••' : `${recurringPaidCount}/${recurringTemplates.length} Terbayar`}
+              </p>
+              <p className="text-[10px] text-[#737373]">
+                {recurringTemplates.length - recurringPaidCount > 0
+                  ? `${recurringTemplates.length - recurringPaidCount} menunggu dicatat`
+                  : 'Semua rutin selesai'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/admin/finance"
+            className="p-3.5 rounded-lg border border-[#E4E4E7] hover:border-[#1E40AF]/40 bg-[#FAFAFA] hover:bg-white transition-colors flex items-start gap-3"
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] flex items-center justify-center shrink-0">
+              <Landmark className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-[#737373]">Cek Saldo Bank</p>
+              <p className="text-sm font-semibold text-[#171717] truncate">
+                {userRole === 'editor'
+                  ? '••••'
+                  : lastRecon?.reconciledAt
+                    ? lastRecon.diff === 0
+                      ? 'Klop'
+                      : `Selisih Rp ${Math.abs(lastRecon.diff).toLocaleString('id-ID')}`
+                    : 'Belum Dicek'}
+              </p>
+              <p className="text-[10px] text-[#737373] truncate">
+                {lastRecon?.reconciledAt
+                  ? formatWitaDate(lastRecon.reconciledAt, { day: 'numeric', month: 'short', year: 'numeric' })
+                  : 'Buka menu Keuangan'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/admin/bookings"
+            className="p-3.5 rounded-lg border border-[#E4E4E7] hover:border-[#1E40AF]/40 bg-[#FAFAFA] hover:bg-white transition-colors flex items-start gap-3"
+          >
+            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+              pendingHandoverCount > 0
+                ? 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]'
+                : 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]'
+            }`}>
+              <ClipboardCheck className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-[#737373]">Berita Acara H+1</p>
+              <p className="text-sm font-mono tabular-nums font-semibold text-[#171717]">
+                {pendingHandoverCount} Menunggu
+              </p>
+              <p className="text-[10px] text-[#737373]">
+                {pendingHandoverCount > 0 ? 'Acara lewat belum dicek' : 'Semua sudah diperiksa'}
+              </p>
+            </div>
+          </Link>
+        </div>
+      </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">

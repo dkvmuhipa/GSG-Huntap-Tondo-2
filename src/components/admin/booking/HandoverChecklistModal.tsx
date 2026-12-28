@@ -20,7 +20,12 @@ interface HandoverChecklistModalProps {
   config?: any;
   actorName: string;
   onClose: () => void;
-  onSave: (booking: any, report: HandoverReport, markCompleted: boolean) => Promise<void>;
+  onSave: (
+    booking: any,
+    report: HandoverReport,
+    markCompleted: boolean,
+    maintenanceLog?: { itemName: string; notes: string }
+  ) => Promise<void>;
 }
 
 const CHECK_ITEMS: Array<{ key: keyof Pick<HandoverReport, 'cleanlinessOk' | 'utilitiesOff' | 'inventoryIntact' | 'keysReturned'>; label: string; hint: string }> = [
@@ -62,6 +67,8 @@ export default function HandoverChecklistModal({
   const [notes, setNotes] = useState('');
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [markCompleted, setMarkCompleted] = useState(true);
+  const [logToMaintenance, setLogToMaintenance] = useState(false);
+  const [maintenanceItemName, setMaintenanceItemName] = useState('Gedung / Inventaris GSG');
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -79,6 +86,8 @@ export default function HandoverChecklistModal({
     setNotes(String(existing.notes || ''));
     setPhotoUrls(Array.isArray(existing.photoUrls) ? existing.photoUrls.slice(0, 2) : []);
     setMarkCompleted(booking.status === 'approved' || booking.status === 'completed');
+    setLogToMaintenance(false);
+    setMaintenanceItemName('Gedung / Inventaris GSG');
     setError(null);
   }, [booking?.id]);
 
@@ -137,7 +146,20 @@ export default function HandoverChecklistModal({
         checkedAt: new Date().toISOString(),
         checkedBy: actorName || 'Pengurus GSG',
       };
-      await onSave(booking, report, markCompleted);
+      const uncheckedLabels = CHECK_ITEMS.filter((i) => !checks[i.key]).map((i) => i.label);
+      const maintenancePayload = logToMaintenance
+        ? {
+            itemName: maintenanceItemName.trim() || 'Gedung / Inventaris GSG',
+            notes: [
+              `Temuan H+1 (${booking.customerName} - ${booking.startDate})`,
+              uncheckedLabels.length > 0 ? `Belum terpenuhi: ${uncheckedLabels.join(', ')}` : '',
+              notes.trim(),
+            ]
+              .filter(Boolean)
+              .join(' | '),
+          }
+        : undefined;
+      await onSave(booking, report, markCompleted, maintenancePayload);
       onClose();
     } catch (err: any) {
       setError(err?.message || 'Gagal menyimpan berita acara cek gedung.');
@@ -309,6 +331,32 @@ export default function HandoverChecklistModal({
               </label>
             )}
           </div>
+
+          {/* Optional maintenance log link when any issue or note exists */}
+          {(checkedCount < 4 || notes.trim().length > 0) && (
+            <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] space-y-2.5">
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={logToMaintenance}
+                  onChange={(e) => setLogToMaintenance(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-[#D97706] cursor-pointer"
+                />
+                <span className="text-xs font-medium text-[#92400E]">
+                  Catat juga temuan ini ke <strong>Log Perawatan Inventaris</strong>
+                </span>
+              </label>
+              {logToMaintenance && (
+                <input
+                  type="text"
+                  value={maintenanceItemName}
+                  onChange={(e) => setMaintenanceItemName(e.target.value)}
+                  placeholder="Nama barang/bagian (mis: Kursi Lipat, Kran Toilet)"
+                  className="w-full px-3 py-2 rounded-lg bg-white border border-[#FCD34D] text-xs text-[#171717] outline-none focus:border-[#D97706]"
+                />
+              )}
+            </div>
+          )}
 
           {/* Complete booking toggle */}
           {booking.status === 'approved' && (

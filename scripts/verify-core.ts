@@ -19,6 +19,7 @@ import {
   DEFAULT_RECURRING_EXPENSES,
   findRecurringMatchInMonth,
   getPendingReceivables,
+  buildWhatsAppFinanceSummary,
 } from '../src/lib/financeUtils';
 import { buildBackupPayload } from '../src/lib/backupUtils';
 import { buildPdfFilename } from '../src/lib/filenameUtils';
@@ -202,6 +203,27 @@ const receivables = getPendingReceivables([
 assert.equal(receivables.items.length, 2);
 assert.equal(receivables.items[0].booking.id, 'b2');
 assert.equal(receivables.totalRemaining, 800000);
+
+const waSummary = buildWhatsAppFinanceSummary({
+  totalOps: 1500000,
+  totalDevFund: 500000,
+  receivablesTotal: 800000,
+  receivablesCount: 2,
+  recurringPaidCount: 3,
+  recurringTotalCount: 4,
+  lastReconciliation: {
+    bankBalance: 2000000,
+    bookBalance: 2000000,
+    diff: 0,
+    reconciledAt: '2026-12-28T09:00:00.000Z',
+  },
+  upcomingBookings: [{ startDate: '2026-12-30', customerName: 'Budi', purpose: 'Arisan' }],
+  dateISO: '2026-12-29',
+});
+assert.ok(waSummary.includes('Rp 2.000.000'));
+assert.ok(waSummary.includes('3/4 terbayar'));
+assert.ok(waSummary.includes('(Klop)'));
+assert.ok(waSummary.includes('Budi'));
 
 async function runAsyncChecks() {
   const schedId = await getPublicScheduleDocId('booking-123456');

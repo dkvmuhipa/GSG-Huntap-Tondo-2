@@ -29,7 +29,9 @@ import {
   Target,
   FileSignature,
   Award,
-  Landmark
+  Landmark,
+  Copy,
+  Check
 } from 'lucide-react';
 import { 
   addTransaction, 
@@ -64,7 +66,13 @@ import FinanceSummaryCards from '../../components/admin/finance/FinanceSummaryCa
 import BankReconciliationModal from '../../components/admin/finance/BankReconciliationModal';
 import RecurringExpensesPanel from '../../components/admin/finance/RecurringExpensesPanel';
 import PendingReceivablesPanel from '../../components/admin/finance/PendingReceivablesPanel';
-import type { RecurringExpenseTemplate } from '../../lib/financeUtils';
+import {
+  buildWhatsAppFinanceSummary,
+  findRecurringMatchInMonth,
+  getPendingReceivables,
+  resolveRecurringTemplates,
+  type RecurringExpenseTemplate,
+} from '../../lib/financeUtils';
 
 const AUTO_CATEGORIES = [
   {
@@ -122,6 +130,7 @@ export default function FinanceManager() {
   const [isReportSettingsModalOpen, setIsReportSettingsModalOpen] = useState(false);
   const [isAnnualModalOpen, setIsAnnualModalOpen] = useState(false);
   const [isReconcileModalOpen, setIsReconcileModalOpen] = useState(false);
+  const [isWaCopied, setIsWaCopied] = useState(false);
   const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
   const settingsMenuRef = React.useRef<HTMLDivElement>(null);
 
@@ -1315,6 +1324,53 @@ export default function FinanceManager() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 md:justify-end shrink-0">
+          <button
+            type="button"
+            onClick={async () => {
+              const todayISO = getLocalDateISO();
+              const monthKey = todayISO.slice(0, 7);
+              const recItems = getPendingReceivables(bookings);
+              const templates = resolveRecurringTemplates(config?.recurringExpenses);
+              const paidCount = templates.filter(
+                (tpl) => !!findRecurringMatchInMonth(tpl, allTransactions, monthKey)
+              ).length;
+              const upcoming = bookings
+                .filter(
+                  (b) =>
+                    (b.status === 'approved' || b.status === 'dp_paid' || b.status === 'confirmed') &&
+                    b.startDate &&
+                    b.startDate >= todayISO
+                )
+                .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+              const text = buildWhatsAppFinanceSummary({
+                totalOps,
+                totalDevFund,
+                receivablesTotal: recItems.totalRemaining,
+                receivablesCount: recItems.items.length,
+                recurringPaidCount: paidCount,
+                recurringTotalCount: templates.length,
+                lastReconciliation: config?.lastBankReconciliation || null,
+                upcomingBookings: upcoming,
+                dateISO: todayISO,
+              });
+              try {
+                await navigator.clipboard.writeText(text);
+                setIsWaCopied(true);
+                setTimeout(() => setIsWaCopied(false), 2500);
+              } catch {
+                window.prompt('Salin ringkasan kas WA berikut:', text);
+              }
+            }}
+            className={`flex items-center gap-2 px-5 py-4 rounded-3xl text-xs font-black uppercase tracking-widest transition-all border shadow-sm active:scale-95 ${
+              isWaCopied
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
+            }`}
+            title="Salin Ringkasan Kas untuk Grup WhatsApp RT"
+          >
+            {isWaCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-primary" />}
+            {isWaCopied ? 'Tersalin WA' : 'Ringkasan WA'}
+          </button>
           <button 
             type="button"
             onClick={() => setIsReconcileModalOpen(true)}
