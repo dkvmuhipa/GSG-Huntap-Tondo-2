@@ -1079,32 +1079,150 @@ export default function FinanceManager() {
 
   return (
     <div className="space-y-8 pb-10">
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-        <div className="flex-1">
-          <h2 className="text-3xl font-black text-gray-900 tracking-tight">Manajemen Keuangan</h2>
-          <p className="text-gray-500 text-sm mt-1">Audit arus kas masuk, pengeluaran & tabungan aset warga.</p>
-          
-          <div className="flex flex-wrap items-center gap-3 mt-6">
-            <div className="flex items-center gap-1 bg-gray-50 border border-gray-100 p-1 rounded-2xl">
-              <button 
-                onClick={() => setFilterMode('monthly')}
-                className={`px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${filterMode === 'monthly' ? 'bg-white text-primary shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
-              >
-                Bulanan
-              </button>
-              <button 
-                onClick={() => setFilterMode('annual')}
-                className={`px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${filterMode === 'annual' ? 'bg-white text-primary shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
-              >
-                Tahunan
-              </button>
-              <button 
-                onClick={() => setFilterMode('custom')}
-                className={`px-4 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${filterMode === 'custom' ? 'bg-white text-primary shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
-              >
-                Rentang Tanggal
-              </button>
-            </div>
+      <div className="bg-white p-5 sm:p-6 lg:p-7 rounded-2xl border border-gray-100 shadow-sm space-y-5 overflow-visible">
+        {/* Row 1: Title + Primary Actions */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">Manajemen Keuangan</h2>
+            <p className="text-gray-500 text-sm mt-1">Audit arus kas masuk, pengeluaran &amp; tabungan aset warga.</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 xl:justify-end">
+            <button
+              type="button"
+              onClick={async () => {
+                const todayISO = getLocalDateISO();
+                const monthKey = todayISO.slice(0, 7);
+                const recItems = getPendingReceivables(bookings);
+                const templates = resolveRecurringTemplates(config?.recurringExpenses);
+                const paidCount = templates.filter(
+                  (tpl) => !!findRecurringMatchInMonth(tpl, allTransactions, monthKey)
+                ).length;
+                const upcoming = bookings
+                  .filter(
+                    (b) =>
+                      (b.status === 'approved' || b.status === 'dp_paid' || b.status === 'confirmed') &&
+                      b.startDate &&
+                      b.startDate >= todayISO
+                  )
+                  .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+                const text = buildWhatsAppFinanceSummary({
+                  totalOps,
+                  totalDevFund,
+                  receivablesTotal: recItems.totalRemaining,
+                  receivablesCount: recItems.items.length,
+                  recurringPaidCount: paidCount,
+                  recurringTotalCount: templates.length,
+                  lastReconciliation: config?.lastBankReconciliation || null,
+                  upcomingBookings: upcoming,
+                  dateISO: todayISO,
+                });
+                try {
+                  await navigator.clipboard.writeText(text);
+                  setIsWaCopied(true);
+                  setTimeout(() => setIsWaCopied(false), 2500);
+                } catch {
+                  window.prompt('Salin ringkasan kas WA berikut:', text);
+                }
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border shadow-xs active:scale-95 ${
+                isWaCopied
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
+              }`}
+              title="Salin Ringkasan Kas untuk Grup WhatsApp RT"
+            >
+              {isWaCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-primary" />}
+              <span>{isWaCopied ? 'Tersalin WA' : 'Ringkasan WA'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsReconcileModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold whitespace-nowrap transition-all border border-blue-200/80 shadow-xs active:scale-95"
+              title="Cocokkan Saldo Buku Kas dengan Rekening Bank"
+            >
+              <Landmark className="w-4 h-4 text-blue-600" />
+              <span>Cek Saldo Bank</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsAnnualModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold whitespace-nowrap transition-all border border-indigo-200/80 shadow-xs active:scale-95"
+              title="Laporan Infografis Tutup Buku Tahunan"
+            >
+              <Award className="w-4 h-4 text-indigo-600" />
+              <span>Tutup Buku Tahunan</span>
+            </button>
+
+            <ExportButton
+              type="pdf"
+              onClick={handlePreviewReport}
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsCategoryManuallySelected(false);
+                setAutoSuggestedFromKeyword(null);
+                const initialDate = getLocalDateString(new Date());
+                setFormData({
+                  date: initialDate,
+                  eventDate: '',
+                  source: '',
+                  amount: '',
+                  type: 'income',
+                  category: 'umum',
+                  customCategory: '',
+                  paymentMethod: 'transfer',
+                  notes: '',
+                  status: 'completed',
+                  receiptUrl: '',
+                  allocationMode: 'auto',
+                  expenseSource: 'ops',
+                  transferDirection: 'ops_to_dev',
+                  receiptNo: generateUniqueReceiptNo(initialDate, allTransactions),
+                  organizerType: 'Perorangan / Keluarga',
+                  organizerName: '',
+                  recurringId: ''
+                });
+                setIsReceiptNoManuallyEdited(false);
+                setIsModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 bg-primary hover:bg-blue-800 text-white px-5 py-2.5 rounded-xl font-bold text-xs whitespace-nowrap shadow-md shadow-primary/20 active:scale-95 transition-all"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Catat Keuangan</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Full-width Filter & Export Toolbar */}
+        <div className="flex flex-wrap items-center gap-2.5 pt-4 border-t border-gray-100">
+          <div className="inline-flex items-center gap-1 bg-gray-50 border border-gray-200/70 p-1 rounded-xl max-w-full overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => setFilterMode('monthly')}
+              className={`px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-all ${filterMode === 'monthly' ? 'bg-white text-primary shadow-xs' : 'text-gray-500 hover:text-gray-700'}`}
+            >
+              Bulanan
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterMode('annual')}
+              className={`px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-all ${filterMode === 'annual' ? 'bg-white text-primary shadow-xs' : 'text-gray-500 hover:text-gray-700'}`}
+            >
+              Tahunan
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterMode('custom')}
+              className={`px-3 py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider whitespace-nowrap transition-all ${filterMode === 'custom' ? 'bg-white text-primary shadow-xs' : 'text-gray-500 hover:text-gray-700'}`}
+            >
+              Rentang Tanggal
+            </button>
+          </div>
 
             {filterMode === 'custom' ? (
               <div className="flex flex-wrap items-center gap-2 bg-gray-50 border border-gray-100 px-3.5 py-2 rounded-2xl">
@@ -1202,14 +1320,14 @@ export default function FinanceManager() {
               onClick={exportToCSV}
             />
 
-            <div className="h-6 w-px bg-gray-100 mx-2 hidden md:block" />
+            <div className="h-6 w-px bg-gray-200 mx-1 hidden sm:block" />
 
             {/* Dropdown Menu Pengaturan Kas Terpadu */}
             <div className="relative" ref={settingsMenuRef}>
-              <button 
+              <button
                 type="button"
                 onClick={() => setIsSettingsMenuOpen(!isSettingsMenuOpen)}
-                className="flex items-center gap-2 px-3.5 py-3 bg-gray-50 border border-gray-200/70 rounded-2xl text-xs font-black text-gray-700 hover:bg-gray-100 transition-all uppercase tracking-wider shadow-sm"
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-gray-50 border border-gray-200/80 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-100 transition-all whitespace-nowrap shadow-xs"
                 title="Buka Pengaturan Pembukuan Kas"
               >
                 <Settings className="w-4 h-4 text-primary" />
@@ -1312,7 +1430,7 @@ export default function FinanceManager() {
                         </div>
                         <div>
                           <p className="text-xs font-bold text-gray-800 group-hover:text-purple-950">Laporan Tutup Buku Tahunan</p>
-                          <p className="text-[10px] text-gray-400 leading-tight">Infografis & rekap 12 bulan eksekutif</p>
+                          <p className="text-[10px] text-gray-400 leading-tight">Infografis &amp; rekap 12 bulan eksekutif</p>
                         </div>
                       </button>
                     </div>
@@ -1320,112 +1438,6 @@ export default function FinanceManager() {
                 )}
               </AnimatePresence>
             </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 md:justify-end shrink-0">
-          <button
-            type="button"
-            onClick={async () => {
-              const todayISO = getLocalDateISO();
-              const monthKey = todayISO.slice(0, 7);
-              const recItems = getPendingReceivables(bookings);
-              const templates = resolveRecurringTemplates(config?.recurringExpenses);
-              const paidCount = templates.filter(
-                (tpl) => !!findRecurringMatchInMonth(tpl, allTransactions, monthKey)
-              ).length;
-              const upcoming = bookings
-                .filter(
-                  (b) =>
-                    (b.status === 'approved' || b.status === 'dp_paid' || b.status === 'confirmed') &&
-                    b.startDate &&
-                    b.startDate >= todayISO
-                )
-                .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
-              const text = buildWhatsAppFinanceSummary({
-                totalOps,
-                totalDevFund,
-                receivablesTotal: recItems.totalRemaining,
-                receivablesCount: recItems.items.length,
-                recurringPaidCount: paidCount,
-                recurringTotalCount: templates.length,
-                lastReconciliation: config?.lastBankReconciliation || null,
-                upcomingBookings: upcoming,
-                dateISO: todayISO,
-              });
-              try {
-                await navigator.clipboard.writeText(text);
-                setIsWaCopied(true);
-                setTimeout(() => setIsWaCopied(false), 2500);
-              } catch {
-                window.prompt('Salin ringkasan kas WA berikut:', text);
-              }
-            }}
-            className={`flex items-center gap-2 px-5 py-4 rounded-3xl text-xs font-black uppercase tracking-widest transition-all border shadow-sm active:scale-95 ${
-              isWaCopied
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200'
-            }`}
-            title="Salin Ringkasan Kas untuk Grup WhatsApp RT"
-          >
-            {isWaCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4 text-primary" />}
-            {isWaCopied ? 'Tersalin WA' : 'Ringkasan WA'}
-          </button>
-          <button 
-            type="button"
-            onClick={() => setIsReconcileModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-4 rounded-3xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-black uppercase tracking-widest transition-all border border-blue-200/80 shadow-sm active:scale-95"
-            title="Cocokkan Saldo Buku Kas dengan Rekening Bank"
-          >
-            <Landmark className="w-4 h-4 text-blue-600" />
-            Cek Saldo Bank
-          </button>
-          <button 
-            type="button"
-            onClick={() => setIsAnnualModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-4 rounded-3xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-black uppercase tracking-widest transition-all border border-indigo-200/80 shadow-sm active:scale-95"
-            title="Laporan Infografis Tutup Buku Tahunan"
-          >
-            <Award className="w-4 h-4 text-indigo-600" />
-            Tutup Buku Tahunan
-          </button>
-          <ExportButton 
-            type="pdf"
-            onClick={handlePreviewReport}
-          />
-          <button 
-            onClick={() => {
-              setIsCategoryManuallySelected(false);
-              setAutoSuggestedFromKeyword(null);
-              const initialDate = getLocalDateString(new Date());
-              setFormData({
-                date: initialDate,
-                eventDate: '',
-                source: '',
-                amount: '',
-                type: 'income',
-                category: 'umum',
-                customCategory: '',
-                paymentMethod: 'transfer',
-                notes: '',
-                status: 'completed',
-                receiptUrl: '',
-                allocationMode: 'auto',
-                expenseSource: 'ops',
-                transferDirection: 'ops_to_dev',
-                receiptNo: generateUniqueReceiptNo(initialDate, allTransactions),
-                organizerType: 'Perorangan / Keluarga',
-                organizerName: '',
-                recurringId: ''
-              });
-              setIsReceiptNoManuallyEdited(false);
-              setIsModalOpen(true);
-            }}
-            className="bg-primary text-white px-8 py-4 rounded-3xl font-black text-xs uppercase tracking-widest shadow-xl shadow-primary/30 flex items-center gap-2 hover:scale-105 active:scale-95 transition-all"
-          >
-            <PlusCircle className="w-5 h-5" />
-            Catat Keuangan
-          </button>
         </div>
       </div>
 
