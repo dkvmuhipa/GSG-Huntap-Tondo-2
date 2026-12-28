@@ -11,14 +11,19 @@ import {
   Save,
   X,
   FileText,
-  Upload
+  Upload,
+  Download,
+  Database
 } from 'lucide-react';
 import { 
   addAdminAccount, 
   updateAdminAccount,
   removeAdminAccount,
-  updateGlobalConfig
+  updateGlobalConfig,
+  logAdminActivity
 } from '../../lib/db';
+import { buildBackupPayload, downloadJsonBackup } from '../../lib/backupUtils';
+import { auth } from '../../lib/firebase';
 import { useAppStore } from '../../store/useAppStore';
 import { uploadToCloudinary } from '../../lib/cloudinary';
 import { motion, AnimatePresence } from 'motion/react';
@@ -39,7 +44,12 @@ export default function AccountRules() {
   
   const admins = useAppStore(state => state.admins);
   const storeConfig = useAppStore(state => state.config);
+  const bookings = useAppStore(state => state.bookings);
+  const transactions = useAppStore(state => state.transactions);
+  const inventory = useAppStore(state => state.inventory);
+  const facilities = useAppStore(state => state.facilities);
   const isLoaded = useAppStore(state => state.isAdminsLoaded && state.isConfigLoaded);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [config, setConfig] = useState<any>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'success'>('idle');
   const [email, setEmail] = useState('');
@@ -693,6 +703,53 @@ export default function AccountRules() {
                 Gunakan fitur ini dengan bijak. Hanya akun Gmail yang terdaftar di sini yang dapat mengakses dashboard manajemen. Akun yang dihapus akan segera kehilangan akses setelah sesi mereka berakhir.
               </div>
             </div>
+          </div>
+
+          {/* 1-Click Full Data Backup (JSON Snapshot) */}
+          <div className="mt-6 bg-white rounded-[2rem] border border-gray-100 shadow-sm p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-4 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-blue-50 text-primary border border-blue-100 flex items-center justify-center shrink-0">
+                <Database className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-gray-900">Cadangan Arsip Data RT (Backup JSON)</h3>
+                <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                  Unduh seluruh snapshot data ({bookings.length} booking, {transactions.length} transaksi kas, {inventory.length} inventaris, konfigurasi, &amp; akun) dalam 1 file JSON untuk arsip Google Drive RT.
+                </p>
+                {backupNotice && (
+                  <p className="text-xs font-medium text-emerald-700 mt-2">{backupNotice}</p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const payload = buildBackupPayload({
+                  config: storeConfig,
+                  bookings,
+                  transactions,
+                  inventory,
+                  facilities,
+                  admins,
+                  exportedBy: auth.currentUser?.email || 'Admin GSG',
+                });
+                const file = downloadJsonBackup(payload);
+                setBackupNotice(`Backup tersimpan: ${file}`);
+                void logAdminActivity({
+                  action: 'DATA_BACKUP_EXPORTED',
+                  description: `Mengunduh arsip cadangan penuh (${file})`,
+                  actorInfo: {
+                    email: auth.currentUser?.email || null,
+                    displayName: auth.currentUser?.displayName || undefined,
+                    role: userRole,
+                  },
+                });
+              }}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              <span>Unduh Backup JSON</span>
+            </button>
           </div>
         </div>
       </div>

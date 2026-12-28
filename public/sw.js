@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gsg-tondo-v1';
+const CACHE_NAME = 'gsg-tondo-v2';
 
 // Static resources to cache immediately on install
 const PRECACHE_ASSETS = [
@@ -15,8 +15,14 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(PRECACHE_ASSETS);
-    }).then(() => self.skipWaiting())
+    })
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {

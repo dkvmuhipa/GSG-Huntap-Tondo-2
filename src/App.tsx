@@ -18,6 +18,7 @@ import ContactSection from './components/ContactSection';
 import AnnouncementTicker from './components/AnnouncementTicker';
 import Footer from './components/Footer';
 import PageLoader from './components/ui/PageLoader';
+import PWAUpdateToast from './components/ui/PWAUpdateToast';
 import BookingModal from './components/ui/BookingModal';
 import VendorSection from './components/vendors/VendorSection';
 import PWAInstallButton from './components/ui/PWAInstallButton';
@@ -126,6 +127,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollManager />
+      <PWAUpdateToast />
       <React.Suspense fallback={<PageLoader />}>
         <Routes>
           <Route element={<MainLayout />}>

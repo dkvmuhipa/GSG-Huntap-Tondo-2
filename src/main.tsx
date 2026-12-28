@@ -9,12 +9,40 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Register PWA Service Worker for offline capability & fast caching
+// Register PWA Service Worker with controlled update prompt
 if ('serviceWorker' in navigator && typeof window !== 'undefined') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('PWA ServiceWorker registration notice:', err);
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
     });
+
+    const announceUpdate = (worker: ServiceWorker | null) => {
+      if (!worker) return;
+      window.dispatchEvent(new CustomEvent('pwa-update-available', { detail: { worker } }));
+    };
+
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((reg) => {
+        if (reg.waiting) {
+          announceUpdate(reg.waiting);
+        }
+        reg.addEventListener('updatefound', () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+              announceUpdate(installing);
+            }
+          });
+        });
+      })
+      .catch((err) => {
+        console.warn('PWA ServiceWorker registration notice:', err);
+      });
   });
 }
 

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { X, ClipboardCheck, Upload, Trash2, CheckCircle2, Loader2, ExternalLink } from 'lucide-react';
+import { X, ClipboardCheck, Upload, Trash2, CheckCircle2, Loader2, ExternalLink, Download } from 'lucide-react';
 import { uploadToCloudinary } from '../../../lib/cloudinary';
 import { formatWitaDateTime } from '../../../lib/dateUtils';
+import { downloadHandoverReportPdf } from '../../../services/handoverPdfService';
 
 export interface HandoverReport {
   cleanlinessOk: boolean;
@@ -16,6 +17,7 @@ export interface HandoverReport {
 
 interface HandoverChecklistModalProps {
   booking: any | null;
+  config?: any;
   actorName: string;
   onClose: () => void;
   onSave: (booking: any, report: HandoverReport, markCompleted: boolean) => Promise<void>;
@@ -46,6 +48,7 @@ const CHECK_ITEMS: Array<{ key: keyof Pick<HandoverReport, 'cleanlinessOk' | 'ut
 
 export default function HandoverChecklistModal({
   booking,
+  config,
   actorName,
   onClose,
   onSave,
@@ -61,6 +64,7 @@ export default function HandoverChecklistModal({
   const [markCompleted, setMarkCompleted] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -99,6 +103,25 @@ export default function HandoverChecklistModal({
     } finally {
       setIsUploading(false);
       e.target.value = '';
+    }
+  };
+
+  const handleExportPdf = async () => {
+    setIsExportingPdf(true);
+    setError(null);
+    try {
+      const currentReport: HandoverReport = {
+        ...checks,
+        notes: notes.trim().slice(0, 1000),
+        photoUrls,
+        checkedAt: booking.handoverReport?.checkedAt || new Date().toISOString(),
+        checkedBy: booking.handoverReport?.checkedBy || actorName || 'Pengurus GSG',
+      };
+      await downloadHandoverReportPdf(booking, currentReport, config);
+    } catch (err: any) {
+      setError(err?.message || 'Gagal membuat PDF berita acara H+1.');
+    } finally {
+      setIsExportingPdf(false);
     }
   };
 
@@ -308,32 +331,52 @@ export default function HandoverChecklistModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4E4E7]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E4E4E7]">
             <button
               type="button"
-              onClick={onClose}
-              disabled={isSaving || isUploading}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-[#E4E4E7] bg-white hover:bg-[#FAFAFA] text-xs font-medium text-[#525252] cursor-pointer"
+              onClick={handleExportPdf}
+              disabled={isExportingPdf || isSaving || isUploading}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-xs font-semibold text-[#1E40AF] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving || isUploading}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              {isSaving ? (
+              {isExportingPdf ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Menyimpan...</span>
+                  <span>Membuat PDF...</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Simpan Berita Acara</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Unduh PDF Berita Acara</span>
                 </>
               )}
             </button>
+            <div className="flex items-center gap-2 ml-auto">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSaving || isUploading}
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-[#E4E4E7] bg-white hover:bg-[#FAFAFA] text-xs font-medium text-[#525252] cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving || isUploading}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Menyimpan...</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Simpan Berita Acara</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </div>

@@ -15,6 +15,8 @@ import {
 } from '../src/lib/publicSchedule';
 import { isAllowedOrigin } from '../src/lib/apiSecurity';
 import { getBookingPaymentSummary, MIN_DP_PERCENT } from '../src/lib/paymentUtils';
+import { buildBackupPayload } from '../src/lib/backupUtils';
+import { buildPdfFilename } from '../src/lib/filenameUtils';
 
 // 1. WITA (GMT+8) boundary: 17:30 UTC on Dec 15 is 01:30 WITA on Dec 16
 const utcEvening = new Date('2026-12-15T17:30:00.000Z');
@@ -130,6 +132,25 @@ assert.equal(paidPay.remainingAmount, 0);
 const clampedPay = getBookingPaymentSummary({ amount: 500000, paymentStatus: 'dp_paid', paidAmount: 999999 });
 assert.equal(clampedPay.paidAmount, 500000);
 assert.equal(clampedPay.isPaid, true);
+
+// 7. Backup snapshot & handover PDF filename
+const snap = buildBackupPayload({
+  config: { heroTitle: 'GSG' },
+  bookings: [{ id: 'b1' }],
+  transactions: [{ id: 't1' }, { id: 't2' }],
+  inventory: [],
+  facilities: [{ id: 'f1' }],
+  admins: [{ id: 'a1' }],
+  exportedBy: 'admin@example.com',
+});
+assert.equal(snap.schemaVersion, 1);
+assert.equal(snap.counts.bookings, 1);
+assert.equal(snap.counts.transactions, 2);
+assert.ok(snap.exportedAtWita.endsWith('WITA'));
+assert.equal(
+  buildPdfFilename(['Berita-Acara-H1', 'ABC12345', 'Budi Santoso', '2026-12-26']),
+  'GSG-Tondo2_Berita-Acara-H1_ABC12345_Budi-Santoso_2026-12-26.pdf'
+);
 
 async function runAsyncChecks() {
   const schedId = await getPublicScheduleDocId('booking-123456');

@@ -943,6 +943,7 @@ export default function BookingManager() {
 
       <HandoverChecklistModal
         booking={selectedBookingForHandover}
+        config={config}
         actorName={adminProfile?.displayName || auth.currentUser?.displayName || auth.currentUser?.email || 'Pengurus GSG'}
         onClose={() => setSelectedBookingForHandoverId(null)}
         onSave={handleSaveHandoverReport}
