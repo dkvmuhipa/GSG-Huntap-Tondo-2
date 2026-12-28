@@ -877,6 +877,73 @@ export const recordBookingToFinance = async (
   await recordBookingPayment(booking, amountToRecord, 'full', authorInfo);
 };
 
+export const cancelBookingWithRefund = async (
+  booking: any,
+  refundAmount: number,
+  reason: string,
+  authorInfo?: { email: string | null; displayName?: string; role?: string }
+): Promise<{ recordedRefund: number }> => {
+  const summary = getBookingPaymentSummary(booking);
+  const safeRefund = Math.max(0, Math.min(Math.round(Number(refundAmount) || 0), summary.paidAmount));
+  try {
+    const [configDoc, schedId] = await Promise.all([
+      getDoc(doc(db, 'config', 'global')),
+      getPublicScheduleDocId(booking.id),
+    ]);
+    const devFundRate = configDoc.exists() ? (configDoc.data().devFundRate || 0.2) : 0.2;
+
+    const batch = writeBatch(db);
+    if (safeRefund > 0) {
+      const devFund = safeRefund * devFundRate;
+      const ops = safeRefund - devFund;
+      const newTxRef = doc(collection(db, 'transactions'));
+      batch.set(newTxRef, {
+        date: getLocalDateISO(),
+        eventDate: booking.startDate || getLocalDateISO(),
+        source: `Refund Batal: ${booking.purpose} (${booking.customerName})`,
+        notes: reason.trim() || 'Pengembalian dana pembatalan sewa (Pasal 3)',
+        type: 'expense',
+        amount: safeRefund,
+        devFund,
+        ops,
+        category: 'sewa',
+        allocationMode: 'auto',
+        expenseSource: 'ops',
+        status: 'completed',
+        bookingId: booking.id,
+        organizerType: booking.organizerType || 'Perorangan / Keluarga',
+        organizerName: booking.organizerName || '',
+        addedBy: authorInfo?.email || 'system',
+        addedByName: authorInfo?.displayName || authorInfo?.email?.split('@')[0] || 'Administrator',
+        addedByRole: authorInfo?.role || 'system',
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    batch.update(doc(db, 'bookings', booking.id), {
+      status: 'rejected',
+      cancelledAt: new Date().toISOString(),
+      cancellationReason: reason.trim() || 'Dibatalkan oleh pengurus',
+      refundAmount: safeRefund,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(
+      doc(db, 'public_schedule', schedId),
+      {
+        ...toPublicScheduleDoc({ ...booking, status: 'rejected' }),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    await batch.commit();
+    return { recordedRefund: safeRefund };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `bookings/${booking.id}/cancel-refund`);
+    throw err;
+  }
+};
+
 // Inventory
 export const subscribeToInventory = (callback: (data: any[]) => void) => {
   const colRef = collection(db, 'inventory');

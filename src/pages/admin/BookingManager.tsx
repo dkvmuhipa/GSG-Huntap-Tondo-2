@@ -35,6 +35,7 @@ import {
   removeBooking, 
   addBooking, 
   recordBookingPayment,
+  cancelBookingWithRefund,
   approveBookingSafe,
   logAdminActivity 
 } from '../../lib/db';
@@ -60,6 +61,7 @@ import WhatsAppActionModal, { TemplateType } from '../../components/admin/bookin
 import BookingActionAlerts from '../../components/admin/booking/BookingActionAlerts';
 import BookingPaymentModal from '../../components/admin/booking/BookingPaymentModal';
 import HandoverChecklistModal, { HandoverReport } from '../../components/admin/booking/HandoverChecklistModal';
+import CancelRefundModal from '../../components/admin/booking/CancelRefundModal';
 import PdfPreviewModal from '../../components/ui/PdfPreviewModal';
 import { buildMonthlySchedulePosterDoc } from '../../services/schedulePosterPdfService';
 import { getLocalDateISO, getLocalMonthKey, parseLocalDate, formatWitaDate } from '../../lib/dateUtils';
@@ -109,6 +111,11 @@ export default function BookingManager() {
   const selectedBookingForHandover = useMemo(
     () => (selectedBookingForHandoverId ? bookings.find(b => b.id === selectedBookingForHandoverId) || null : null),
     [bookings, selectedBookingForHandoverId]
+  );
+  const [selectedBookingForCancelId, setSelectedBookingForCancelId] = useState<string | null>(null);
+  const selectedBookingForCancel = useMemo(
+    () => (selectedBookingForCancelId ? bookings.find(b => b.id === selectedBookingForCancelId) || null : null),
+    [bookings, selectedBookingForCancelId]
   );
   const [selectedBookingForWAId, setSelectedBookingForWAId] = useState<string | null>(null);
   const [waModalInitialTemplate, setWaModalInitialTemplate] = useState<TemplateType | undefined>(undefined);
@@ -281,6 +288,32 @@ export default function BookingManager() {
     } catch (error) {
       console.error(error);
     }
+  };
+
+  const handleConfirmCancelRefund = async (
+    booking: any,
+    refundAmount: number,
+    reason: string
+  ) => {
+    const actorInfo = {
+      email: auth.currentUser?.email || null,
+      displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
+      role: userRole,
+    };
+    const { recordedRefund } = await cancelBookingWithRefund(booking, refundAmount, reason, actorInfo);
+    await logAdminActivity({
+      action: 'BOOKING_CANCELLED_REFUND',
+      description: `Membatalkan jadwal ${booking.customerName} (${booking.startDate}) dengan refund Rp ${recordedRefund.toLocaleString('id-ID')}${reason ? ` — ${reason}` : ''}`,
+      targetId: booking.id,
+      actorInfo,
+    });
+    setActionBanner({
+      success: true,
+      message:
+        recordedRefund > 0
+          ? `Booking ${booking.customerName} dibatalkan & refund Rp ${recordedRefund.toLocaleString('id-ID')} dicatat ke pengeluaran kas.`
+          : `Booking ${booking.customerName} dibatalkan (tanpa refund) dan tanggal dibuka kembali.`,
+    });
   };
 
   const handleSaveHandoverReport = async (
@@ -905,6 +938,7 @@ export default function BookingManager() {
                   setSelectedBookingForWAId(booking.id);
                 }}
                 onOpenHandover={(booking) => setSelectedBookingForHandoverId(booking.id)}
+                onCancelWithRefund={(booking) => setSelectedBookingForCancelId(booking.id)}
                 handleDelete={handleDelete}
                 handleStatusChange={handleStatusChange}
                 onOpenWhatsApp={(booking) => {
@@ -947,6 +981,12 @@ export default function BookingManager() {
         actorName={adminProfile?.displayName || auth.currentUser?.displayName || auth.currentUser?.email || 'Pengurus GSG'}
         onClose={() => setSelectedBookingForHandoverId(null)}
         onSave={handleSaveHandoverReport}
+      />
+
+      <CancelRefundModal
+        booking={selectedBookingForCancel}
+        onClose={() => setSelectedBookingForCancelId(null)}
+        onConfirmCancel={handleConfirmCancelRefund}
       />
 
       <LayoutReviewModal 

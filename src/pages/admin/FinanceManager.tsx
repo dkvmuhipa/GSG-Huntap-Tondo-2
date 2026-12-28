@@ -28,7 +28,8 @@ import {
   Percent,
   Target,
   FileSignature,
-  Award
+  Award,
+  Landmark
 } from 'lucide-react';
 import { 
   addTransaction, 
@@ -60,6 +61,10 @@ import RateSettingsModal from '../../components/admin/finance/RateSettingsModal'
 import BudgetSettingsModal from '../../components/admin/finance/BudgetSettingsModal';
 import ReportSignaturesModal from '../../components/admin/finance/ReportSignaturesModal';
 import FinanceSummaryCards from '../../components/admin/finance/FinanceSummaryCards';
+import BankReconciliationModal from '../../components/admin/finance/BankReconciliationModal';
+import RecurringExpensesPanel from '../../components/admin/finance/RecurringExpensesPanel';
+import PendingReceivablesPanel from '../../components/admin/finance/PendingReceivablesPanel';
+import type { RecurringExpenseTemplate } from '../../lib/financeUtils';
 
 const AUTO_CATEGORIES = [
   {
@@ -116,6 +121,7 @@ export default function FinanceManager() {
   const [isBudgetModalOpen, setIsBudgetModalOpen] = useState(false);
   const [isReportSettingsModalOpen, setIsReportSettingsModalOpen] = useState(false);
   const [isAnnualModalOpen, setIsAnnualModalOpen] = useState(false);
+  const [isReconcileModalOpen, setIsReconcileModalOpen] = useState(false);
   const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
   const settingsMenuRef = React.useRef<HTMLDivElement>(null);
 
@@ -140,12 +146,13 @@ export default function FinanceManager() {
         if (isRateModalOpen) setIsRateModalOpen(false);
         if (isBudgetModalOpen) setIsBudgetModalOpen(false);
         if (isReportSettingsModalOpen) setIsReportSettingsModalOpen(false);
+        if (isReconcileModalOpen) setIsReconcileModalOpen(false);
         if (isSettingsMenuOpen) setIsSettingsMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isRateModalOpen, isBudgetModalOpen, isReportSettingsModalOpen, isSettingsMenuOpen]);
+  }, [isRateModalOpen, isBudgetModalOpen, isReportSettingsModalOpen, isReconcileModalOpen, isSettingsMenuOpen]);
 
                 const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isReceiptNoManuallyEdited, setIsReceiptNoManuallyEdited] = useState(false);
@@ -271,7 +278,8 @@ export default function FinanceManager() {
     transferDirection: 'ops_to_dev' as 'ops_to_dev' | 'dev_to_ops',
     receiptNo: '',
     organizerType: 'Perorangan / Keluarga',
-    organizerName: ''
+    organizerName: '',
+    recurringId: ''
   });
 
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -620,7 +628,8 @@ export default function FinanceManager() {
       transferDirection: tx.transferDirection || 'ops_to_dev',
       receiptNo: tx.receiptNo || generateUniqueReceiptNo(tx.date, allTransactions),
       organizerType: tx.organizerType || 'Perorangan / Keluarga',
-      organizerName: tx.organizerName || ''
+      organizerName: tx.organizerName || '',
+      recurringId: tx.recurringId || ''
     });
     setIsReceiptNoManuallyEdited(!!tx.receiptNo);
     setReceiptFile(null);
@@ -909,11 +918,12 @@ export default function FinanceManager() {
       }
 
       if (editingId) {
-        const { category, customCategory, ...rest } = formData;
+        const { category, customCategory, recurringId, ...rest } = formData;
         const finalCategory = category === 'umum' && customCategory.trim() ? customCategory : category;
 
         await updateTransaction(editingId, {
           ...rest,
+          ...(recurringId ? { recurringId } : {}),
           category: finalCategory,
           receiptUrl: finalReceiptUrl,
           amount: finalAmount,
@@ -921,11 +931,12 @@ export default function FinanceManager() {
           ops
         });
       } else {
-        const { category, customCategory, ...rest } = formData;
+        const { category, customCategory, recurringId, ...rest } = formData;
         const finalCategory = category === 'umum' && customCategory.trim() ? customCategory : category;
 
         await addTransaction({
           ...rest,
+          ...(recurringId ? { recurringId } : {}),
           category: finalCategory,
           receiptUrl: finalReceiptUrl,
           amount: finalAmount,
@@ -959,7 +970,8 @@ export default function FinanceManager() {
         transferDirection: 'ops_to_dev',
         receiptNo: '',
         organizerType: 'Perorangan / Keluarga',
-        organizerName: ''
+        organizerName: '',
+        recurringId: ''
       });
       setIsReceiptNoManuallyEdited(false);
       setReceiptFile(null);
@@ -1265,6 +1277,23 @@ export default function FinanceManager() {
                         type="button"
                         onClick={() => {
                           setIsSettingsMenuOpen(false);
+                          setIsReconcileModalOpen(true);
+                        }}
+                        className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-blue-50/70 text-left transition-colors group"
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                          <Landmark className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-gray-800 group-hover:text-blue-950">Rekonsiliasi Saldo Bank</p>
+                          <p className="text-[10px] text-gray-400 leading-tight">Cocokkan buku kas vs saldo nyata BSI</p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSettingsMenuOpen(false);
                           setIsAnnualModalOpen(true);
                         }}
                         className="w-full flex items-start gap-3 p-2.5 rounded-xl hover:bg-purple-50/70 text-left transition-colors group"
@@ -1286,6 +1315,15 @@ export default function FinanceManager() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 md:justify-end shrink-0">
+          <button 
+            type="button"
+            onClick={() => setIsReconcileModalOpen(true)}
+            className="flex items-center gap-2 px-5 py-4 rounded-3xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-black uppercase tracking-widest transition-all border border-blue-200/80 shadow-sm active:scale-95"
+            title="Cocokkan Saldo Buku Kas dengan Rekening Bank"
+          >
+            <Landmark className="w-4 h-4 text-blue-600" />
+            Cek Saldo Bank
+          </button>
           <button 
             type="button"
             onClick={() => setIsAnnualModalOpen(true)}
@@ -1321,7 +1359,8 @@ export default function FinanceManager() {
                 transferDirection: 'ops_to_dev',
                 receiptNo: generateUniqueReceiptNo(initialDate, allTransactions),
                 organizerType: 'Perorangan / Keluarga',
-                organizerName: ''
+                organizerName: '',
+                recurringId: ''
               });
               setIsReceiptNoManuallyEdited(false);
               setIsModalOpen(true);
@@ -1344,6 +1383,47 @@ export default function FinanceManager() {
         budgetProgress={budgetProgress}
         currentMonthOpsExpense={currentMonthOpsExpense}
       />
+
+      {/* Receivables & Monthly Recurring Checklist */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <PendingReceivablesPanel bookings={bookings} />
+        <RecurringExpensesPanel
+          configRecurring={config?.recurringExpenses}
+          allTransactions={allTransactions}
+          onSaveTemplates={async (templates: RecurringExpenseTemplate[]) => {
+            await updateGlobalConfig({ recurringExpenses: templates });
+          }}
+          onRecordRecurring={(template: RecurringExpenseTemplate, monthLabel: string) => {
+            const initialDate = getLocalDateISO();
+            setEditingId(null);
+            setIsCategoryManuallySelected(true);
+            setAutoSuggestedFromKeyword(null);
+            setFormData({
+              date: initialDate,
+              eventDate: '',
+              source: `${template.title} - ${monthLabel}`,
+              amount: formatRupiahInput(String(template.amount)),
+              type: 'expense',
+              category: template.category,
+              customCategory: '',
+              paymentMethod: 'transfer',
+              notes: `Pengeluaran rutin bulanan (${monthLabel})`,
+              status: 'completed',
+              receiptUrl: '',
+              allocationMode: 'auto',
+              expenseSource: template.expenseSource,
+              transferDirection: 'ops_to_dev',
+              receiptNo: generateUniqueReceiptNo(initialDate, allTransactions),
+              organizerType: 'Perorangan / Keluarga',
+              organizerName: '',
+              recurringId: template.id
+            });
+            setIsReceiptNoManuallyEdited(false);
+            setReceiptFile(null);
+            setIsModalOpen(true);
+          }}
+        />
+      </div>
 
       {/* Charts & Insights Section */}
       <FinanceCharts 
@@ -1416,7 +1496,8 @@ export default function FinanceManager() {
             transferDirection: 'ops_to_dev',
             receiptNo: '',
             organizerType: 'Perorangan / Keluarga',
-            organizerName: ''
+            organizerName: '',
+            recurringId: ''
           });
           setIsReceiptNoManuallyEdited(false);
           setReceiptFile(null);
@@ -1487,6 +1568,46 @@ export default function FinanceManager() {
         transactions={allTransactions}
         bookings={bookings}
         initialYear={activeYear}
+      />
+
+      <BankReconciliationModal
+        isOpen={isReconcileModalOpen}
+        onClose={() => setIsReconcileModalOpen(false)}
+        totalOps={totalOps}
+        totalDevFund={totalDevFund}
+        lastRecord={config?.lastBankReconciliation || null}
+        onSaveRecord={async (record) => {
+          await updateGlobalConfig({ lastBankReconciliation: record });
+        }}
+        onCreateAdjustment={({ type, amount, source, notes }) => {
+          const initialDate = getLocalDateISO();
+          setEditingId(null);
+          setIsCategoryManuallySelected(true);
+          setAutoSuggestedFromKeyword(null);
+          setFormData({
+            date: initialDate,
+            eventDate: '',
+            source,
+            amount: formatRupiahInput(String(amount)),
+            type,
+            category: 'umum',
+            customCategory: type === 'income' ? 'Bagi Hasil / Koreksi Bank' : 'Biaya Admin Bank',
+            paymentMethod: 'transfer',
+            notes,
+            status: 'completed',
+            receiptUrl: '',
+            allocationMode: 'full_ops',
+            expenseSource: 'ops',
+            transferDirection: 'ops_to_dev',
+            receiptNo: generateUniqueReceiptNo(initialDate, allTransactions),
+            organizerType: 'Lainnya',
+            organizerName: 'Bank / Rekonsiliasi',
+            recurringId: ''
+          });
+          setIsReceiptNoManuallyEdited(false);
+          setReceiptFile(null);
+          setIsModalOpen(true);
+        }}
       />
 
       <ConfirmModal 

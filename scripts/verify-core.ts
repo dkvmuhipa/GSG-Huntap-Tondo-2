@@ -14,7 +14,12 @@ import {
   buildBookingLookupKeys,
 } from '../src/lib/publicSchedule';
 import { isAllowedOrigin } from '../src/lib/apiSecurity';
-import { getBookingPaymentSummary, MIN_DP_PERCENT } from '../src/lib/paymentUtils';
+import { getBookingPaymentSummary, calculateCancellationRefund, MIN_DP_PERCENT } from '../src/lib/paymentUtils';
+import {
+  DEFAULT_RECURRING_EXPENSES,
+  findRecurringMatchInMonth,
+  getPendingReceivables,
+} from '../src/lib/financeUtils';
 import { buildBackupPayload } from '../src/lib/backupUtils';
 import { buildPdfFilename } from '../src/lib/filenameUtils';
 
@@ -151,6 +156,52 @@ assert.equal(
   buildPdfFilename(['Berita-Acara-H1', 'ABC12345', 'Budi Santoso', '2026-12-26']),
   'GSG-Tondo2_Berita-Acara-H1_ABC12345_Budi-Santoso_2026-12-26.pdf'
 );
+
+// 8. Pasal 3 cancellation refund rules
+const rEarly = calculateCancellationRefund(
+  { startDate: '2026-12-20', amount: 500000, paymentStatus: 'dp_paid', paidAmount: 250000 },
+  '2026-12-10'
+);
+assert.equal(rEarly.daysBeforeEvent, 10);
+assert.equal(rEarly.refundAmount, 125000);
+assert.equal(rEarly.forfeitedAmount, 125000);
+
+const rLate = calculateCancellationRefund(
+  { startDate: '2026-12-20', amount: 500000, paymentStatus: 'dp_paid', paidAmount: 250000 },
+  '2026-12-18'
+);
+assert.equal(rLate.daysBeforeEvent, 2);
+assert.equal(rLate.refundAmount, 0);
+assert.equal(rLate.forfeitedAmount, 250000);
+
+const rUnpaid = calculateCancellationRefund(
+  { startDate: '2026-12-20', amount: 500000, paymentStatus: 'unpaid', paidAmount: 0 },
+  '2026-12-10'
+);
+assert.equal(rUnpaid.refundAmount, 0);
+assert.equal(rUnpaid.forfeitedAmount, 0);
+
+// 9. Finance helpers: recurring expense matching & pending receivables
+const matchedRec = findRecurringMatchInMonth(
+  DEFAULT_RECURRING_EXPENSES[0],
+  [
+    { id: 't1', type: 'expense', date: '2026-12-05', source: 'Listrik PLN / Token - Des 2026', amount: -200000 },
+    { id: 't2', type: 'income', date: '2026-12-06', source: 'Listrik PLN / Token', amount: 200000 },
+  ],
+  '2026-12'
+);
+assert.equal(matchedRec?.id, 't1');
+assert.equal(findRecurringMatchInMonth(DEFAULT_RECURRING_EXPENSES[1], [{ id: 't1', type: 'expense', date: '2026-11-05', source: 'Kebersihan Gedung', amount: -150000 }], '2026-12'), null);
+
+const receivables = getPendingReceivables([
+  { id: 'b1', status: 'approved', startDate: '2026-12-30', amount: 500000, paymentStatus: 'unpaid', paidAmount: 0 },
+  { id: 'b2', status: 'dp_paid', startDate: '2026-12-20', amount: 600000, paymentStatus: 'dp_paid', paidAmount: 300000 },
+  { id: 'b3', status: 'approved', startDate: '2026-12-18', amount: 400000, paymentStatus: 'paid', paidAmount: 400000 },
+  { id: 'b4', status: 'rejected', startDate: '2026-12-15', amount: 400000, paymentStatus: 'unpaid', paidAmount: 0 },
+]);
+assert.equal(receivables.items.length, 2);
+assert.equal(receivables.items[0].booking.id, 'b2');
+assert.equal(receivables.totalRemaining, 800000);
 
 async function runAsyncChecks() {
   const schedId = await getPublicScheduleDocId('booking-123456');

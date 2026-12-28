@@ -13,7 +13,8 @@ import {
   Eye,
   Pencil,
   PenTool,
-  ClipboardCheck
+  ClipboardCheck,
+  Ban
 } from 'lucide-react';
 import { formatWhatsAppPhoneNumber } from '../../../lib/whatsapp';
 import { parseLocalDate } from '../../../lib/dateUtils';
@@ -30,6 +31,7 @@ interface BookingTableProps {
   onEditBooking?: (booking: any) => void;
   onSendSignLink?: (booking: any) => void;
   onOpenHandover?: (booking: any) => void;
+  onCancelWithRefund?: (booking: any) => void;
   handleDelete: (id: string) => void;
   handleStatusChange: (id: string, newStatus: string) => void;
   onOpenWhatsApp?: (booking: any) => void;
@@ -46,6 +48,7 @@ export default function BookingTable({
   onEditBooking,
   onSendSignLink,
   onOpenHandover,
+  onCancelWithRefund,
   handleDelete,
   handleStatusChange,
   onOpenWhatsApp,
@@ -292,6 +295,16 @@ export default function BookingTable({
                           </button>
                         </>
                       )}
+                      {onCancelWithRefund && (booking.status === 'approved' || booking.paymentStatus === 'dp_paid' || booking.paymentStatus === 'paid') && (
+                        <button
+                          type="button"
+                          onClick={() => onCancelWithRefund(booking)}
+                          className="p-2.5 bg-[#FEF2F2] text-[#B91C1C] rounded-lg border border-[#FECACA] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                          title="Batalkan Jadwal & Hitung Refund (Pasal 3)"
+                        >
+                          <Ban className="w-4 h-4" />
+                        </button>
+                      )}
                       {onEditBooking && (
                         <button
                           type="button"
@@ -459,6 +472,16 @@ export default function BookingTable({
                 >
                   <Receipt className="w-4 h-4" /> Kuitansi
                 </button>
+                {onCancelWithRefund && (booking.status === 'approved' || booking.paymentStatus === 'dp_paid' || booking.paymentStatus === 'paid') && (
+                  <button
+                    type="button"
+                    onClick={() => onCancelWithRefund(booking)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-[#FEF2F2] text-[#B91C1C] py-2.5 rounded-lg font-medium text-xs border border-[#FECACA] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                    title="Batalkan Jadwal & Hitung Refund (Pasal 3)"
+                  >
+                    <Ban className="w-4 h-4" /> Batal
+                  </button>
+                )}
                 {onEditBooking && (
                   <button
                     type="button"

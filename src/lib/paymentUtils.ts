@@ -1,3 +1,5 @@
+import { getLocalDateISO, parseLocalDate } from './dateUtils';
+
 /**
  * Single source of truth for rental down-payment (DP 50%) and staged settlement calculations.
  */
@@ -67,4 +69,74 @@ export function getPaymentStatusLabel(status?: string): string {
     default:
       return 'Belum Bayar';
   }
+}
+
+export interface CancellationRefundCalculation {
+  daysBeforeEvent: number;
+  paidAmount: number;
+  refundRate: number;
+  refundAmount: number;
+  forfeitedAmount: number;
+  policyLabel: string;
+}
+
+/**
+ * Calculates cancellation refund recommendation per Pasal 3 of the rental contract:
+ * - >= H-7: 50% refund of amount paid
+ * - < H-3: 0% refund (forfeited)
+ * - H-3 to H-6: 0% default (admin discretion)
+ */
+export function calculateCancellationRefund(
+  booking: any,
+  cancelDateISO: string = getLocalDateISO()
+): CancellationRefundCalculation {
+  const { paidAmount } = getBookingPaymentSummary(booking);
+  const cancelDate = parseLocalDate(cancelDateISO);
+  const eventDate = booking?.startDate ? parseLocalDate(booking.startDate) : cancelDate;
+  const daysBeforeEvent = Math.round(
+    (eventDate.getTime() - cancelDate.getTime()) / (1000 * 60 * 60 * 24)
+  );
+
+  if (paidAmount <= 0) {
+    return {
+      daysBeforeEvent,
+      paidAmount: 0,
+      refundRate: 0,
+      refundAmount: 0,
+      forfeitedAmount: 0,
+      policyLabel: 'Belum ada pembayaran masuk',
+    };
+  }
+
+  if (daysBeforeEvent >= 7) {
+    const refundAmount = Math.round(paidAmount * 0.5);
+    return {
+      daysBeforeEvent,
+      paidAmount,
+      refundRate: 0.5,
+      refundAmount,
+      forfeitedAmount: paidAmount - refundAmount,
+      policyLabel: 'Pembatalan ≥ H-7 (Refund 50% dari dana masuk)',
+    };
+  }
+
+  if (daysBeforeEvent < 3) {
+    return {
+      daysBeforeEvent,
+      paidAmount,
+      refundRate: 0,
+      refundAmount: 0,
+      forfeitedAmount: paidAmount,
+      policyLabel: 'Pembatalan < H-3 (DP/pembayaran hangus sesuai Pasal 3)',
+    };
+  }
+
+  return {
+    daysBeforeEvent,
+    paidAmount,
+    refundRate: 0,
+    refundAmount: 0,
+    forfeitedAmount: paidAmount,
+    policyLabel: 'Pembatalan H-3 s.d. H-6 (Sesuai kebijakan pengurus)',
+  };
 }
