@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore';
 import { getOverdueDpBookings } from '../../lib/paymentUtils';
+import { BRAND_SHORT_NAME } from '../../lib/brand';
 import { 
   LayoutDashboard, 
   CalendarCheck, 
@@ -60,7 +61,7 @@ export default function AdminSidebar({ userRole = 'admin', onLogout, onClose }: 
           <div className="w-8 h-8 bg-[#1E40AF] rounded-lg flex items-center justify-center shrink-0">
             <Building2 className="text-white w-4 h-4" strokeWidth={1.75} />
           </div>
-          <span className="text-sm font-semibold tracking-tight text-white">Admin Tondo 2</span>
+          <span className="text-sm font-semibold tracking-tight text-white truncate">{BRAND_SHORT_NAME}</span>
         </div>
         {onClose && (
           <button 

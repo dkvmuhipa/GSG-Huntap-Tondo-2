@@ -238,7 +238,7 @@ export default function InventoryManager() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <h2 className="text-3xl font-black text-gray-900 tracking-tight">Manajemen Aset & Log</h2>
+          <h2 className="text-2xl font-semibold text-[#171717] tracking-tight">Manajemen Aset &amp; Log</h2>
           <p className="text-gray-500 text-sm mt-1">Pantau ketersediaan barang dan histori pemeliharaan gedung.</p>
         </div>
         
@@ -346,7 +346,7 @@ export default function InventoryManager() {
             {filteredItems.map((item) => (
               <div 
                 key={item.id}
-                className="bg-white rounded-[2.5rem] p-8 border border-gray-100 shadow-sm hover:shadow-md transition-all group"
+                className="bg-white rounded-xl p-5 sm:p-6 border border-[#E4E4E7] hover:border-[#1E40AF]/30 transition-colors group"
               >
                 <div className="flex items-start justify-between mb-6">
                   <div className="w-14 h-14 bg-blue-50 text-primary rounded-2xl flex items-center justify-center">
@@ -476,7 +476,7 @@ export default function InventoryManager() {
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative bg-white rounded-3xl w-full max-w-lg shadow-2xl p-6 sm:p-8 overflow-hidden border border-slate-100 z-10"
+              className="relative bg-white rounded-2xl w-full max-w-lg shadow-xl p-5 sm:p-6 overflow-hidden border border-[#E4E4E7] z-10"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-blue-600" />
               

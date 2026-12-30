@@ -494,7 +494,7 @@ export default function ContentManager() {
         </div>
 
         {/* Transparency Data */}
-        <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+        <div className="bg-white p-5 sm:p-6 rounded-xl border border-[#E4E4E7]">
           <div className="flex items-center gap-3 mb-8">
             <AlertCircle className="w-6 h-6 text-primary" />
             <h3 className="font-bold text-gray-900">Data Transparansi (Public Counter)</h3>
@@ -692,7 +692,7 @@ export default function ContentManager() {
         </div>
 
         {/* Facilities Editor */}
-        <div className="lg:col-span-2 bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+        <div className="lg:col-span-2 bg-white p-5 sm:p-6 rounded-xl border border-[#E4E4E7]">
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
               <Settings2 className="w-6 h-6 text-primary" />

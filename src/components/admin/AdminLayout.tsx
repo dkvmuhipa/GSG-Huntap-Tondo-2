@@ -16,9 +16,9 @@ import {
   ExternalLink
 } from 'lucide-react';
 import AdminNotificationBell from './AdminNotificationBell';
-import { auth, logout, db, checkIsAdminAuthorized } from '../../lib/firebase';
+import { auth, logout, checkIsAdminAuthorized } from '../../lib/firebase';
+import { BRAND_NAME } from '../../lib/brand';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { collection, query, where, getDocs, limit, doc, getDoc } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLocation, Link } from 'react-router-dom';
 import ConfirmModal from '../ui/ConfirmModal';
@@ -27,7 +27,6 @@ export default function AdminLayout() {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [adminProfile, setAdminProfile] = useState<any>(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -43,13 +42,33 @@ export default function AdminLayout() {
         setIsProfileMenuOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsProfileMenuOpen(false);
+        setIsMobileDrawerOpen(false);
+      }
+    };
     if (isProfileMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isProfileMenuOpen]);
+
+  const pageTitleMap: Record<string, string> = {
+    '/admin': 'Ringkasan',
+    '/admin/bookings': 'Kelola Booking',
+    '/admin/finance': 'Keuangan',
+    '/admin/inventory': 'Inventaris & Log',
+    '/admin/vendors': 'Mitra Vendor & UMKM',
+    '/admin/rules': 'Akses & Rules',
+    '/admin/audit-logs': 'Audit Trail & Log',
+    '/admin/settings': 'Pengaturan Gedung',
+  };
+  const currentPageTitle = pageTitleMap[location.pathname] || 'Admin Dashboard';
 
   useEffect(() => {
     let isMounted = true;
@@ -73,7 +92,6 @@ export default function AdminLayout() {
         setUser(currentUser);
         setUserRole(role);
         setAdminProfile(profile);
-        setIsAdmin(true);
         setLoading(false);
       }
     }, (err) => {
@@ -131,7 +149,7 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#FAFAFA] flex flex-col md:flex-row overflow-x-hidden">
       {/* Sidebar - Desktop Only */}
       <div className="hidden md:block">
         <AdminSidebar 
@@ -152,7 +170,7 @@ export default function AdminLayout() {
             >
               <Menu className="w-5 h-5" strokeWidth={1.75} />
             </button>
-            <h1 className="text-base sm:text-lg font-semibold text-[#171717] tracking-tight line-clamp-1">Admin Dashboard</h1>
+            <h1 className="text-base sm:text-lg font-semibold text-[#171717] tracking-tight line-clamp-1">{currentPageTitle}</h1>
           </div>
           
           <div className="flex items-center gap-3 md:gap-5">
@@ -256,7 +274,7 @@ export default function AdminLayout() {
                       >
                         <span className="flex items-center gap-2.5">
                           <Home className="w-4 h-4 text-gray-400" />
-                          Portal Warga GSG
+                          Portal Warga ({BRAND_NAME})
                         </span>
                         <ExternalLink className="w-3 h-3 text-gray-400" />
                       </a>
@@ -283,7 +301,7 @@ export default function AdminLayout() {
         </header>
 
         {/* Content Area */}
-        <main className="p-4 md:p-8 pb-24 md:pb-8">
+        <main className="p-4 md:p-8 pb-28 md:pb-10 w-full max-w-7xl mx-auto min-w-0">
           <Outlet context={{ userRole, adminProfile }} />
         </main>
       </div>
@@ -323,7 +341,7 @@ export default function AdminLayout() {
           initial={{ y: 100 }}
           animate={{ y: 0 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="bg-white border-t border-[#E4E4E7] pt-3 pb-8 flex items-center justify-around pointer-events-auto"
+          className="bg-white border-t border-[#E4E4E7] pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-around pointer-events-auto"
         >
           <MobileAdminNav userRole={userRole} onLogout={() => setIsLogoutModalOpen(true)} />
         </motion.nav>
@@ -335,7 +353,7 @@ export default function AdminLayout() {
         onClose={() => setIsLogoutModalOpen(false)}
         onConfirm={handleLogout}
         title="Konfirmasi Keluar Sistem"
-        message="Apakah Anda yakin ingin mengakhiri sesi administrator dan keluar dari sistem GSG Huntap Tondo 2?"
+        message={`Apakah Anda yakin ingin mengakhiri sesi administrator dan keluar dari sistem ${BRAND_NAME}?`}
         confirmText="Ya, Keluar"
         cancelText="Batal"
         type="danger"

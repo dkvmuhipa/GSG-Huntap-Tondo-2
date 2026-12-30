@@ -196,13 +196,13 @@ export default function AuditTrailManager() {
   return (
     <div className="space-y-8 pb-12">
       {/* Header Section */}
-      <div className="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="bg-white p-5 sm:p-6 rounded-xl border border-[#E4E4E7] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-bold mb-3">
             <History className="w-4 h-4" />
             <span>Audit Trail & Rekam Jejak Sistem</span>
           </div>
-          <h2 className="text-3xl font-black text-gray-900 tracking-tight">Log Aktivitas Pengurus</h2>
+          <h2 className="text-2xl font-semibold text-[#171717] tracking-tight">Log Aktivitas Pengurus</h2>
           <p className="text-gray-500 text-sm mt-1 max-w-xl">
             Pencatatan real-time yang tidak dapat diubah (immutable) atas seluruh aksi perubahan data, persetujuan booking, kas keuangan, dan mutasi data oleh administrator.
           </p>
@@ -230,7 +230,7 @@ export default function AuditTrailManager() {
               <Layers className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-3xl font-black text-gray-900">{stats.total}</p>
+          <p className="text-2xl font-mono tabular-nums font-semibold text-[#171717]">{stats.total}</p>
           <p className="text-xs text-gray-400 mt-1">Dari batas {fetchLimit} entri terakhir</p>
         </div>
 
@@ -241,7 +241,7 @@ export default function AuditTrailManager() {
               <Clock className="w-5 h-5" />
             </div>
           </div>
-          <p className="text-3xl font-black text-emerald-700">{stats.todayCount}</p>
+          <p className="text-2xl font-mono tabular-nums font-semibold text-emerald-700">{stats.todayCount}</p>
           <p className="text-xs text-gray-400 mt-1">Tindakan tercatat hari ini</p>
         </div>
 
@@ -261,7 +261,7 @@ export default function AuditTrailManager() {
       <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
           {/* Search Bar */}
-          <div className="relative w-full md:w-96">
+          <div className="relative w-full md:w-80">
             <Search className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"

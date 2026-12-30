@@ -896,7 +896,7 @@ export default function FinanceManager() {
   if (!isAuthorized) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="bg-white p-12 rounded-[3rem] shadow-xl border border-gray-100 max-w-lg w-full text-center">
+        <div className="bg-white p-6 sm:p-10 rounded-2xl border border-[#E4E4E7] max-w-lg w-full text-center">
           <div className="w-20 h-20 bg-orange-50 text-orange-500 rounded-3xl flex items-center justify-center mx-auto mb-8">
             <Shield className="w-10 h-10" />
           </div>
@@ -983,7 +983,7 @@ export default function FinanceManager() {
         {/* Row 1: Title + Primary Actions */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">Manajemen Keuangan</h2>
+            <h2 className="text-2xl font-semibold text-[#171717] tracking-tight">Manajemen Keuangan</h2>
             <p className="text-gray-500 text-sm mt-1">Audit arus kas masuk, pengeluaran &amp; tabungan aset warga.</p>
           </div>
 
@@ -1242,7 +1242,7 @@ export default function FinanceManager() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.96 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute left-0 sm:right-0 sm:left-auto top-full mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-gray-100 p-2 z-[60] overflow-hidden"
+                    className="absolute left-0 sm:right-0 sm:left-auto top-full mt-2 w-[min(18rem,calc(100vw-2rem))] bg-white rounded-2xl shadow-xl border border-[#E4E4E7] p-2 z-[60] overflow-hidden"
                   >
                     <div className="px-3 py-2 border-b border-gray-50 text-[10px] font-black uppercase tracking-wider text-gray-400">
                       Opsi Konfigurasi Keuangan

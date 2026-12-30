@@ -216,7 +216,7 @@ export default function AccountRules() {
   if (!isAuthorized) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="bg-white p-12 rounded-[3rem] shadow-xl border border-gray-100 max-w-lg w-full text-center">
+        <div className="bg-white p-6 sm:p-10 rounded-2xl border border-[#E4E4E7] max-w-lg w-full text-center">
           <div className="w-20 h-20 bg-red-50 text-red-500 rounded-3xl flex items-center justify-center mx-auto mb-8">
             <Shield className="w-10 h-10" />
           </div>
@@ -243,7 +243,7 @@ export default function AccountRules() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
+          <h2 className="text-2xl font-semibold text-[#171717] tracking-tight flex items-center gap-2.5">
             <Shield className="w-8 h-8 text-primary" />
             Aturan & Akun Admin
           </h2>
@@ -264,9 +264,9 @@ export default function AccountRules() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* PDF Signatory Settings */}
-        <div className="bg-white p-8 rounded-[2rem] border border-gray-100 shadow-sm">
+        <div className="bg-white p-5 sm:p-6 rounded-xl border border-[#E4E4E7]">
           <div className="flex items-center gap-3 mb-8">
             <FileText className="w-6 h-6 text-primary" />
             <h3 className="font-bold text-gray-900">Identitas Laporan & Penandatangan</h3>
@@ -332,7 +332,7 @@ export default function AccountRules() {
         </div>
 
         {/* Upload TTD & Cap Stempel Settings */}
-        <div className="bg-white p-8 rounded-[2rem] border border-gray-100 shadow-sm flex flex-col justify-between">
+        <div className="bg-white p-5 sm:p-6 rounded-xl border border-[#E4E4E7] flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3 mb-6">
               <Upload className="w-6 h-6 text-primary" />
@@ -507,10 +507,10 @@ export default function AccountRules() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Form Add */}
         <div className="lg:col-span-1">
-          <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-gray-100 lg:sticky lg:top-28">
+          <div className="bg-white rounded-xl p-5 sm:p-6 border border-[#E4E4E7] lg:sticky lg:top-24">
             <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
               <UserPlus className="w-5 h-5 text-primary" />
               Tambah Admin Baru
@@ -597,7 +597,7 @@ export default function AccountRules() {
         {/* List Admin */}
         <div className="lg:col-span-2">
           <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
-            <div className="p-8 border-b border-gray-100 flex items-center justify-between">
+            <div className="p-5 sm:p-6 border-b border-[#E4E4E7] flex items-center justify-between">
               <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-green-500" />
                 Daftar Administrator Aktif
@@ -694,7 +694,7 @@ export default function AccountRules() {
               </table>
             </div>
 
-            <div className="p-8 bg-gray-50/50 flex items-start gap-4">
+            <div className="p-5 sm:p-6 bg-[#FAFAFA] flex items-start gap-4">
               <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
                 <AlertCircle className="w-5 h-5" />
               </div>
@@ -706,7 +706,7 @@ export default function AccountRules() {
           </div>
 
           {/* 1-Click Full Data Backup (JSON Snapshot) */}
-          <div className="mt-6 bg-white rounded-[2rem] border border-gray-100 shadow-sm p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mt-6 bg-white rounded-xl border border-[#E4E4E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-4 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-blue-50 text-primary border border-blue-100 flex items-center justify-center shrink-0">
                 <Database className="w-5 h-5" />

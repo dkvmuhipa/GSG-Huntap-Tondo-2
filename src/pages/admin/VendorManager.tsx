@@ -298,13 +298,13 @@ export default function VendorManager() {
   return (
     <div className="space-y-8 pb-12">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-xl border border-[#E4E4E7]">
         <div>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-black uppercase tracking-wider mb-2">
             <Store className="w-4 h-4" />
             <span>Pemberdayaan Ekonomi Warga</span>
           </div>
-          <h2 className="text-3xl font-black text-gray-900 tracking-tight">Mitra Vendor & UMKM</h2>
+          <h2 className="text-2xl font-semibold text-[#171717] tracking-tight">Mitra Vendor &amp; UMKM</h2>
           <p className="text-gray-500 text-sm mt-1">
             Kelola direktori rekomendasi vendor pesta, katering, tenda, sound system & MUA untuk penyewa gedung.
           </p>
@@ -323,25 +323,25 @@ export default function VendorManager() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
           <span className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Total Mitra Terdaftar</span>
-          <p className="text-3xl font-black text-gray-900">{stats.total}</p>
+          <p className="text-2xl font-mono tabular-nums font-semibold text-[#171717]">{stats.total}</p>
           <span className="text-xs text-gray-500 mt-1 block">Semua kategori layanan</span>
         </div>
 
         <div className="bg-emerald-50/80 border border-emerald-100 p-6 rounded-3xl shadow-sm">
           <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block mb-1">UMKM Warga Huntap</span>
-          <p className="text-3xl font-black text-emerald-900">{stats.huntap}</p>
+          <p className="text-2xl font-mono tabular-nums font-semibold text-emerald-900">{stats.huntap}</p>
           <span className="text-xs text-emerald-700/80 mt-1 block">Warga Huntap Tondo 2</span>
         </div>
 
         <div className="bg-blue-50/80 border border-blue-100 p-6 rounded-3xl shadow-sm">
           <span className="text-[10px] font-black uppercase tracking-wider text-blue-700 block mb-1">Mitra Tayang Aktif</span>
-          <p className="text-3xl font-black text-blue-900">{stats.active}</p>
+          <p className="text-2xl font-mono tabular-nums font-semibold text-blue-900">{stats.active}</p>
           <span className="text-xs text-blue-700/80 mt-1 block">Terverifikasi & Tayang</span>
         </div>
 
         <div className="bg-amber-50/80 border border-amber-100 p-6 rounded-3xl shadow-sm">
           <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 block mb-1">Menunggu Verifikasi</span>
-          <p className="text-3xl font-black text-amber-900">{stats.pending}</p>
+          <p className="text-2xl font-mono tabular-nums font-semibold text-amber-900">{stats.pending}</p>
           <span className="text-xs text-amber-700/80 mt-1 block">Pendaftaran warga baru</span>
         </div>
       </div>
