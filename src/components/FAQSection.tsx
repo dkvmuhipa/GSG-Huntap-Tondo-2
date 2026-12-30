@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { HelpCircle, ChevronDown, MessageCircle } from 'lucide-react';
+import { ChevronDown, MessageCircle } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { formatWaNumber } from '../lib/whatsapp';
 
@@ -38,79 +38,79 @@ export default function FAQSection() {
   const faqs = buildFaqs(config?.heroStatCapacity || '500');
 
   return (
-    <section id="faq" className="py-12 sm:py-16 lg:py-20 bg-[#FCFCFD] border-b border-[#E5E7EB] scroll-mt-28">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-8 sm:mb-12">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#1E40AF] mb-2">
-            <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
-            <span>Pusat bantuan</span>
-          </div>
-          <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E293B] tracking-tight mb-3">
-            Tanya Jawab Seputar Sewa
-          </h2>
-          <p className="text-[#4B5563] text-sm sm:text-base">
-            Beberapa hal yang paling sering ditanyakan oleh calon penyewa gedung.
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          {faqs.map((faq, idx) => (
-            <div 
-              key={idx}
-              className="bg-[#FCFCFD] rounded-2xl border border-[#E5E7EB] overflow-hidden transition-colors hover:border-[#1E40AF]/30"
+    <section id="faq" className="py-20 sm:py-28 bg-[#F7F7F5] scroll-mt-24">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+          {/* Left column: heading + direct help */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-4 space-y-5"
+          >
+            <h2 className="font-display text-[clamp(2rem,3.6vw,3.25rem)] font-medium text-[#111827] leading-[1.02] tracking-[-0.025em]">
+              Tanya Jawab Seputar Sewa
+            </h2>
+            <p className="text-base text-[#374151] leading-relaxed max-w-sm">
+              Hal-hal yang paling sering ditanyakan warga dan calon penyewa sebelum mengajukan reservasi.
+            </p>
+            <a
+              href={`https://wa.me/${adminWaNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#1E40AF] hover:bg-[#1D3A8A] text-white rounded-sm font-medium text-sm transition-colors"
             >
-              <button 
-                onClick={() => setOpenIdx(openIdx === idx ? null : idx)}
-                className="w-full min-h-[44px] px-4 sm:px-6 py-4 sm:py-5 text-left flex items-center justify-between gap-4 group cursor-pointer"
+              <MessageCircle className="w-4 h-4" strokeWidth={1.75} />
+              <span>Hubungi pengurus</span>
+            </a>
+          </motion.div>
+
+          {/* Right column: tonal accordion */}
+          <div className="lg:col-span-8 space-y-2.5">
+            {faqs.map((faq, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                className="bg-[#EFEFEC] rounded-sm overflow-hidden transition-colors hover:bg-[#E7E7E2]"
               >
-                <span className="font-semibold text-[#111827] text-sm sm:text-base leading-snug group-hover:text-[#1E40AF] transition-colors">
-                  {faq.question}
-                </span>
-                <div className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors shrink-0 ${openIdx === idx ? 'bg-[#1E40AF] text-white' : 'bg-[#F1F3F5] text-[#4B5563]'}`}>
-                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${openIdx === idx ? 'rotate-180' : ''}`} />
-                </div>
-              </button>
-              
-              <AnimatePresence>
-                {openIdx === idx && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <div className="px-4 sm:px-6 pb-5 sm:pb-6 pt-1">
-                      <div className="p-4 sm:p-5 bg-[#F8F9FA] rounded-xl border border-[#E5E7EB]">
-                        <p className="text-[#4B5563] text-sm leading-relaxed">
+                <button
+                  type="button"
+                  onClick={() => setOpenIdx(openIdx === idx ? null : idx)}
+                  className="w-full min-h-[56px] px-5 sm:px-7 py-5 text-left flex items-center justify-between gap-4 group cursor-pointer"
+                >
+                  <span className="font-medium text-[#111827] text-base sm:text-lg leading-snug group-hover:text-[#1E40AF] transition-colors">
+                    {faq.question}
+                  </span>
+                  <ChevronDown
+                    className={`w-5 h-5 text-[#374151] shrink-0 transition-transform duration-200 ${
+                      openIdx === idx ? 'rotate-180 text-[#1E40AF]' : ''
+                    }`}
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {openIdx === idx && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <div className="px-5 sm:px-7 pb-6 pt-1">
+                        <p className="text-[#374151] text-base leading-relaxed max-w-[65ch]">
                           {faq.answer}
                         </p>
                       </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-10 sm:mt-12 p-5 sm:p-8 bg-[#FCFCFD] rounded-2xl border border-[#E5E7EB] flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-[#F0FDF4] text-[#16A34A] border border-[#BBF7D0] rounded-xl flex items-center justify-center shrink-0">
-              <MessageCircle className="w-6 h-6" strokeWidth={1.75} />
-            </div>
-            <div className="text-left">
-              <h4 className="text-base sm:text-lg font-semibold text-[#111827]">Masih belum menemukan jawaban?</h4>
-              <p className="text-[#4B5563] text-xs sm:text-sm">Tim pengurus siap membantu Anda secara langsung via WhatsApp.</p>
-            </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            ))}
           </div>
-          <a 
-            href={`https://wa.me/${adminWaNumber}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full md:w-auto min-h-[44px] inline-flex items-center justify-center px-6 py-3 bg-[#1E40AF] hover:bg-[#1D3A8A] text-white rounded-lg font-medium text-xs text-center transition-colors shrink-0"
-          >
-            Hubungi Pengurus
-          </a>
         </div>
       </div>
     </section>

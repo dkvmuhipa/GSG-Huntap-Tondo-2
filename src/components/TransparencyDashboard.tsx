@@ -108,7 +108,7 @@ export default function TransparencyDashboard() {
       }, new Map<string, number>())
   ).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5);
 
-  const COLORS = ['#1E40AF', '#F59E0B', '#10B981', '#EF4444', '#8B5CF6'];
+  const COLORS = ['#1E40AF', '#F59E0B', '#059669', '#DC2626', '#475569'];
 
   const buildTransparencyDoc = async (): Promise<{ doc: jsPDF; filename: string }> => {
     
@@ -580,29 +580,28 @@ export default function TransparencyDashboard() {
   ];
 
   return (
-    <section id="transparansi" className="section-padding bg-[#F8F9FA] border-b border-[#E5E7EB] scroll-mt-28">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-5 sm:gap-6 mb-10 sm:mb-12 text-left">
+    <section id="transparansi" className="py-20 sm:py-28 bg-[#FFFFFF] scroll-mt-24">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 mb-10 sm:mb-12 text-left">
           <div className="max-w-2xl">
-            <span className="text-xs font-medium text-[#1E40AF] block mb-2">Transparansi &amp; akuntabilitas kas</span>
-            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E293B] mb-3 tracking-tight">
+            <h2 className="font-display text-[clamp(2rem,3.8vw,3.5rem)] font-medium text-[#111827] mb-3 leading-[1.02] tracking-[-0.025em]">
               Transparansi Keuangan Warga
             </h2>
-            <p className="text-[#4B5563] text-sm sm:text-base leading-relaxed">
-              Setiap rupiah yang Anda bayarkan tercatat terbuka dalam buku kas dan dialokasikan kembali untuk operasional serta pengembangan aset Gedung Serbaguna.
+            <p className="text-[#374151] text-base leading-relaxed">
+              Setiap rupiah yang Anda bayarkan tercatat terbuka dalam buku kas dan dialokasikan kembali untuk operasional serta pengembangan aset bersama.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
             <div className="flex items-center gap-1 bg-[#F1F3F5] border border-[#E5E7EB] p-1 rounded-xl w-full sm:w-auto">
               <button 
                 onClick={() => setFilterMode('monthly')}
-                className={`flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${filterMode === 'monthly' ? 'bg-[#FCFCFD] text-[#111827] shadow-xs border border-[#E5E7EB]' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                className={`flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-sm text-xs font-medium transition-colors cursor-pointer ${filterMode === 'monthly' ? 'bg-[#FFFFFF] text-[#111827]' : 'text-[#374151] hover:text-[#111827]'}`}
               >
                 Bulanan
               </button>
               <button 
                 onClick={() => setFilterMode('annual')}
-                className={`flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${filterMode === 'annual' ? 'bg-[#FCFCFD] text-[#111827] shadow-xs border border-[#E5E7EB]' : 'text-[#4B5563] hover:text-[#111827]'}`}
+                className={`flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-sm text-xs font-medium transition-colors cursor-pointer ${filterMode === 'annual' ? 'bg-[#FFFFFF] text-[#111827]' : 'text-[#374151] hover:text-[#111827]'}`}
               >
                 Tahunan
               </button>
@@ -631,7 +630,7 @@ export default function TransparencyDashboard() {
                   <select 
                     value={activeYear}
                     onChange={(e: any) => setActiveYear(e.target.value)}
-                    className="w-full bg-transparent border-none text-xs font-mono tabular-nums font-medium text-[#111827] outline-none cursor-pointer appearance-none pr-6"
+                    className="w-full bg-transparent border-none text-xs tabular-nums font-medium text-[#111827] outline-none cursor-pointer appearance-none pr-6"
                   >
                     {Array.from({ length: 5 }).map((_, i) => {
                       const year = (new Date().getFullYear() - i).toString();
@@ -656,24 +655,24 @@ export default function TransparencyDashboard() {
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.08, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                 viewport={{ once: true }}
-                className={`p-5 sm:p-7 rounded-2xl border flex flex-col justify-between gap-5 sm:gap-6 ${
+                className={`p-6 sm:p-8 rounded-sm flex flex-col justify-between gap-6 ${
                   isPrimaryHero
-                    ? 'bg-[#1E40AF] border-[#1E40AF] text-white'
-                    : 'bg-[#FCFCFD] border-[#E5E7EB] text-[#1E293B]'
+                    ? 'bg-[#1E3A8A] text-white'
+                    : 'bg-[#EFEFEC] text-[#111827]'
                 }`}
               >
                 <div>
-                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 sm:mb-5 ${
-                    isPrimaryHero ? 'bg-white/15 text-white' : 'bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]'
+                  <div className={`w-11 h-11 rounded-sm flex items-center justify-center mb-5 ${
+                    isPrimaryHero ? 'bg-white/15 text-white' : 'bg-[#FFFFFF] text-[#1E40AF]'
                   }`}>
                     <stat.icon className="w-5 h-5" strokeWidth={1.75} />
                   </div>
-                  <h3 className={`text-sm font-medium mb-2 ${isPrimaryHero ? 'text-blue-100' : 'text-[#4B5563]'}`}>
-                    {stat.title}
-                  </h3>
-                  <div className={`text-2xl sm:text-4xl font-mono tabular-nums tracking-tight ${isPrimaryHero ? 'font-bold text-white' : 'font-semibold text-[#1E293B]'}`}>
+                  <div className={`text-3xl sm:text-5xl tabular-nums tracking-tight font-display ${isPrimaryHero ? 'font-medium text-white' : 'font-medium text-[#111827]'}`}>
                     {stat.value}
                   </div>
+                  <h3 className={`text-base font-medium mt-2 ${isPrimaryHero ? 'text-blue-100' : 'text-[#111827]'}`}>
+                    {stat.title}
+                  </h3>
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${isPrimaryHero ? 'text-blue-100/90' : 'text-[#4B5563]'}`}>
                   {stat.description}
@@ -708,7 +707,7 @@ export default function TransparencyDashboard() {
                 <div className="pt-2 flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs">
                   <div className="flex items-center gap-2 bg-[#F8F9FA] border border-[#E5E7EB] px-3.5 py-2 rounded-lg text-[#4B5563]">
                     <Sparkles className="w-3.5 h-3.5 text-[#1E40AF] shrink-0" />
-                    <span>Sumber: <strong className="text-[#111827] font-mono tabular-nums">{(config?.devFundRate ?? 0.2) * 100}%</strong> alokasi otomatis sewa gedung</span>
+                    <span>Sumber: <strong className="text-[#111827] tabular-nums">{(config?.devFundRate ?? 0.2) * 100}%</strong> alokasi otomatis sewa gedung</span>
                   </div>
                   <div className="flex items-center gap-2 bg-[#F8F9FA] border border-[#E5E7EB] px-3.5 py-2 rounded-lg text-[#4B5563]">
                     <TrendingUp className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
@@ -716,7 +715,7 @@ export default function TransparencyDashboard() {
                       {devGoalRemaining === 0 ? (
                         <strong className="text-[#15803D]">Target tercapai 100% — siap eksekusi pengadaan</strong>
                       ) : (
-                        <>Kurang <strong className="text-[#111827] font-mono tabular-nums">Rp {Math.floor(devGoalRemaining).toLocaleString('id-ID')}</strong> menuju target</>
+                        <>Kurang <strong className="text-[#111827] tabular-nums">Rp {Math.floor(devGoalRemaining).toLocaleString('id-ID')}</strong> menuju target</>
                       )}
                     </span>
                   </div>
@@ -727,13 +726,13 @@ export default function TransparencyDashboard() {
                 <div className="flex justify-between items-end mb-4 gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-[#4B5563] mb-1">Dana Saving Terkumpul</p>
-                    <p className="text-xl sm:text-2xl font-mono tabular-nums font-semibold text-[#111827] truncate">
+                    <p className="text-xl sm:text-2xl tabular-nums font-semibold text-[#111827] truncate">
                       Rp {Math.floor(Math.max(0, totalDevFund)).toLocaleString('id-ID')}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-xs text-[#6B7280] mb-1">Target Dana</p>
-                    <p className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-[#4B5563]">
+                    <p className="text-xs sm:text-sm tabular-nums font-semibold text-[#4B5563]">
                       Rp {Math.floor(devGoalTarget).toLocaleString('id-ID')}
                     </p>
                   </div>
@@ -750,7 +749,7 @@ export default function TransparencyDashboard() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+                <div className="flex items-center justify-between text-xs tabular-nums">
                   <span className="font-semibold text-[#1E40AF]">{devGoalProgress.toFixed(1)}% terkumpul</span>
                   <span className="text-[#6B7280]">
                     {devGoalProgress >= 100 ? 'Tercapai' : devGoalProgress >= 50 ? 'Tahap akumulasi akhir' : 'Tahap pengumpulan'}
@@ -819,7 +818,7 @@ export default function TransparencyDashboard() {
                         <div key={cat.name} className="space-y-1.5">
                           <div className="flex items-baseline justify-between gap-2 text-xs">
                             <span className="font-medium text-[#111827] truncate">{cat.name}</span>
-                            <span className="font-mono tabular-nums font-semibold text-[#111827] shrink-0">
+                            <span className="tabular-nums font-semibold text-[#111827] shrink-0">
                               Rp {Number(cat.value || 0).toLocaleString('id-ID')}
                             </span>
                           </div>
@@ -830,7 +829,7 @@ export default function TransparencyDashboard() {
                                 style={{ width: `${pctWidth}%` }}
                               />
                             </div>
-                            <span className="text-[11px] font-mono tabular-nums text-[#6B7280] w-9 text-right">
+                            <span className="text-[11px] tabular-nums text-[#6B7280] w-9 text-right">
                               {sharePct}%
                             </span>
                           </div>
@@ -841,9 +840,9 @@ export default function TransparencyDashboard() {
                 </div>
               )}
             </div>
-            <div className="mt-6 pt-4 border-t border-[#E5E7EB] flex items-center justify-between text-xs text-[#6B7280]">
+            <div className="mt-6 pt-4 bg-[#EFEFEC] -mx-5 sm:-mx-7 -mb-5 sm:-mb-7 px-5 sm:px-7 py-3.5 rounded-b-sm flex items-center justify-between text-[13px] text-[#52525B]">
               <span>Periode aktif</span>
-              <span className="font-mono tabular-nums font-medium text-[#111827]">
+              <span className="tabular-nums font-medium text-[#111827]">
                 {activeMonth === 'all' ? (filterMode === 'annual' ? activeYear : 'Semua bulan') : activeMonth}
               </span>
             </div>
@@ -858,7 +857,7 @@ export default function TransparencyDashboard() {
           <div className="flex-1 min-w-0">
             <h4 className="font-semibold text-[#111827] text-base sm:text-lg mb-1" id="trust-guarantee">Jaminan Kepercayaan Warga</h4>
             <p className="text-[#4B5563] text-xs sm:text-sm leading-relaxed">
-              Setiap biaya sewa yang Anda bayarkan, <span className="font-mono tabular-nums font-semibold text-[#1E40AF]">{(config?.devFundRate ?? 0.2) * 100}%</span> dialokasikan langsung untuk pemeliharaan fasilitas gedung sebagai aset bersama warga Huntap Tondo 2.
+              Setiap biaya sewa yang Anda bayarkan, <span className="tabular-nums font-semibold text-[#1E40AF]">{(config?.devFundRate ?? 0.2) * 100}%</span> dialokasikan langsung untuk pemeliharaan fasilitas gedung sebagai aset bersama warga Huntap Tondo 2.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto shrink-0">
@@ -889,8 +888,9 @@ export default function TransparencyDashboard() {
           </div>
         </div>
 
-        {/* Budget Insight for Citizens */}
-        <div className="bg-[#FCFCFD] border border-[#E5E7EB] border-l-4 border-l-[#059669] rounded-2xl p-5 sm:p-7 mb-8 sm:mb-10">
+        {/* Budget Insight for Citizens — hidden when neither budget nor expense exists */}
+        {(Number(config?.monthlyBudget) > 0 || currentMonthOpsExpense > 0) && (
+        <div className="bg-[#EFEFEC] rounded-sm p-6 sm:p-8 mb-8 sm:mb-10">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 sm:gap-8">
             <div className="max-w-md min-w-0">
               <div className="flex items-center gap-2.5 mb-3">
@@ -911,11 +911,11 @@ export default function TransparencyDashboard() {
               <div className="flex justify-between items-end mb-4 gap-2">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-[#4B5563] mb-1">Realisasi Penyerapan</p>
-                  <p className="text-xl sm:text-3xl font-mono tabular-nums font-semibold text-[#111827] truncate">Rp {currentMonthOpsExpense.toLocaleString('id-ID')}</p>
+                  <p className="text-xl sm:text-3xl tabular-nums font-semibold text-[#111827] truncate">Rp {currentMonthOpsExpense.toLocaleString('id-ID')}</p>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-xs text-[#6B7280] mb-1">Target Anggaran</p>
-                  <p className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-[#4B5563]">Rp {(config?.monthlyBudget || 0).toLocaleString('id-ID')}</p>
+                  <p className="text-xs sm:text-sm tabular-nums font-semibold text-[#4B5563]">Rp {(config?.monthlyBudget || 0).toLocaleString('id-ID')}</p>
                 </div>
               </div>
               
@@ -929,7 +929,7 @@ export default function TransparencyDashboard() {
                 />
               </div>
               
-              <div className="flex justify-between text-xs font-mono tabular-nums">
+              <div className="flex justify-between text-xs tabular-nums">
                 <span className={`font-semibold ${budgetProgress > 100 ? 'text-[#B91C1C]' : 'text-[#15803D]'}`}>
                   {budgetProgress > 100 ? 'Melebihi anggaran' : 'Dalam batas target'}
                 </span>
@@ -938,10 +938,11 @@ export default function TransparencyDashboard() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Recent Activity Table / Mobile Ledger */}
-        <div className="bg-[#FCFCFD] rounded-2xl border border-[#E5E7EB] overflow-hidden mb-4 sm:mb-8">
-          <div className="px-4 sm:px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div className="bg-[#FFFFFF] rounded-sm overflow-hidden mb-4 sm:mb-8" data-ui>
+          <div className="px-4 sm:px-6 py-4 bg-[#EFEFEC] flex items-center justify-between">
             <h4 className="font-semibold text-[#111827] text-sm">Catatan Mutasi Kas Terbaru</h4>
             <LayoutGrid className="w-4 h-4 text-[#6B7280]" />
           </div>
@@ -958,11 +959,11 @@ export default function TransparencyDashboard() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold text-[#111827] leading-snug">{t.source}</p>
-                      <span className="text-[11px] font-mono tabular-nums text-[#6B7280] block mt-0.5">
+                      <span className="text-[11px] tabular-nums text-[#6B7280] block mt-0.5">
                         {t.date} · {displayCategory(t.category)}
                       </span>
                     </div>
-                    <div className="text-right shrink-0 font-mono tabular-nums">
+                    <div className="text-right shrink-0 tabular-nums">
                       {t.type === 'reallocation' ? (
                         <span className="text-xs font-medium text-[#B45309]">Penyesuaian</span>
                       ) : (
@@ -973,7 +974,7 @@ export default function TransparencyDashboard() {
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="text-[10px] font-mono text-[#1E40AF] px-1.5 py-0.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded">
+                    <span className="text-[10px] text-[#1E40AF] px-1.5 py-0.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded">
                       {t.paymentMethod === 'cash' ? 'Tunai' : t.paymentMethod === 'qris' ? 'QRIS' : 'Transfer'}
                     </span>
                     <span className={`text-[11px] font-medium ${
@@ -1002,14 +1003,14 @@ export default function TransparencyDashboard() {
               <tbody className="divide-y divide-[#E5E7EB]">
                 {filteredTransactions.slice(0, activeMonth === 'all' ? 5 : 20).map((t) => (
                   <tr key={t.id} className="hover:bg-[#F8F9FA]/80 transition-colors">
-                    <td className="px-6 py-4 text-xs font-mono tabular-nums text-[#4B5563] whitespace-nowrap">{t.date}</td>
+                    <td className="px-6 py-4 text-xs tabular-nums text-[#4B5563] whitespace-nowrap">{t.date}</td>
                     <td className="px-6 py-4">
                       <p className="text-xs font-semibold text-[#111827]">{t.source}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-[11px] text-[#6B7280]">
                           {displayCategory(t.category)}
                         </span>
-                        <span className="text-[10px] font-mono text-[#1E40AF] px-1.5 py-0.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded">
+                        <span className="text-[10px] text-[#1E40AF] px-1.5 py-0.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded">
                           {t.paymentMethod === 'cash' ? 'Tunai' : t.paymentMethod === 'qris' ? 'QRIS' : 'Transfer'}
                         </span>
                       </div>
@@ -1022,7 +1023,7 @@ export default function TransparencyDashboard() {
                         {t.type === 'income' ? 'Masuk' : t.type === 'reallocation' ? 'Realokasi' : 'Keluar'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right font-mono tabular-nums whitespace-nowrap">
+                    <td className="px-6 py-4 text-right tabular-nums whitespace-nowrap">
                       {t.type === 'reallocation' ? (
                         <span className="text-xs font-medium text-[#B45309]">Penyesuaian</span>
                       ) : (

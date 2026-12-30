@@ -11,117 +11,87 @@ interface HeroProps {
 export default function Hero({ onOpenBooking }: HeroProps) {
   const config = useAppStore(state => state.config);
 
-  const badgeLocation = config?.heroBadgeLocation || BRAND_NAME;
-  const badgeCategory = config?.heroBadgeCategory || 'Gedung Serbaguna Warga, Palu';
-  const title = config?.heroTitle || 'Ruang warga terpadu,';
-  const subtitle = config?.heroSubtitle || 'tercatat rapi dan terbuka.';
   const tagline =
     config?.heroTagline ||
     'Pusat kegiatan warga Huntap Tondo 2 yang dikelola secara mandiri, transparan, dan terbuka untuk umum.';
   const imageUrl = config?.heroImageUrl || '/hero-gsg-tondo2.webp';
-  const imageCaption = config?.heroImageCaption || 'Aula utama serbaguna Huntap Tondo 2';
-  const statCapacity = String(config?.heroStatCapacity || '').trim();
-  const statAudio = String(config?.heroStatAudio || '').trim();
-  const statTransparency = String(config?.heroStatTransparency || '').trim();
-  const heroStats = [
-    statCapacity ? { value: statCapacity, label: 'Kapasitas tamu', highlight: false } : null,
-    statAudio ? { value: statAudio, label: 'Tata suara', highlight: false } : null,
-    statTransparency ? { value: statTransparency, label: 'Kas terbuka', highlight: true } : null,
-  ].filter(Boolean) as Array<{ value: string; label: string; highlight: boolean }>;
+  const statCapacity = String(config?.heroStatCapacity || '500').trim();
+  const displayHours = String(config?.contactHours || '08:00–22:00 WITA').trim();
 
   return (
-    <section className="relative pt-28 sm:pt-36 lg:pt-40 pb-12 sm:pb-20 bg-[#F8F9FA] border-b border-[#E5E7EB]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
-          {/* LEFT COLUMN: CIVIC THESIS & TWO ACTIONS */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6 text-left min-w-0"
-          >
-            <p className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-xs font-semibold text-[#1E40AF] mb-4">
-              {badgeLocation} · {badgeCategory}
-            </p>
+    <section className="relative pt-16 min-h-[calc(100dvh-4rem)] lg:min-h-[100dvh] w-full flex flex-col justify-end overflow-hidden bg-[#0F172A]">
+      {/* Signature Shutter Image: full-bleed hall photograph */}
+      <motion.div
+        initial={{ clipPath: 'inset(0 0 100% 0)' }}
+        animate={{ clipPath: 'inset(0 0 0% 0)' }}
+        transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
+        className="absolute inset-0 z-0"
+      >
+        <motion.img
+          src={imageUrl}
+          alt={`${BRAND_NAME} — ${OFFICIAL_LEGAL_NAME}, Kota Palu`}
+          fetchPriority="high"
+          initial={{ scale: 1.08 }}
+          animate={{ scale: [1.08, 1, 1.03] }}
+          transition={{
+            duration: 18,
+            times: [0, 0.08, 1],
+            ease: 'easeOut',
+          }}
+          className="w-full h-full object-cover object-[72%_center] sm:object-center"
+          referrerPolicy="no-referrer"
+        />
+      </motion.div>
 
-            <h1 className="font-display text-[clamp(2rem,7.2vw,3.75rem)] font-extrabold leading-[1.08] sm:leading-[1.04] tracking-tight text-[#1E293B] mb-4 sm:mb-5">
-              {title}{' '}
-              <span className="block text-[#1E40AF]">{subtitle.replace(/\.$/, '')}</span>
+      {/* Neutral bottom-only scrim for legible display type (taste-skill-ignore) */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-10 pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(to top, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.42) 42%, rgba(15, 23, 42, 0.08) 72%, rgba(15, 23, 42, 0.12) 100%)',
+        }}
+      />
+
+      {/* Monumental title anchored at bottom edge */}
+      <div className="relative z-20 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pb-10 sm:pb-14 lg:pb-16 pt-28">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-12"
+        >
+          <div className="max-w-4xl min-w-0">
+            <h1 className="font-display text-[clamp(2.6rem,8.4vw,6.25rem)] font-medium leading-[0.94] tracking-[-0.03em] text-white">
+              {BRAND_NAME}
             </h1>
-
-            <p className="text-sm sm:text-base lg:text-lg text-[#4B5563] mb-6 sm:mb-8 max-w-[34rem] leading-relaxed font-normal">
+            <p className="mt-4 sm:mt-5 text-base sm:text-lg text-white/90 max-w-2xl leading-relaxed font-normal">
               {tagline}
             </p>
+            <p className="mt-3 text-sm text-white/80 tabular-nums">
+              {OFFICIAL_LEGAL_NAME}, Kota Palu · Kapasitas {statCapacity} tamu · {displayHours}
+            </p>
+          </div>
 
-            {/* Primary & Secondary Action Row + Quiet Inline Link */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-4">
-              <button
-                type="button"
-                onClick={onOpenBooking}
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#1E40AF] hover:bg-[#1D3A8A] active:scale-[0.98] text-white px-6 py-3 rounded-[10px] font-medium text-sm transition-[background-color,transform] duration-150 cursor-pointer"
-              >
-                <Calendar className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span>Ajukan sewa gedung</span>
-                <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              </button>
+          <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenBooking}
+              className="min-h-[48px] inline-flex items-center justify-center gap-2.5 bg-[#1E40AF] hover:bg-[#1D3A8A] active:scale-[0.98] text-white px-7 py-3.5 rounded-sm font-medium text-sm sm:text-base transition-[background-color,transform] duration-150 cursor-pointer whitespace-nowrap"
+            >
+              <Calendar className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span>Ajukan sewa gedung</span>
+              <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            </button>
 
-              <a
-                href="#jadwal"
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center bg-[#F1F3F5] hover:bg-[#E5E7EB] active:scale-[0.98] text-[#111827] border border-[#E5E7EB] px-5 py-3 rounded-[10px] font-medium text-sm transition-[background-color,transform] duration-150 cursor-pointer"
-              >
-                Cek jadwal &amp; lacak
-              </a>
-            </div>
-
-            <div className="mb-8 sm:mb-10">
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event('activate-tracking-tab'))}
-                className="min-h-[36px] inline-flex items-center text-xs font-medium text-[#1E40AF] hover:underline cursor-pointer text-left"
-              >
-                Sudah punya kode booking? Lacak pas reservasi →
-              </button>
-            </div>
-
-            {/* Civic Specification Strip */}
-            {heroStats.length > 0 && (
-              <div className={`grid gap-2.5 sm:gap-4 pt-5 sm:pt-6 border-t border-[#E5E7EB] max-w-md text-left ${heroStats.length === 1 ? 'grid-cols-1' : heroStats.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                {heroStats.map((stat, idx) => (
-                  <div key={stat.label} className={`min-w-0 ${idx > 0 ? 'border-l border-[#E5E7EB] pl-2.5 sm:pl-4' : ''}`}>
-                    <span className={`font-mono tabular-nums text-lg sm:text-2xl font-bold block leading-tight ${stat.highlight ? 'text-[#1E40AF]' : 'text-[#1E293B]'}`}>
-                      {stat.value}
-                    </span>
-                    <span className="text-[11px] sm:text-xs text-[#6B7280] mt-1 block">{stat.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </motion.div>
-
-          {/* RIGHT COLUMN: SINGLE CLEAN ARCHITECTURAL VISUAL */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6 min-w-0"
-          >
-            <figure className="rounded-2xl overflow-hidden bg-[#FCFCFD] border border-[#E5E7EB] shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-              <div className="aspect-[16/10] w-full overflow-hidden bg-[#F1F3F5]">
-                <img
-                  src={imageUrl}
-                  alt={`${BRAND_NAME} — ${OFFICIAL_LEGAL_NAME}, Palu`}
-                  fetchPriority="high"
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <figcaption className="px-4 sm:px-5 py-3 bg-[#FCFCFD] border-t border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 text-xs">
-                <span className="text-[#4B5563] line-clamp-2 sm:truncate">{imageCaption}</span>
-                <span className="font-mono text-[#6B7280] shrink-0">Aula utama</span>
-              </figcaption>
-            </figure>
-          </motion.div>
-        </div>
+            <a
+              href="#jadwal"
+              className="min-h-[44px] inline-flex items-center justify-center lg:justify-end text-sm font-medium text-white hover:text-[#FCD34D] transition-colors cursor-pointer px-1"
+            >
+              Cek jadwal &amp; lacak reservasi →
+            </a>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

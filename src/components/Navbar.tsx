@@ -122,24 +122,22 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
 
   return (
     <nav
-      className={`w-full transition-colors duration-150 ${
-        scrolled
-          ? 'bg-[#FCFCFD]/95 backdrop-blur-sm border-b border-[#E5E7EB] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
-          : 'bg-[#FCFCFD] border-b border-[#E5E7EB]'
+      className={`w-full transition-colors duration-200 ${
+        scrolled ? 'bg-[#FFFFFF]' : 'bg-[#F7F7F5]'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
         <div className="flex justify-between items-center h-16 gap-3 sm:gap-4">
-          {/* Quiet Brand Wordmark + Flat Mark */}
-          <Link to="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0 group">
-            <div className="w-8 h-8 bg-[#1E40AF] rounded-lg flex items-center justify-center shrink-0">
-              <Building2 className="text-white w-4 h-4" strokeWidth={1.5} />
+          {/* Quiet Brand Wordmark */}
+          <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
+            <div className="w-8 h-8 bg-[#1E40AF] rounded-sm flex items-center justify-center shrink-0">
+              <Building2 className="text-white w-4 h-4" strokeWidth={1.75} />
             </div>
             <div className="flex flex-col min-w-0 text-left">
-              <span className="text-[15px] sm:text-base font-bold tracking-tight text-[#1E293B] truncate leading-none">
+              <span className="font-display text-base sm:text-lg font-medium tracking-tight text-[#111827] truncate leading-none">
                 {BRAND_NAME}
               </span>
-              <span className="text-[11px] sm:text-xs font-normal text-[#6B7280] truncate mt-1 leading-none">
+              <span className="text-[13px] font-normal text-[#52525B] truncate mt-0.5 leading-none hidden sm:block">
                 {BRAND_SUBTITLE}
               </span>
             </div>
@@ -250,7 +248,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             <button
               type="button"
               onClick={onOpenBooking}
-              className="hidden sm:inline-flex h-10 px-4 rounded-lg bg-[#1E40AF] hover:bg-[#1D3A8A] active:scale-[0.98] text-white text-sm font-medium transition-[background-color,transform] duration-150 items-center justify-center cursor-pointer shrink-0 whitespace-nowrap"
+              className="hidden sm:inline-flex h-10 px-5 rounded-sm bg-[#1E40AF] hover:bg-[#1D3A8A] active:scale-[0.98] text-white text-sm font-medium transition-[background-color,transform] duration-150 items-center justify-center cursor-pointer shrink-0 whitespace-nowrap"
             >
               Ajukan sewa
             </button>
@@ -276,7 +274,7 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:hidden bg-[#FCFCFD] border-b border-[#E5E7EB] px-4 shadow-[0_8px_24px_rgba(0,0,0,0.06)] max-h-[calc(100dvh-6rem)] overflow-y-auto"
+            className="lg:hidden bg-[#FFFFFF] px-4 max-h-[calc(100dvh-6rem)] overflow-y-auto"
           >
             <div className="py-4 space-y-1">
               {[...primaryNavLinks, ...moreNavLinks].map((link) => {

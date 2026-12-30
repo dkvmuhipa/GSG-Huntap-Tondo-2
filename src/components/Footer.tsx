@@ -1,4 +1,4 @@
-import { Building2, Mail, Phone, MapPin, Instagram, Facebook } from 'lucide-react';
+import { Mail, Phone, MapPin, Instagram, Facebook } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import { DEFAULT_ADMIN_WA_PHONE, formatWaNumber } from '../lib/whatsapp';
@@ -17,34 +17,21 @@ export default function Footer() {
   const facebookUrl = String(config?.socialFacebook || '').trim();
 
   return (
-    <footer className="bg-[#1E3A8A] text-white border-t border-[#172554] pt-12 sm:pt-16 pb-28 md:pb-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 mb-10 sm:mb-12">
-          <div className="col-span-1 sm:col-span-2 lg:col-span-2">
-            <div className="flex items-center gap-3 mb-4 sm:mb-5">
-              <div className="w-8 h-8 bg-white text-[#1E40AF] rounded-lg flex items-center justify-center shrink-0">
-                <Building2 className="text-[#1E40AF] w-4 h-4" strokeWidth={1.5} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-base font-bold tracking-tight text-white leading-tight">
-                  {BRAND_NAME}
-                </span>
-                <span className="text-xs text-blue-200 leading-tight mt-0.5">
-                  {OFFICIAL_LEGAL_NAME}
-                </span>
-              </div>
-            </div>
-            <p className="text-sm text-blue-100/90 max-w-sm mb-6 leading-relaxed">
-              Dikelola secara mandiri dan terbuka oleh pengurus Gedung Serbaguna Huntap Tondo 2 untuk mendukung kegiatan sosial, pernikahan, dan pertemuan warga Kota Palu.
+    <footer className="bg-[#0F172A] text-white pt-16 sm:pt-24 pb-28 md:pb-12 overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 mb-16 sm:mb-24">
+          <div className="sm:col-span-2 lg:col-span-5">
+            <p className="text-base sm:text-lg text-slate-200 max-w-md leading-relaxed">
+              Dikelola secara mandiri dan terbuka oleh seluruh warga {OFFICIAL_LEGAL_NAME} untuk kegiatan sosial, pernikahan, keagamaan, dan pertemuan bersama di Kota Palu.
             </p>
             {(instagramUrl || facebookUrl) && (
-              <div className="flex gap-3">
+              <div className="flex gap-3 mt-6">
                 {instagramUrl && (
                   <a
                     href={instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 bg-white/10 border border-white/15 rounded-lg flex items-center justify-center text-blue-100 hover:text-white hover:bg-white/20 transition-colors"
+                    className="w-10 h-10 bg-white/10 rounded-sm flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/20 transition-colors"
                     aria-label="Instagram"
                   >
                     <Instagram className="w-4 h-4" strokeWidth={1.5} />
@@ -55,7 +42,7 @@ export default function Footer() {
                     href={facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 bg-white/10 border border-white/15 rounded-lg flex items-center justify-center text-blue-100 hover:text-white hover:bg-white/20 transition-colors"
+                    className="w-10 h-10 bg-white/10 rounded-sm flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/20 transition-colors"
                     aria-label="Facebook"
                   >
                     <Facebook className="w-4 h-4" strokeWidth={1.5} />
@@ -65,58 +52,66 @@ export default function Footer() {
             )}
           </div>
 
-          <div>
-            <h4 className="text-sm font-semibold text-white mb-4 sm:mb-5">Kontak admin</h4>
+          <div className="lg:col-span-3">
+            <h4 className="text-sm font-semibold text-white mb-4">Kontak pengelola</h4>
             <ul className="space-y-3">
               <li>
                 <a
                   href={`https://wa.me/${waNumber}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 text-sm text-blue-100 hover:text-white transition-colors min-w-0"
+                  className="flex items-center gap-2.5 text-sm sm:text-base text-slate-300 hover:text-white transition-colors min-w-0"
                 >
-                  <Phone className="w-4 h-4 text-blue-200 shrink-0" strokeWidth={1.5} />
-                  <span className="truncate font-mono tabular-nums">{displayPhone}</span>
+                  <Phone className="w-4 h-4 text-slate-400 shrink-0" strokeWidth={1.5} />
+                  <span className="truncate tabular-nums">{displayPhone}</span>
                 </a>
               </li>
               <li>
                 <a
                   href={`mailto:${displayEmail}`}
-                  className="flex items-center gap-2.5 text-sm text-blue-100 hover:text-white transition-colors min-w-0"
+                  className="flex items-center gap-2.5 text-sm sm:text-base text-slate-300 hover:text-white transition-colors min-w-0"
                 >
-                  <Mail className="w-4 h-4 text-blue-200 shrink-0" strokeWidth={1.5} />
+                  <Mail className="w-4 h-4 text-slate-400 shrink-0" strokeWidth={1.5} />
                   <span className="truncate">{displayEmail}</span>
                 </a>
               </li>
             </ul>
           </div>
 
-          <div>
-            <h4 className="text-sm font-semibold text-white mb-4 sm:mb-5">Lokasi</h4>
-            <div className="flex items-start gap-2.5 text-blue-100">
-              <MapPin className="w-4 h-4 text-blue-200 shrink-0 mt-0.5" strokeWidth={1.5} />
+          <div className="lg:col-span-4">
+            <h4 className="text-sm font-semibold text-white mb-4">Alamat gedung</h4>
+            <div className="flex items-start gap-2.5 text-slate-300">
+              <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-1" strokeWidth={1.5} />
               <div>
-                <p className="text-sm leading-relaxed">{displayAddress}</p>
+                <p className="text-sm sm:text-base leading-relaxed">{displayAddress}</p>
                 <a
                   href={mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block mt-3 text-[#FCD34D] text-xs font-medium hover:underline"
+                  className="inline-block mt-3 text-[#FCD34D] text-sm font-medium hover:underline"
                 >
-                  Buka Google Maps
+                  Buka Google Maps →
                 </a>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="border-t border-white/15 pt-6 sm:pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs text-blue-200">
+        {/* Designed close: monumental wordmark across the width */}
+        <p className="font-display text-[clamp(2.4rem,8.5vw,7.5rem)] font-medium leading-[0.9] tracking-[-0.03em] text-white/95 select-none mb-8">
+          {BRAND_NAME}
+        </p>
+
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-[13px] text-slate-400">
           <p>© {new Date().getFullYear()} {OFFICIAL_LEGAL_NAME}, Kota Palu.</p>
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+          <div className="flex flex-wrap items-center gap-6">
+            <Link to="/rules" className="hover:text-white transition-colors">
+              Aturan &amp; prosedur
+            </Link>
             <Link to="/login" className="hover:text-white transition-colors">
               Portal pengurus
             </Link>
-            <span>Pengelola: Warga Huntap Tondo 2</span>
+            <span>Milik bersama warga Huntap Tondo 2</span>
           </div>
         </div>
       </div>

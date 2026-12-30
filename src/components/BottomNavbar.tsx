@@ -29,7 +29,7 @@ export default function BottomNavbar({ onOpenBooking }: BottomNavbarProps) {
     <div id="bottom-navbar" className="md:hidden fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
       <nav
         aria-label="Navigasi bawah"
-        className="bg-[#FCFCFD]/95 backdrop-blur-sm border-t border-[#E5E7EB] shadow-[0_-4px_16px_rgba(0,0,0,0.04)] pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-around pointer-events-auto"
+        className="bg-[#FFFFFF] border-t border-[#E5E7EB] pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-around pointer-events-auto"
       >
         {navItems.map((item) => {
           if (item.isAction) {
