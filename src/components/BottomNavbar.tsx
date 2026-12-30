@@ -15,7 +15,7 @@ export default function BottomNavbar({ onOpenBooking }: BottomNavbarProps) {
     { name: 'Beranda', icon: Home, href: '/' },
     { name: 'Jadwal', icon: Calendar, href: '/#jadwal' },
     { name: 'Booking', icon: Plus, isAction: true },
-    { name: 'Galeri', icon: ImageIcon, href: '/#galeri' },
+    { name: 'Galeri', icon: ImageIcon, href: '/galeri' },
     { name: 'Aturan', icon: FileText, href: '/rules' },
   ];
 

@@ -66,19 +66,19 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
     { name: 'Jadwal', href: '/#jadwal', icon: CalendarCheck },
     { name: 'Lacak sewa', href: '/#lacak', icon: Search },
     { name: 'Fasilitas & tarif', href: '/#fasilitas', icon: Building2 },
-    { name: 'Transparansi kas', href: '/#transparansi', icon: PieChart },
+    { name: 'Transparansi kas', href: '/transparansi', icon: PieChart },
   ];
 
   const moreNavLinks = [
     {
-      name: 'Galeri gedung',
-      href: '/#galeri',
+      name: 'Galeri & ulasan',
+      href: '/galeri',
       icon: ImageIcon,
-      desc: 'Dokumentasi fasilitas dan kegiatan warga'
+      desc: 'Dokumentasi kegiatan & testimoni warga'
     },
     {
       name: 'Mitra UMKM warga',
-      href: '/#mitra-vendor',
+      href: '/mitra',
       icon: Store,
       desc: 'Katering, dekorasi, dan tata suara lokal'
     },
@@ -91,14 +91,11 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
   ];
 
   const isLinkActive = (href: string) => {
-    if (href === '/rules') {
-      return location.pathname === '/rules';
-    }
     if (href.startsWith('/#')) {
       const hash = href.replace('/', '');
       return location.pathname === '/' && location.hash === hash;
     }
-    return false;
+    return location.pathname === href;
   };
 
   const handleNavClick = (href: string) => {

@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { BrowserRouter, Routes, Route, Outlet, useOutletContext, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet, useOutletContext, useLocation, useNavigate } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import Navbar from './components/Navbar';
 import BottomNavbar from './components/BottomNavbar';
@@ -13,6 +13,8 @@ import AvailabilityWidget from './components/AvailabilityWidget';
 import FacilitiesGrid from './components/FacilitiesGrid';
 import AnnouncementTicker from './components/AnnouncementTicker';
 import Footer from './components/Footer';
+import FinanceSummaryBand from './components/FinanceSummaryBand';
+import PublicSubpageWrapper from './components/ui/PublicSubpageWrapper';
 import PageLoader from './components/ui/PageLoader';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import MaintenancePage from './components/ui/MaintenancePage';
@@ -107,12 +109,9 @@ function LandingPage() {
       <Hero onOpenBooking={() => openBooking()} />
       <AvailabilityWidget onOpenBooking={openBooking} />
       <FacilitiesGrid onOpenBooking={(pkg) => openBooking(pkg)} />
+      <FinanceSummaryBand />
       <React.Suspense fallback={<div className="py-12" />}>
-        <TransparencyDashboard />
-        <GallerySection />
-        <VendorSection />
         <FAQSection />
-        <FeedbackSection />
         <ContactSection />
       </React.Suspense>
     </main>
@@ -121,10 +120,23 @@ function LandingPage() {
 
 import { useAppStore } from './store/useAppStore';
 
+const HASH_ROUTE_REDIRECTS: Record<string, string> = {
+  '#transparansi': '/transparansi',
+  '#mitra-vendor': '/mitra',
+  '#galeri': '/galeri',
+  '#feedback': '/galeri#feedback',
+};
+
 function ScrollManager() {
   const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
 
   React.useEffect(() => {
+    if (pathname === '/' && hash && HASH_ROUTE_REDIRECTS[hash]) {
+      navigate(HASH_ROUTE_REDIRECTS[hash], { replace: true });
+      return;
+    }
+
     if (hash) {
       const timer = setTimeout(() => {
         const id = hash.replace('#', '');
@@ -137,7 +149,7 @@ function ScrollManager() {
     } else {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
-  }, [pathname, hash]);
+  }, [pathname, hash, navigate]);
 
   return null;
 }
@@ -161,6 +173,31 @@ export default function App() {
         <Routes>
           <Route element={<MainLayout />}>
             <Route path="/" element={<LandingPage />} />
+            <Route
+              path="/transparansi"
+              element={
+                <PublicSubpageWrapper>
+                  <TransparencyDashboard />
+                </PublicSubpageWrapper>
+              }
+            />
+            <Route
+              path="/mitra"
+              element={
+                <PublicSubpageWrapper>
+                  <VendorSection />
+                </PublicSubpageWrapper>
+              }
+            />
+            <Route
+              path="/galeri"
+              element={
+                <PublicSubpageWrapper>
+                  <GallerySection />
+                  <FeedbackSection />
+                </PublicSubpageWrapper>
+              }
+            />
             <Route path="/rules" element={<RulesProcedures />} />
           </Route>
           <Route path="/login" element={<Login />} />

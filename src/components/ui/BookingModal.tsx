@@ -1139,7 +1139,7 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
                             </div>
                           </div>
                           <a
-                            href="/#mitra-vendor"
+                            href="/mitra"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0 shadow-sm flex items-center gap-1 transition-colors"
