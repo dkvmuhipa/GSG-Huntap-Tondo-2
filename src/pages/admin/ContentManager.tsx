@@ -293,7 +293,7 @@ export default function ContentManager() {
               <label className="block text-xs font-medium text-[#737373] mb-3 flex items-center justify-between">
                 <span>Mode Kontrol</span>
                 <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${config?.manualStatus === 'maintenance' ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]' : 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]'}`}>
-                  {config?.manualStatus === 'maintenance' ? 'Terkunci: Maintenance' : 'Otomatis: Berdasarkan Booking'}
+                  {config?.manualStatus === 'maintenance' ? 'Gedung Tutup / Renovasi' : 'Otomatis: Berdasarkan Booking'}
                 </span>
               </label>
 
@@ -311,7 +311,7 @@ export default function ContentManager() {
                   className={`p-4 rounded-xl border transition-colors flex flex-col items-center gap-2 cursor-pointer ${config?.manualStatus === 'maintenance' ? 'border-[#D97706] bg-[#FFFBEB]' : 'border-[#E4E4E7] bg-white hover:bg-[#FAFAFA]'}`}
                 >
                   <AlertCircle className={`w-5 h-5 ${config?.manualStatus === 'maintenance' ? 'text-[#B45309]' : 'text-[#A1A1AA]'}`} />
-                  <span className="text-xs font-medium text-[#171717]">Maintenance / Tutup</span>
+                  <span className="text-xs font-medium text-[#171717]">Gedung Tutup / Renovasi</span>
                 </button>
               </div>
             </div>
