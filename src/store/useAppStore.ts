@@ -13,14 +13,22 @@ import {
 import { auth } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { Vendor, DEFAULT_VENDORS } from '../types/vendor';
+import type {
+  AdminRecord,
+  BookingRecord,
+  FacilityRecord,
+  GlobalConfig,
+  InventoryItemRecord,
+  TransactionRecord,
+} from '../types/domain';
 
 interface AppState {
-  config: any;
-  facilities: any[];
-  bookings: any[];
-  admins: any[];
-  transactions: any[];
-  inventory: any[];
+  config: GlobalConfig;
+  facilities: FacilityRecord[];
+  bookings: BookingRecord[];
+  admins: AdminRecord[];
+  transactions: TransactionRecord[];
+  inventory: InventoryItemRecord[];
   vendors: Vendor[];
   
   // Loaded indicators
@@ -33,12 +41,12 @@ interface AppState {
   isVendorsLoaded: boolean;
 
   // Setters
-  setConfig: (config: any) => void;
-  setFacilities: (facilities: any[]) => void;
-  setBookings: (bookings: any[]) => void;
-  setAdmins: (admins: any[]) => void;
-  setTransactions: (transactions: any[]) => void;
-  setInventory: (inventory: any[]) => void;
+  setConfig: (config: GlobalConfig) => void;
+  setFacilities: (facilities: FacilityRecord[]) => void;
+  setBookings: (bookings: BookingRecord[]) => void;
+  setAdmins: (admins: AdminRecord[]) => void;
+  setTransactions: (transactions: TransactionRecord[]) => void;
+  setInventory: (inventory: InventoryItemRecord[]) => void;
   setVendors: (vendors: Vendor[]) => void;
 
   // Subscription initializer

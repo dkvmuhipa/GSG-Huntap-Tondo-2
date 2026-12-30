@@ -6,20 +6,8 @@ import { getTransparentPNG } from '../lib/cloudinary';
 import { auth } from '../lib/firebase';
 import { getLocalDateISO, formatWitaDate, formatWitaDateTime, formatWitaTodayLong } from '../lib/dateUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
-
-export const displayCategory = (cat: string): string => {
-  const map: Record<string, string> = {
-    sewa: 'Sewa Gedung',
-    iuran: 'Sumbangan',
-    listrik: 'Listrik',
-    perbaikan: 'Perbaikan',
-    peralatan: 'Peralatan',
-    kebersihan: 'Kebersihan & Keamanan',
-    keamanan: 'Kebersihan & Keamanan',
-    umum: 'Lainnya'
-  };
-  return map[cat] || cat;
-};
+import { displayCategory } from '../lib/financeUtils';
+export { displayCategory };
 
 export interface BuildFinanceReportParams {
   config: any;

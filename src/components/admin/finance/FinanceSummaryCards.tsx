@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Wallet, Receipt, TrendingUp } from 'lucide-react';
+import { formatWitaDate } from '../../../lib/dateUtils';
 
 interface FinanceSummaryCardsProps {
   totalDevFund: number;
@@ -77,7 +78,7 @@ export default function FinanceSummaryCards({
         <div className="mt-4">
           <div className="flex justify-between items-center mb-1.5">
             <span className="text-[11px] font-medium text-[#737373]">
-              Penyerapan anggaran {activeMonth !== 'all' ? `(${new Date(activeMonth + '-01').toLocaleDateString('id-ID', { month: 'short' })})` : '(bulan ini)'}
+              Penyerapan anggaran {activeMonth !== 'all' ? `(${formatWitaDate(`${activeMonth}-01`, { month: 'short' })})` : '(bulan ini)'}
             </span>
             <span className="text-[11px] font-mono tabular-nums font-semibold text-[#1E40AF]">{Math.min(100, Math.round(budgetProgress))}%</span>
           </div>

@@ -1,6 +1,93 @@
 import { formatWitaDate, getLocalDateISO, getLocalMonthKey } from './dateUtils';
 import { getBookingPaymentSummary, BookingPaymentSummary } from './paymentUtils';
 
+export interface AutoCategoryRule {
+  category: string;
+  label: string;
+  keywords: string[];
+}
+
+export const AUTO_CATEGORIES: AutoCategoryRule[] = [
+  {
+    category: 'listrik',
+    label: 'Listrik',
+    keywords: ['listrik', 'pln', 'token', 'pdam', 'air ', 'pam', 'pulsa '],
+  },
+  {
+    category: 'sewa',
+    label: 'Sewa Gedung',
+    keywords: ['sewa ', 'sewa_gedung', 'booking', 'dp ', 'pelunasan', 'resepsi', 'wedding', 'nikah', 'wisuda', 'acara', 'gedung', 'down payment'],
+  },
+  {
+    category: 'iuran',
+    label: 'Sumbangan',
+    keywords: ['iuran', 'sumbangan', 'donasi', 'sedekah', 'infak', 'zakat', 'celengan', 'asrama', 'bantuan'],
+  },
+  {
+    category: 'kebersihan',
+    label: 'Kebersihan & Keamanan',
+    keywords: ['sapu', 'pel ', 'kemoceng', 'kebersihan', 'keamanan', 'satpam', 'ronda', 'makam', 'poskamling', 'tong sampah', 'sabun', 'detergen', 'wipol', 'pembersih', 'tisue', 'tisu', 'cleaning'],
+  },
+  {
+    category: 'perbaikan',
+    label: 'Perbaikan',
+    keywords: ['cat ', 'renov', 'perbaikan', 'bocor', 'atap', 'genteng', 'tembok', 'semen', 'servis', 'service', 'kunci', 'engsel', 'tukang', 'las ', 'pipa', 'keramik', 'pintu', 'jendela', 'batu', 'pasir', 'gagang'],
+  },
+  {
+    category: 'peralatan',
+    label: 'Peralatan',
+    keywords: ['meja', 'kursi', 'sound', 'proyektor', 'ac ', 'kipas', 'peralatan', 'lampu', 'kabel', 'piring', 'gelas', 'mic ', 'speaker', 'infocus', 'baterai', 'steker', 'colokan', 'terminal', 'perkakas', 'mesin'],
+  },
+];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  sewa: 'Sewa Gedung',
+  iuran: 'Sumbangan',
+  listrik: 'Listrik',
+  perbaikan: 'Perbaikan',
+  peralatan: 'Peralatan',
+  kebersihan: 'Kebersihan & Keamanan',
+  keamanan: 'Kebersihan & Keamanan',
+  umum: 'Lainnya',
+};
+
+export function displayCategory(cat?: string): string {
+  if (!cat) return 'Lainnya';
+  return CATEGORY_LABELS[cat] || cat;
+}
+
+export function formatRupiahInput(value: string): string {
+  const clean = String(value || '').replace(/\D/g, '');
+  if (!clean) return '';
+  return clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+export function parseRupiahInput(value: string): number {
+  const clean = String(value || '').replace(/\D/g, '');
+  return Number(clean) || 0;
+}
+
+export function generateUniqueReceiptNo(
+  dateStr: string,
+  txsList: Array<{ id?: string; receiptNo?: string }>,
+  excludeId?: string | null
+): string {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-');
+  const fallbackMonth = getLocalMonthKey().split('-');
+  const year = parts[0] || fallbackMonth[0];
+  const month = parts[1] || fallbackMonth[1];
+
+  let seq = 1;
+  let receiptNo = '';
+  while (true) {
+    receiptNo = `KW/${year}/${month}/${String(seq).padStart(3, '0')}`;
+    const exists = txsList.some((t) => t.receiptNo === receiptNo && t.id !== excludeId);
+    if (!exists) return receiptNo;
+    seq++;
+  }
+}
+
 export interface RecurringExpenseTemplate {
   id: string;
   title: string;

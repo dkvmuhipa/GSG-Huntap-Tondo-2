@@ -17,8 +17,12 @@ import { isAllowedOrigin } from '../src/lib/apiSecurity';
 import { getBookingPaymentSummary, calculateCancellationRefund, MIN_DP_PERCENT } from '../src/lib/paymentUtils';
 import {
   DEFAULT_RECURRING_EXPENSES,
+  displayCategory,
   findRecurringMatchInMonth,
+  formatRupiahInput,
+  generateUniqueReceiptNo,
   getPendingReceivables,
+  parseRupiahInput,
   buildWhatsAppFinanceSummary,
 } from '../src/lib/financeUtils';
 import { buildBackupPayload } from '../src/lib/backupUtils';
@@ -224,6 +228,23 @@ assert.ok(waSummary.includes('Rp 2.000.000'));
 assert.ok(waSummary.includes('3/4 terbayar'));
 assert.ok(waSummary.includes('(Klop)'));
 assert.ok(waSummary.includes('Budi'));
+
+// 10. Centralized finance formatting & receipt numbering helpers
+assert.equal(displayCategory('kebersihan'), 'Kebersihan & Keamanan');
+assert.equal(displayCategory('custom_cat'), 'custom_cat');
+assert.equal(formatRupiahInput('1250000'), '1.250.000');
+assert.equal(parseRupiahInput('Rp 1.250.000'), 1250000);
+assert.equal(
+  generateUniqueReceiptNo('2026-12-30', [
+    { id: '1', receiptNo: 'KW/2026/12/001' },
+    { id: '2', receiptNo: 'KW/2026/12/002' },
+  ]),
+  'KW/2026/12/003'
+);
+assert.equal(
+  generateUniqueReceiptNo('2026-12-30', [{ id: '1', receiptNo: 'KW/2026/12/001' }], '1'),
+  'KW/2026/12/001'
+);
 
 async function runAsyncChecks() {
   const schedId = await getPublicScheduleDocId('booking-123456');

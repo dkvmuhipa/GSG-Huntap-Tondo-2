@@ -14,7 +14,7 @@ import AnnouncementTicker from './components/AnnouncementTicker';
 import Footer from './components/Footer';
 import PageLoader from './components/ui/PageLoader';
 import PWAUpdateToast from './components/ui/PWAUpdateToast';
-import PWAInstallButton from './components/ui/PWAInstallButton';
+import { PWAInstallButton } from './components/PWAInstallButton';
 
 // Below-the-fold sections & modal lazy-loaded to shrink initial landing JS bundle
 const TransparencyDashboard = React.lazy(() => import('./components/TransparencyDashboard'));
@@ -77,7 +77,7 @@ function MainLayout() {
           />
         </React.Suspense>
       )}
-      <PWAInstallButton />
+      <PWAInstallButton variant="banner" />
     </div>
   );
 }

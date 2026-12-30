@@ -46,7 +46,7 @@ import ConfirmModal from '../../components/ui/ConfirmModal';
 import { auth } from '../../lib/firebase';
 import { jsPDF } from 'jspdf';
 import PdfPreviewModal from '../../components/ui/PdfPreviewModal';
-import { getLocalDateISO } from '../../lib/dateUtils';
+import { getLocalDateISO, getLocalMonthKey } from '../../lib/dateUtils';
 import { sanitizeCsvCell } from '../../lib/csvUtils';
 
 import { useOutletContext } from 'react-router-dom';
@@ -67,45 +67,17 @@ import BankReconciliationModal from '../../components/admin/finance/BankReconcil
 import RecurringExpensesPanel from '../../components/admin/finance/RecurringExpensesPanel';
 import PendingReceivablesPanel from '../../components/admin/finance/PendingReceivablesPanel';
 import {
+  AUTO_CATEGORIES,
   buildWhatsAppFinanceSummary,
+  displayCategory,
   findRecurringMatchInMonth,
+  formatRupiahInput,
+  generateUniqueReceiptNo as buildUniqueReceiptNo,
   getPendingReceivables,
+  parseRupiahInput,
   resolveRecurringTemplates,
   type RecurringExpenseTemplate,
 } from '../../lib/financeUtils';
-
-const AUTO_CATEGORIES = [
-  {
-    category: 'listrik',
-    label: 'Listrik',
-    keywords: ['listrik', 'pln', 'token', 'pdam', 'air ', 'pam', 'pulsa ']
-  },
-  {
-    category: 'sewa',
-    label: 'Sewa Gedung',
-    keywords: ['sewa ', 'sewa_gedung', 'booking', 'dp ', 'pelunasan', 'resepsi', 'wedding', 'nikah', 'wisuda', 'acara', 'gedung', 'down payment']
-  },
-  {
-    category: 'iuran',
-    label: 'Sumbangan',
-    keywords: ['iuran', 'sumbangan', 'donasi', 'sedekah', 'infak', 'zakat', 'celengan', 'asrama', 'bantuan']
-  },
-  {
-    category: 'kebersihan',
-    label: 'Kebersihan & Keamanan',
-    keywords: ['sapu', 'pel ', 'kemoceng', 'kebersihan', 'keamanan', 'satpam', 'ronda', 'makam', 'poskamling', 'tong sampah', 'sabun', 'detergen', 'wipol', 'pembersih', 'tisue', 'tisu', 'cleaning']
-  },
-  {
-    category: 'perbaikan',
-    label: 'Perbaikan',
-    keywords: ['cat ', 'renov', 'perbaikan', 'bocor', 'atap', 'genteng', 'tembok', 'semen', 'servis', 'service', 'kunci', 'engsel', 'tukang', 'las ', 'pipa', 'keramik', 'pintu', 'jendela', 'semen', 'batu', 'pasir', 'gagang']
-  },
-  {
-    category: 'peralatan',
-    label: 'Peralatan',
-    keywords: ['meja', 'kursi', 'sound', 'proyektor', 'ac ', 'kipas', 'peralatan', 'lampu', 'kabel', 'piring', 'gelas', 'mic ', 'speaker', 'infocus', 'baterai', 'steker', 'colokan', 'terminal', 'perkakas', 'mesin']
-  }
-];
 
 export default function FinanceManager() {
   const { userRole, adminProfile } = useOutletContext<{ userRole: string, adminProfile: any }>();
@@ -210,68 +182,11 @@ export default function FinanceManager() {
     loadPdf: async () => ({ doc: new jsPDF(), filename: '' })
   });
 
-  const getLocalDateString = (d: Date) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  const getLocalMonthKey = (d: Date) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    return `${year}-${month}`;
-  };
-
-  const generateUniqueReceiptNo = (dateStr: string, txsList: any[]) => {
-    if (!dateStr) return '';
-    const parts = dateStr.split('-');
-    const year = parts[0] || new Date().getFullYear().toString();
-    const month = parts[1] || String(new Date().getMonth() + 1).padStart(2, '0');
-    
-    let seq = 1;
-    let receiptNo = '';
-    let isUnique = false;
-    
-    while (!isUnique) {
-      receiptNo = `KW/${year}/${month}/${String(seq).padStart(3, '0')}`;
-      const exists = txsList.some(t => t.receiptNo === receiptNo && t.id !== editingId);
-      if (!exists) {
-        isUnique = true;
-      } else {
-        seq++;
-      }
-    }
-    return receiptNo;
-  };
-
-  const displayCategory = (cat: string) => {
-    const map: { [key: string]: string } = {
-      'sewa': 'Sewa Gedung',
-      'iuran': 'Sumbangan',
-      'listrik': 'Listrik',
-      'perbaikan': 'Perbaikan',
-      'peralatan': 'Peralatan',
-      'kebersihan': 'Kebersihan & Keamanan',
-      'keamanan': 'Kebersihan & Keamanan',
-      'umum': 'Lainnya'
-    };
-    return map[cat] || cat;
-  };
-
-  const formatRupiahInput = (value: string) => {
-    const clean = String(value || '').replace(/\D/g, '');
-    if (!clean) return '';
-    return clean.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  };
-
-  const parseRupiahInput = (value: string) => {
-    const clean = String(value || '').replace(/\D/g, '');
-    return Number(clean) || 0;
-  };
+  const generateUniqueReceiptNo = (dateStr: string, txsList: any[]) =>
+    buildUniqueReceiptNo(dateStr, txsList, editingId);
 
   const [formData, setFormData] = useState({
-    date: getLocalMonthKey(new Date()) + '-' + String(new Date().getDate()).padStart(2, '0'),
+    date: getLocalDateISO(),
     eventDate: '',
     source: '',
     amount: '',
@@ -506,7 +421,7 @@ export default function FinanceManager() {
   const momDelta = useMemo(() => {
     let currentKey = activeMonth;
     if (currentKey === 'all') {
-      currentKey = new Date().toISOString().substring(0, 7);
+      currentKey = getLocalMonthKey();
     }
 
     const [yearStr, monthStr] = currentKey.split('-');
@@ -517,8 +432,8 @@ export default function FinanceManager() {
     const prevDate = new Date(year, month - 1, 1);
     prevDate.setMonth(prevDate.getMonth() - 1);
 
-    const curMonthKey = curDate.toISOString().substring(0, 7);
-    const prevMonthKey = prevDate.toISOString().substring(0, 7);
+    const curMonthKey = getLocalMonthKey(curDate);
+    const prevMonthKey = getLocalMonthKey(prevDate);
 
     const curTxs = allTransactions.filter(t => t.date.startsWith(curMonthKey));
     const prevTxs = allTransactions.filter(t => t.date.startsWith(prevMonthKey));
@@ -747,27 +662,12 @@ export default function FinanceManager() {
       return String(a.id || '').localeCompare(String(b.id || ''));
     });
 
-    // Handle display of categories matching app settings
-    const csvDisplayCategory = (cat: string) => {
-      const map: Record<string, string> = {
-        sewa: 'Sewa Gedung',
-        iuran: 'Sumbangan',
-        listrik: 'Listrik',
-        perbaikan: 'Perbaikan',
-        peralatan: 'Peralatan',
-        kebersihan: 'Kebersihan & Keamanan',
-        keamanan: 'Kebersihan & Keamanan',
-        umum: 'Lainnya'
-      };
-      return map[cat] || cat?.toUpperCase() || 'UMUM';
-    };
-
     const rows = sortedTransactions.length > 0
       ? sortedTransactions.map((t) => [
           t.id,
           t.date.split('-').reverse().join('/'),
           t.source,
-          csvDisplayCategory(t.category),
+          displayCategory(t.category),
           t.paymentMethod === 'cash' ? 'TUNAI' : t.paymentMethod === 'qris' ? 'QRIS' : 'TRANSFER',
           t.type === 'income' ? 'PEMASUKAN' : t.type === 'reallocation' ? 'REALLOKASI' : 'PENGELUARAN',
           t.amount || 0,
@@ -963,7 +863,7 @@ export default function FinanceManager() {
       setIsCategoryManuallySelected(false);
       setAutoSuggestedFromKeyword(null);
       setFormData({
-        date: getLocalDateString(new Date()),
+        date: getLocalDateISO(),
         eventDate: '',
         source: '',
         amount: '',
@@ -1036,7 +936,7 @@ export default function FinanceManager() {
       // If annual, we strictly filter for the target year
       if (filterMode === 'annual' && d.getFullYear().toString() !== activeYear) continue;
 
-      const monthKey = d.toISOString().substring(0, 7);
+      const monthKey = getLocalMonthKey(d);
       const monthLabel = d.toLocaleDateString('id-ID', { month: 'short' });
       
       const monthTxs = allTransactions.filter(t => t.date.startsWith(monthKey));
@@ -1166,7 +1066,7 @@ export default function FinanceManager() {
               onClick={() => {
                 setIsCategoryManuallySelected(false);
                 setAutoSuggestedFromKeyword(null);
-                const initialDate = getLocalDateString(new Date());
+                const initialDate = getLocalDateISO();
                 setFormData({
                   date: initialDate,
                   eventDate: '',
@@ -1548,7 +1448,7 @@ export default function FinanceManager() {
           setIsCategoryManuallySelected(false);
           setAutoSuggestedFromKeyword(null);
           setFormData({
-            date: getLocalDateString(new Date()),
+            date: getLocalDateISO(),
             eventDate: '',
             source: '',
             amount: '',

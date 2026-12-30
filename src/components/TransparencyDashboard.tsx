@@ -20,24 +20,12 @@ import { auth } from '../lib/firebase';
 import { getTransparentPNG } from '../lib/cloudinary';
 import PdfPreviewModal from './ui/PdfPreviewModal';
 import { buildAnnualReportDoc } from '../services/annualReportService';
-import { getLocalDateISO, getLocalMonthKey } from '../lib/dateUtils';
+import { getLocalDateISO, getLocalMonthKey, formatWitaDate } from '../lib/dateUtils';
+import { displayCategory } from '../lib/financeUtils';
 import { sanitizeCsvCell } from '../lib/csvUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export default function TransparencyDashboard() {
-  const displayCategory = (cat: string) => {
-    const map: Record<string, string> = {
-      sewa: 'Sewa Gedung',
-      iuran: 'Sumbangan',
-      listrik: 'Listrik & Air',
-      perbaikan: 'Perbaikan',
-      peralatan: 'Peralatan',
-      kebersihan: 'Kebersihan & Keamanan',
-      keamanan: 'Kebersihan & Keamanan',
-      umum: 'Lainnya'
-    };
-    return map[cat] || cat || 'Umum';
-  };
 
   const config = useAppStore(state => state.config);
   const transactions = useAppStore(state => state.transactions);
@@ -909,7 +897,7 @@ export default function TransparencyDashboard() {
                 <span className="text-xs font-medium text-[#15803D]">Efisiensi anggaran operasional</span>
               </div>
               <h3 className="font-display text-xl sm:text-2xl font-semibold text-[#111827] mb-2">
-                Penggunaan Dana Operasional {activeMonth === 'all' ? 'Bulan Ini' : new Date(activeMonth).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
+                Penggunaan Dana Operasional {activeMonth === 'all' ? 'Bulan Ini' : formatWitaDate(`${activeMonth}-01`, { month: 'long', year: 'numeric' })}
               </h3>
               <p className="text-[#4B5563] text-xs sm:text-sm leading-relaxed">
                 Pengurus menjaga pengeluaran operasional (listrik, air, kebersihan, staf) agar tetap di bawah pagu anggaran bulanan untuk memaksimalkan saldo kas warga.
