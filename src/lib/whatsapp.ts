@@ -29,6 +29,44 @@ export function createWhatsAppUrl(phone: string, text: string): string {
   return `https://wa.me/${formattedPhone}?text=${encodeURIComponent(text)}`;
 }
 
+export function generateRescheduleMessage(
+  booking: any,
+  oldStartDate: string,
+  newStartDate: string,
+  newEndDate?: string,
+  reason?: string
+): string {
+  const customerName = booking.customerName || 'Bapak/Ibu';
+  const oldFmt = oldStartDate
+    ? formatWitaDate(oldStartDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    : '-';
+  const newStartFmt = newStartDate
+    ? formatWitaDate(newStartDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    : '-';
+  const dateLine =
+    newEndDate && newEndDate !== newStartDate
+      ? `${newStartFmt} s.d. ${formatWitaDate(newEndDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`
+      : newStartFmt;
+
+  return `*PEMBERITAHUAN PERUBAHAN JADWAL (RESCHEDULE)*
+*Gedung Serbaguna Huntap Tondo 2*
+----------------------------------------
+Yth. *${customerName}*,
+
+Perubahan jadwal reservasi Anda telah *BERHASIL DIPROSES* dan tercatat pada kalender resmi pengurus:
+
+📋 *Rincian Perubahan:*
+• No. Registrasi: #${booking.id?.substring(0, 8).toUpperCase()}
+• Keperluan: ${booking.purpose || 'Acara'}
+• Jadwal Lama: ~${oldFmt}~
+• *Jadwal Baru: ${dateLine}*${reason?.trim() ? `\n• Catatan: ${reason.trim()}` : ''}
+
+Status pembayaran dan dokumen Anda tetap berlaku mengikuti jadwal baru ini. Terima kasih atas konfirmasinya.
+
+Salam hangat,
+*Pengurus Gedung Serbaguna Huntap Tondo 2*`;
+}
+
 export function generateBookingApprovalMessage(booking: any, config?: any): string {
   const customerName = booking.customerName || 'Bapak/Ibu';
   const purpose = booking.purpose || 'Acara Warga';

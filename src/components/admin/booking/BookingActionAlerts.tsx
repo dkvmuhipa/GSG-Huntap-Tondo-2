@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { BellRing, CreditCard, Clock, MessageCircle, Check, Loader2, ArrowRight, Send } from 'lucide-react';
+import { BellRing, CreditCard, Clock, MessageCircle, Check, Loader2, ArrowRight, Send, AlertTriangle, Ban } from 'lucide-react';
 import { getLocalDateISO, getOffsetLocalDateISO, formatWitaDateTime } from '../../../lib/dateUtils';
-import { getBookingPaymentSummary } from '../../../lib/paymentUtils';
+import { getBookingPaymentSummary, getOverdueDpBookings } from '../../../lib/paymentUtils';
 import { updateBookingStatus } from '../../../lib/db';
 import { notifyCitizenHMinus1Reminder } from '../../../services/whatsappGatewayService';
 
@@ -10,6 +10,8 @@ interface BookingActionAlertsProps {
   config: any;
   onFilterVerifying: () => void;
   onNotifyResult: (success: boolean, message: string) => void;
+  onRemindDp?: (booking: any) => void;
+  onCancelOverdue?: (booking: any) => void;
 }
 
 export default function BookingActionAlerts({
@@ -17,6 +19,8 @@ export default function BookingActionAlerts({
   config,
   onFilterVerifying,
   onNotifyResult,
+  onRemindDp,
+  onCancelOverdue,
 }: BookingActionAlertsProps) {
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [isSendingAll, setIsSendingAll] = useState(false);
@@ -26,23 +30,26 @@ export default function BookingActionAlerts({
   const tomorrowStr = getOffsetLocalDateISO(1);
 
   const tomorrowBookings = bookings.filter(
-    (b) => (b.status === 'approved' || b.status === 'completed') && b.startDate === tomorrowStr
+    (b) => !b.isBlackout && (b.status === 'approved' || b.status === 'completed') && b.startDate === tomorrowStr
   );
   const unsentTomorrowBookings = tomorrowBookings.filter(
     (b) => !b.hMinus1RemindedAt && !sentIds[b.id]
   );
-  const verifyingBookings = bookings.filter((b) => b.paymentStatus === 'verifying');
+  const verifyingBookings = bookings.filter((b) => !b.isBlackout && b.paymentStatus === 'verifying');
   const unpaidApprovedBookings = bookings.filter(
     (b) =>
+      !b.isBlackout &&
       b.status === 'approved' &&
       (b.paymentStatus === 'unpaid' || b.paymentStatus === 'dp_paid') &&
       (b.startDate || '') >= todayStr
   );
+  const overdueDpItems = getOverdueDpBookings(bookings, todayStr, 3);
 
   if (
     tomorrowBookings.length === 0 &&
     verifyingBookings.length === 0 &&
-    unpaidApprovedBookings.length === 0
+    unpaidApprovedBookings.length === 0 &&
+    overdueDpItems.length === 0
   ) {
     return null;
   }
@@ -263,6 +270,56 @@ export default function BookingActionAlerts({
           </div>
         )}
       </div>
+
+      {overdueDpItems.length > 0 && (
+        <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#B91C1C] flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              Lewat Batas DP 3 Hari (Pasal 3) · {overdueDpItems.length} Booking
+            </span>
+          </div>
+          <div className="space-y-2">
+            {overdueDpItems.map(({ booking, daysSinceApproved }) => (
+              <div
+                key={booking.id}
+                className="bg-white border border-[#FECACA] rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#171717] truncate">
+                    {booking.customerName} — {booking.purpose || 'Acara'}
+                  </p>
+                  <p className="text-[11px] font-mono tabular-nums text-[#737373]">
+                    Acara: {booking.startDate} · Sudah <strong className="text-[#B91C1C]">{daysSinceApproved} hari</strong> belum DP
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onRemindDp && (
+                    <button
+                      type="button"
+                      onClick={() => onRemindDp(booking)}
+                      className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Tagih WA</span>
+                    </button>
+                  )}
+                  {onCancelOverdue && (
+                    <button
+                      type="button"
+                      onClick={() => onCancelOverdue(booking)}
+                      className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Ban className="w-3.5 h-3.5" />
+                      <span>Lepas Tanggal</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

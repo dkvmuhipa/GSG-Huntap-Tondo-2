@@ -140,3 +140,48 @@ export function calculateCancellationRefund(
     policyLabel: 'Pembatalan H-3 s.d. H-6 (Sesuai kebijakan pengurus)',
   };
 }
+
+export interface OverdueDpBooking {
+  booking: any;
+  daysSinceApproved: number;
+}
+
+function toTimestampDateISO(val: any): string | null {
+  if (!val) return null;
+  if (typeof val === 'string') return getLocalDateISO(parseLocalDate(val));
+  if (typeof val?.toDate === 'function') return getLocalDateISO(val.toDate());
+  if (typeof val?.seconds === 'number') return getLocalDateISO(new Date(val.seconds * 1000));
+  if (val instanceof Date) return getLocalDateISO(val);
+  return null;
+}
+
+/**
+ * Finds approved, unpaid, non-blackout bookings that have exceeded the Pasal 3 DP window (default 3 days).
+ */
+export function getOverdueDpBookings(
+  bookings: any[],
+  todayISO: string = getLocalDateISO(),
+  maxDays: number = 3
+): OverdueDpBooking[] {
+  const today = parseLocalDate(todayISO);
+  const result: OverdueDpBooking[] = [];
+
+  for (const booking of bookings || []) {
+    if (!booking || booking.isBlackout) continue;
+    if (booking.status !== 'approved') continue;
+    if (booking.startDate && booking.startDate < todayISO) continue;
+    const summary = getBookingPaymentSummary(booking);
+    if (summary.status !== 'unpaid' || summary.paidAmount > 0) continue;
+
+    const refISO = toTimestampDateISO(booking.approvedAt) || toTimestampDateISO(booking.createdAt);
+    if (!refISO) continue;
+    const daysSinceApproved = Math.round(
+      (today.getTime() - parseLocalDate(refISO).getTime()) / (1000 * 60 * 60 * 24)
+    );
+    if (daysSinceApproved >= maxDays) {
+      result.push({ booking, daysSinceApproved });
+    }
+  }
+
+  return result.sort((a, b) => b.daysSinceApproved - a.daysSinceApproved);
+}

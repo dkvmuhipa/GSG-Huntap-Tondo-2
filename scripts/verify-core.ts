@@ -14,7 +14,12 @@ import {
   buildBookingLookupKeys,
 } from '../src/lib/publicSchedule';
 import { isAllowedOrigin } from '../src/lib/apiSecurity';
-import { getBookingPaymentSummary, calculateCancellationRefund, MIN_DP_PERCENT } from '../src/lib/paymentUtils';
+import {
+  getBookingPaymentSummary,
+  calculateCancellationRefund,
+  getOverdueDpBookings,
+  MIN_DP_PERCENT,
+} from '../src/lib/paymentUtils';
 import {
   DEFAULT_RECURRING_EXPENSES,
   displayCategory,
@@ -185,6 +190,21 @@ const rUnpaid = calculateCancellationRefund(
 );
 assert.equal(rUnpaid.refundAmount, 0);
 assert.equal(rUnpaid.forfeitedAmount, 0);
+
+// 8b. Overdue DP (Pasal 3: 3 days after approval)
+const overdue = getOverdueDpBookings(
+  [
+    { id: 'od1', status: 'approved', startDate: '2027-01-10', paymentStatus: 'unpaid', paidAmount: 0, approvedAt: '2026-12-20T09:00:00.000Z' },
+    { id: 'od2', status: 'approved', startDate: '2027-01-10', paymentStatus: 'unpaid', paidAmount: 0, approvedAt: '2026-12-29T09:00:00.000Z' },
+    { id: 'od3', status: 'approved', startDate: '2027-01-10', paymentStatus: 'dp_paid', paidAmount: 250000, approvedAt: '2026-12-20T09:00:00.000Z' },
+    { id: 'od4', status: 'approved', startDate: '2027-01-10', paymentStatus: 'unpaid', paidAmount: 0, approvedAt: '2026-12-20T09:00:00.000Z', isBlackout: true },
+  ],
+  '2026-12-30',
+  3
+);
+assert.equal(overdue.length, 1);
+assert.equal(overdue[0].booking.id, 'od1');
+assert.equal(overdue[0].daysSinceApproved, 10);
 
 // 9. Finance helpers: recurring expense matching & pending receivables
 const matchedRec = findRecurringMatchInMonth(

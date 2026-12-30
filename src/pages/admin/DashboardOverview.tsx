@@ -67,6 +67,7 @@ export default function DashboardOverview() {
   const lastRecon = config?.lastBankReconciliation || null;
   const pendingHandoverCount = bookings.filter(
     (b) =>
+      !b.isBlackout &&
       b.status === 'approved' &&
       b.startDate &&
       b.startDate < todayISO &&

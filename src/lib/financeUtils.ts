@@ -172,7 +172,7 @@ export function getPendingReceivables(bookings: any[]): {
   const items: PendingReceivableItem[] = [];
 
   for (const booking of bookings || []) {
-    if (!booking || !activeStatuses.has(String(booking.status || ''))) continue;
+    if (!booking || booking.isBlackout || !activeStatuses.has(String(booking.status || ''))) continue;
     const summary = getBookingPaymentSummary(booking);
     if (!summary.isPaid && summary.remainingAmount > 0) {
       items.push({ booking, summary });

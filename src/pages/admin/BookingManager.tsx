@@ -28,6 +28,7 @@ import {
   LayoutGrid,
   Warehouse,
   Sparkles,
+  Ban,
   Printer
 } from 'lucide-react';
 import { 
@@ -37,6 +38,8 @@ import {
   recordBookingPayment,
   cancelBookingWithRefund,
   approveBookingSafe,
+  rescheduleBookingSafe,
+  createBlackoutDate,
   logAdminActivity 
 } from '../../lib/db';
 import { getBookingPaymentSummary } from '../../lib/paymentUtils';
@@ -64,6 +67,8 @@ import BookingActionAlerts from '../../components/admin/booking/BookingActionAle
 import BookingPaymentModal from '../../components/admin/booking/BookingPaymentModal';
 import HandoverChecklistModal, { HandoverReport } from '../../components/admin/booking/HandoverChecklistModal';
 import CancelRefundModal from '../../components/admin/booking/CancelRefundModal';
+import RescheduleModal from '../../components/admin/booking/RescheduleModal';
+import BlackoutDateModal from '../../components/admin/booking/BlackoutDateModal';
 import PdfPreviewModal from '../../components/ui/PdfPreviewModal';
 import { buildMonthlySchedulePosterDoc } from '../../services/schedulePosterPdfService';
 import { getLocalDateISO, getLocalMonthKey, parseLocalDate, formatWitaDate } from '../../lib/dateUtils';
@@ -119,6 +124,12 @@ export default function BookingManager() {
     () => (selectedBookingForCancelId ? bookings.find(b => b.id === selectedBookingForCancelId) || null : null),
     [bookings, selectedBookingForCancelId]
   );
+  const [selectedBookingForRescheduleId, setSelectedBookingForRescheduleId] = useState<string | null>(null);
+  const selectedBookingForReschedule = useMemo(
+    () => (selectedBookingForRescheduleId ? bookings.find(b => b.id === selectedBookingForRescheduleId) || null : null),
+    [bookings, selectedBookingForRescheduleId]
+  );
+  const [isBlackoutModalOpen, setIsBlackoutModalOpen] = useState(false);
   const [selectedBookingForWAId, setSelectedBookingForWAId] = useState<string | null>(null);
   const [waModalInitialTemplate, setWaModalInitialTemplate] = useState<TemplateType | undefined>(undefined);
   const selectedBookingForWA = useMemo(
@@ -804,6 +815,15 @@ export default function BookingManager() {
             <Printer className="w-4 h-4 text-[#1E40AF]" />
             <span>Poster Jadwal A4</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setIsBlackoutModalOpen(true)}
+            className="flex items-center justify-center gap-2 bg-white text-[#171717] border border-[#E4E4E7] px-4 py-2.5 rounded-lg font-medium text-xs hover:bg-[#F4F4F5] transition-colors flex-1 md:flex-none cursor-pointer"
+            title="Blokir tanggal untuk pemeliharaan gedung atau agenda warga"
+          >
+            <Ban className="w-4 h-4 text-[#525252]" />
+            <span>Blokir Tanggal</span>
+          </button>
           <button onClick={exportPDF} className="flex items-center justify-center gap-2 bg-white text-[#171717] px-4 py-2.5 rounded-lg font-medium text-xs border border-[#E4E4E7] hover:bg-[#F4F4F5] transition-colors flex-1 md:flex-none cursor-pointer">
             <Download className="w-4 h-4 text-[#525252]" />
             Laporan
@@ -823,6 +843,11 @@ export default function BookingManager() {
           setStatusFilter('verifying');
         }}
         onNotifyResult={handleActionNotifyResult}
+        onRemindDp={(booking) => {
+          setWaModalInitialTemplate('paymentReminder');
+          setSelectedBookingForWAId(booking.id);
+        }}
+        onCancelOverdue={(booking) => setSelectedBookingForCancelId(booking.id)}
       />
 
       {actionBanner && (
@@ -957,6 +982,7 @@ export default function BookingManager() {
                 }}
                 onOpenHandover={(booking) => setSelectedBookingForHandoverId(booking.id)}
                 onCancelWithRefund={(booking) => setSelectedBookingForCancelId(booking.id)}
+                onReschedule={(booking) => setSelectedBookingForRescheduleId(booking.id)}
                 handleDelete={handleDelete}
                 handleStatusChange={handleStatusChange}
                 onOpenWhatsApp={(booking) => {
@@ -1005,6 +1031,40 @@ export default function BookingManager() {
         booking={selectedBookingForCancel}
         onClose={() => setSelectedBookingForCancelId(null)}
         onConfirmCancel={handleConfirmCancelRefund}
+      />
+
+      <RescheduleModal
+        booking={selectedBookingForReschedule}
+        onClose={() => setSelectedBookingForRescheduleId(null)}
+        onConfirmReschedule={async (booking, newStartDate, newEndDate, reason) => {
+          const actorInfo = {
+            email: auth.currentUser?.email || null,
+            displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
+            role: userRole,
+          };
+          const res = await rescheduleBookingSafe(booking, newStartDate, newEndDate, reason, bookings, actorInfo);
+          if (res.success) {
+            handleActionNotifyResult(true, `Jadwal ${booking.customerName} dipindahkan ke ${newStartDate}.`);
+          }
+          return res;
+        }}
+      />
+
+      <BlackoutDateModal
+        isOpen={isBlackoutModalOpen}
+        onClose={() => setIsBlackoutModalOpen(false)}
+        onConfirmBlackout={async (startDate, endDate, reason) => {
+          const actorInfo = {
+            email: auth.currentUser?.email || null,
+            displayName: adminProfile?.displayName || auth.currentUser?.displayName || undefined,
+            role: userRole,
+          };
+          const res = await createBlackoutDate(startDate, endDate, reason, bookings, actorInfo);
+          if (res.success) {
+            handleActionNotifyResult(true, `Tanggal ${startDate} berhasil diblokir (${reason}).`);
+          }
+          return res;
+        }}
       />
 
       <LayoutReviewModal 

@@ -14,7 +14,8 @@ import {
   Pencil,
   PenTool,
   ClipboardCheck,
-  Ban
+  Ban,
+  CalendarClock
 } from 'lucide-react';
 import { formatWhatsAppPhoneNumber } from '../../../lib/whatsapp';
 import { parseLocalDate } from '../../../lib/dateUtils';
@@ -32,6 +33,7 @@ interface BookingTableProps {
   onSendSignLink?: (booking: any) => void;
   onOpenHandover?: (booking: any) => void;
   onCancelWithRefund?: (booking: any) => void;
+  onReschedule?: (booking: any) => void;
   handleDelete: (id: string) => void;
   handleStatusChange: (id: string, newStatus: string) => void;
   onOpenWhatsApp?: (booking: any) => void;
@@ -49,6 +51,7 @@ export default function BookingTable({
   onSendSignLink,
   onOpenHandover,
   onCancelWithRefund,
+  onReschedule,
   handleDelete,
   handleStatusChange,
   onOpenWhatsApp,
@@ -254,7 +257,16 @@ export default function BookingTable({
                           <PenTool className="w-4 h-4" />
                         </button>
                       )}
-                      {onOpenHandover && (booking.status === 'approved' || booking.status === 'completed') && (
+                      {onReschedule && !booking.isBlackout && booking.status === 'approved' && (
+                  <button
+                    type="button"
+                    onClick={() => onReschedule(booking)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-[#EFF6FF] text-[#1E40AF] py-2.5 rounded-lg font-medium text-xs border border-[#BFDBFE] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+                  >
+                    <CalendarClock className="w-4 h-4" /> Reschedule
+                  </button>
+                )}
+                {onOpenHandover && !booking.isBlackout && (booking.status === 'approved' || booking.status === 'completed') && (
                         <button
                           type="button"
                           onClick={() => onOpenHandover(booking)}
@@ -295,7 +307,17 @@ export default function BookingTable({
                           </button>
                         </>
                       )}
-                      {onCancelWithRefund && (booking.status === 'approved' || booking.paymentStatus === 'dp_paid' || booking.paymentStatus === 'paid') && (
+                      {onReschedule && !booking.isBlackout && booking.status === 'approved' && (
+                        <button
+                          type="button"
+                          onClick={() => onReschedule(booking)}
+                          className="p-2.5 bg-[#EFF6FF] text-[#1E40AF] rounded-lg border border-[#BFDBFE] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+                          title="Jadwal Ulang / Reschedule Tanggal"
+                        >
+                          <CalendarClock className="w-4 h-4" />
+                        </button>
+                      )}
+                      {onCancelWithRefund && !booking.isBlackout && (booking.status === 'approved' || booking.paymentStatus === 'dp_paid' || booking.paymentStatus === 'paid') && (
                         <button
                           type="button"
                           onClick={() => onCancelWithRefund(booking)}
@@ -452,7 +474,16 @@ export default function BookingTable({
                     <PenTool className="w-4 h-4" /> Link TTD
                   </button>
                 )}
-                {onOpenHandover && (booking.status === 'approved' || booking.status === 'completed') && (
+                {onReschedule && !booking.isBlackout && booking.status === 'approved' && (
+                  <button
+                    type="button"
+                    onClick={() => onReschedule(booking)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-[#EFF6FF] text-[#1E40AF] py-2.5 rounded-lg font-medium text-xs border border-[#BFDBFE] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+                  >
+                    <CalendarClock className="w-4 h-4" /> Reschedule
+                  </button>
+                )}
+                {onOpenHandover && !booking.isBlackout && (booking.status === 'approved' || booking.status === 'completed') && (
                   <button
                     type="button"
                     onClick={() => onOpenHandover(booking)}

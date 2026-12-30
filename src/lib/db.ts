@@ -1013,6 +1013,131 @@ export const approveBookingSafe = async (
   }
 };
 
+export const rescheduleBookingSafe = async (
+  booking: any,
+  newStartDate: string,
+  newEndDate: string,
+  reason: string,
+  allBookings: any[],
+  actorInfo?: { email: string | null; displayName?: string; role?: string }
+): Promise<{ success: boolean; conflictBooking?: any }> => {
+  const safeEnd = newEndDate && newEndDate >= newStartDate ? newEndDate : newStartDate;
+  const conflict = allBookings.find((b) => {
+    if (b.id === booking.id) return false;
+    if (b.status !== 'approved' && b.status !== 'completed') return false;
+    const bStart = b.startDate || '';
+    const bEnd = b.endDate || b.startDate || '';
+    return newStartDate <= bEnd && safeEnd >= bStart;
+  });
+
+  if (conflict) {
+    return { success: false, conflictBooking: conflict };
+  }
+
+  try {
+    const schedId = await getPublicScheduleDocId(booking.id);
+    const rescheduledAt = new Date().toISOString();
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'bookings', booking.id), {
+      startDate: newStartDate,
+      endDate: safeEnd,
+      rescheduledFrom: {
+        startDate: booking.startDate || '',
+        endDate: booking.endDate || booking.startDate || '',
+      },
+      rescheduledAt,
+      rescheduleReason: reason.trim(),
+      rescheduledBy: actorInfo?.email || 'admin',
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(
+      doc(db, 'public_schedule', schedId),
+      {
+        ...toPublicScheduleDoc({ ...booking, startDate: newStartDate, endDate: safeEnd }),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    await batch.commit();
+
+    await logAdminActivity({
+      action: 'BOOKING_RESCHEDULED',
+      description: `Menjadwal ulang ${booking.customerName} dari ${booking.startDate} ke ${newStartDate}${reason.trim() ? ` (${reason.trim()})` : ''}`,
+      targetId: booking.id,
+      actorInfo,
+    });
+
+    return { success: true };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `bookings/${booking.id}/reschedule`);
+    return { success: false };
+  }
+};
+
+export const createBlackoutDate = async (
+  startDate: string,
+  endDate: string,
+  reason: string,
+  allBookings: any[],
+  actorInfo?: { email: string | null; displayName?: string; role?: string }
+): Promise<{ success: boolean; id?: string; conflictBooking?: any }> => {
+  const safeEnd = endDate && endDate >= startDate ? endDate : startDate;
+  const conflict = allBookings.find((b) => {
+    if (b.status !== 'approved' && b.status !== 'completed') return false;
+    const bStart = b.startDate || '';
+    const bEnd = b.endDate || b.startDate || '';
+    return startDate <= bEnd && safeEnd >= bStart;
+  });
+
+  if (conflict) {
+    return { success: false, conflictBooking: conflict };
+  }
+
+  try {
+    const newBookingRef = doc(collection(db, 'bookings'));
+    const schedId = await getPublicScheduleDocId(newBookingRef.id);
+    const payload = {
+      customerName: 'Agenda / Pemeliharaan Gedung',
+      phone: '',
+      purpose: reason.trim() || 'Pemeliharaan / Agenda Warga',
+      packageName: 'Blokir Tanggal Internal',
+      startDate,
+      endDate: safeEnd,
+      startTime: '00:00',
+      endTime: '23:59',
+      amount: 0,
+      paidAmount: 0,
+      paymentStatus: 'paid',
+      status: 'approved',
+      isPublic: true,
+      isBlackout: true,
+      notes: reason.trim(),
+      createdBy: actorInfo?.email || 'admin',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    const batch = writeBatch(db);
+    batch.set(newBookingRef, payload);
+    batch.set(doc(db, 'public_schedule', schedId), {
+      ...toPublicScheduleDoc({ id: newBookingRef.id, ...payload }),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+
+    await logAdminActivity({
+      action: 'BLACKOUT_CREATED',
+      description: `Memblokir tanggal ${startDate}${safeEnd !== startDate ? ` s.d. ${safeEnd}` : ''}: ${payload.purpose}`,
+      targetId: newBookingRef.id,
+      actorInfo,
+    });
+
+    return { success: true, id: newBookingRef.id };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, 'bookings/blackout');
+    return { success: false };
+  }
+};
+
 export interface AdminActivityLog {
   id?: string;
   action: string;
