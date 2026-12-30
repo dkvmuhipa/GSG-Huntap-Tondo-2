@@ -20,7 +20,6 @@ import {
   CreditCard,
   Copy,
   Check,
-  X,
   MessageCircle,
   Building2,
   Upload,
@@ -343,17 +342,21 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
   };
 
   return (
-    <section id="jadwal" className="bg-[#FFFFFF] py-20 sm:py-28 scroll-mt-24">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+    <section id="jadwal" className="bg-[#F8F9FA] py-12 sm:py-16 lg:py-20 scroll-mt-28 border-b border-[#E5E7EB]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 text-left">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-8 sm:mb-10 text-left">
           <div className="max-w-2xl">
-            <h2 className="font-display text-[clamp(2rem,3.8vw,3.5rem)] font-medium text-[#111827] leading-[1.02] tracking-[-0.025em]">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#1E40AF] mb-2">
+              <CalendarCheck className="w-4 h-4" strokeWidth={1.75} />
+              <span>Jadwal &amp; agenda terpadu</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E293B] leading-tight tracking-tight">
               Ketersediaan &amp; Agenda Gedung
             </h2>
-            <p className="text-base text-[#374151] mt-3 leading-relaxed">
-              Pantau jadwal terpakai hari ini, agenda kegiatan warga terverifikasi, dan lacak status reservasi Anda secara terbuka.
+            <p className="text-sm sm:text-base text-[#4B5563] mt-2.5 leading-relaxed">
+              Pantau jadwal terpakai hari ini, agenda kegiatan warga terverifikasi, dan lacak status reservasi Anda secara transparan.
             </p>
           </div>
 
@@ -361,15 +364,13 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
             <button 
               type="button"
               onClick={() => setIsCalendarOpen(true)}
-              className="w-full md:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 bg-[#1E40AF] hover:bg-[#1D3A8A] text-white font-medium text-sm px-5 py-3 rounded-sm transition-colors cursor-pointer"
+              className="w-full md:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#1E40AF] hover:bg-[#1D3A8A] text-white font-medium text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer"
             >
               <Calendar className="w-4 h-4" strokeWidth={1.75} />
-              <span>Buka kalender lengkap</span>
+              <span>Buka Kalender Lengkap</span>
             </button>
           </div>
         </div>
-
-        <div data-ui>
 
         {/* Status Ketersediaan Hari Ini */}
         <motion.div 
@@ -525,15 +526,15 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                       <div className="flex items-start gap-4 mb-4">
                         {/* Calendar Badge */}
                         <div className="w-14 h-16 bg-[#1E40AF] text-white rounded-xl flex flex-col items-center justify-center shrink-0 text-center">
-                          <span className="text-[10px] uppercase text-blue-200 leading-none">{cal.month}</span>
-                          <span className="text-xl tabular-nums font-bold leading-tight mt-0.5">{cal.day}</span>
+                          <span className="text-[10px] font-mono uppercase text-blue-200 leading-none">{cal.month}</span>
+                          <span className="text-xl font-mono tabular-nums font-bold leading-tight mt-0.5">{cal.day}</span>
                           <span className="text-[10px] text-blue-100 leading-none">{cal.weekday}</span>
                         </div>
 
                         {/* Event Details */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1.5">
-                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium tabular-nums ${rem.style}`}>
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium font-mono tabular-nums ${rem.style}`}>
                               {rem.text}
                             </span>
                             <span className="text-[11px] text-[#6B7280] truncate">
@@ -551,7 +552,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                       </div>
 
                       <div className="pt-3 border-t border-[#E5E7EB] flex items-center justify-between gap-2 text-[11px] text-[#6B7280]">
-                        <span className="flex items-center gap-1 tabular-nums">
+                        <span className="flex items-center gap-1 font-mono tabular-nums">
                           <Clock className="w-3.5 h-3.5 shrink-0" />
                           {evt.startTime || '08:00'} - {evt.endTime || 'Selesai'} WITA
                         </span>
@@ -593,7 +594,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                 value={phoneToTrack}
                 onChange={(e) => setPhoneToTrack(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleTrack()}
-                className="w-full sm:flex-1 min-h-[44px] bg-[#F8F9FA] border border-[#D1D5DB] rounded-lg px-4 py-2.5 text-sm text-[#111827] placeholder:font-sans placeholder:text-[#6B7280] focus:bg-[#FCFCFD] focus:border-[#1E40AF] transition-colors outline-none"
+                className="w-full sm:flex-1 min-h-[44px] bg-[#F8F9FA] border border-[#D1D5DB] rounded-lg px-4 py-2.5 text-sm font-mono text-[#111827] placeholder:font-sans placeholder:text-[#6B7280] focus:bg-[#FCFCFD] focus:border-[#1E40AF] transition-colors outline-none"
               />
               <button
                 type="button"
@@ -692,8 +693,8 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                       </div>
 
                       <div className="bg-white/15 border border-white/20 rounded-xl px-4 py-2.5 self-start sm:self-auto shrink-0">
-                        <span className="text-[10px] text-blue-100 block">Kode Pengajuan</span>
-                        <span className="tabular-nums text-base sm:text-lg font-bold text-[#FCD34D] tracking-wider">
+                        <span className="text-[10px] font-mono text-blue-100 block">Kode Pengajuan</span>
+                        <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-[#FCD34D] tracking-wider">
                           #GSG-{trackedBooking.id?.slice(-6).toUpperCase()}
                         </span>
                       </div>
@@ -735,7 +736,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                             }`}
                           >
                             <div className="flex items-center gap-2 mb-1">
-                              <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-semibold shrink-0 ${
+                              <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-mono font-semibold shrink-0 ${
                                 isDone 
                                   ? 'bg-[#16A34A] text-white' 
                                   : isCur 
@@ -744,7 +745,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                                       ? 'bg-[#DC2626] text-white' 
                                       : 'bg-[#F1F3F5] text-[#4B5563]'
                               }`}>
-                                {isDone ? <Check className="w-3 h-3" strokeWidth={2.5} /> : isRej ? <X className="w-3 h-3" strokeWidth={2.5} /> : st.id}
+                                {isDone ? '✓' : isRej ? '✕' : st.id}
                               </span>
                               <span className="text-xs font-semibold text-[#111827] leading-tight truncate">
                                 {st.label}
@@ -772,12 +773,12 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                       <div className="min-w-0">
                         <span className="text-[#6B7280] text-[11px] font-medium block">Pemohon</span>
                         <p className="font-semibold text-[#111827] text-sm mt-0.5 truncate">{trackedBooking.customerName}</p>
-                        <span className="text-[11px] text-[#4B5563] tabular-nums">{maskPhoneNumber(trackedBooking.phone)}</span>
+                        <span className="text-[11px] text-[#4B5563] font-mono tabular-nums">{maskPhoneNumber(trackedBooking.phone)}</span>
                       </div>
                       <div className="min-w-0">
                         <span className="text-[#6B7280] text-[11px] font-medium block">Tanggal Acara</span>
                         <p className="font-semibold text-[#111827] text-sm mt-0.5">{formatDateLong(trackedBooking.startDate)}</p>
-                        <span className="text-[11px] text-[#1E40AF] font-medium ">{getDaysRemainingText(trackedBooking.startDate).text}</span>
+                        <span className="text-[11px] text-[#1E40AF] font-medium font-mono">{getDaysRemainingText(trackedBooking.startDate).text}</span>
                       </div>
                       <div className="min-w-0">
                         <span className="text-[#6B7280] text-[11px] font-medium block">Keperluan Acara</span>
@@ -786,7 +787,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                       </div>
                       <div className="min-w-0">
                         <span className="text-[#6B7280] text-[11px] font-medium block">Total Nilai Sewa</span>
-                        <p className="tabular-nums font-semibold text-[#1E40AF] text-base mt-0.5">
+                        <p className="font-mono tabular-nums font-semibold text-[#1E40AF] text-base mt-0.5">
                           Rp {Number(trackedBooking.amount || 0).toLocaleString('id-ID')}
                         </p>
                         <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded-md mt-1 border ${
@@ -830,7 +831,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                               </p>
                             </div>
                           </div>
-                          <span className="text-[11px] tabular-nums font-medium px-2.5 py-1 rounded-md bg-[#FEF3C7] text-[#92400E] self-start sm:self-auto shrink-0">
+                          <span className="text-[11px] font-mono tabular-nums font-medium px-2.5 py-1 rounded-md bg-[#FEF3C7] text-[#92400E] self-start sm:self-auto shrink-0">
                             {isDpPaid ? 'Pelunasan H-2 Acara' : 'Tenggat: H+3 Disetujui'}
                           </span>
                         </div>
@@ -841,7 +842,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                             <span className="text-[11px] text-[#6B7280] font-medium block">
                               {isDpPaid ? 'Sudah Dibayar (DP)' : `Nominal DP Wajib (${MIN_DP_PERCENT}%)`}
                             </span>
-                            <p className={`text-lg tabular-nums font-semibold leading-tight mt-0.5 ${isDpPaid ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
+                            <p className={`text-lg font-mono tabular-nums font-semibold leading-tight mt-0.5 ${isDpPaid ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
                               Rp {(isDpPaid ? pay.paidAmount : pay.minDpAmount).toLocaleString('id-ID')}
                             </p>
                             <span className="text-[11px] text-[#6B7280]">
@@ -852,7 +853,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                             <span className="text-[11px] text-[#6B7280] font-medium block">
                               {isDpPaid ? 'Sisa Pelunasan Wajib' : `Sisa Pelunasan (${100 - MIN_DP_PERCENT}%)`}
                             </span>
-                            <p className={`text-base tabular-nums font-semibold leading-tight mt-0.5 ${isDpPaid ? 'text-[#B45309]' : 'text-[#111827]'}`}>
+                            <p className={`text-base font-mono tabular-nums font-semibold leading-tight mt-0.5 ${isDpPaid ? 'text-[#B45309]' : 'text-[#111827]'}`}>
                               Rp {(isDpPaid ? pay.remainingAmount : pay.totalAmount - pay.minDpAmount).toLocaleString('id-ID')}
                             </p>
                             <span className="text-[11px] text-[#6B7280]">Dilunasi sebelum hari pelaksanaan</span>
@@ -870,7 +871,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                                     {config?.bankName || 'Rekening Bank Resmi'}
                                   </span>
                                 </div>
-                                <p className="tabular-nums text-base font-semibold text-[#111827] tracking-wider mt-0.5">
+                                <p className="font-mono tabular-nums text-base font-semibold text-[#111827] tracking-wider mt-0.5">
                                   {config.bankAccountNumber}
                                 </p>
                                 {config?.bankAccountName && (
@@ -1025,7 +1026,6 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
             })()}
           </motion.div>
         )}
-        </div>
       </div>
 
       {/* Calendar Modal */}

@@ -55,21 +55,23 @@ export default function GallerySection() {
   }, [selectedImageIndex, filteredImages.length]);
 
   return (
-    <section id="galeri" className="py-16 sm:py-24 bg-[#FFFFFF] overflow-hidden scroll-mt-24">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-[clamp(2rem,3.6vw,3.25rem)] font-medium text-[#111827] leading-[1.02] tracking-[-0.025em] mb-3">
-              Rekam Jejak Aula Bersama
-            </h2>
-            <p className="text-[#374151] text-base leading-relaxed max-w-3xl">
-              Dokumentasi fasilitas dan kegiatan warga di Huntap Tondo 2 Hall.
-            </p>
+    <section id="galeri" className="py-12 sm:py-16 lg:py-20 bg-[#FCFCFD] overflow-hidden scroll-mt-28 border-b border-[#E5E7EB]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-8 sm:mb-12">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#1E40AF] mb-2">
+            <ImageIcon className="w-4 h-4" strokeWidth={1.75} />
+            <span>Dokumentasi & galeri</span>
           </div>
+          <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E293B] tracking-tight mb-3">
+            Rekam Jejak Gedung Serbaguna Huntap Tondo 2
+          </h2>
+          <p className="text-[#4B5563] max-w-2xl mx-auto text-sm sm:text-base">
+            Koleksi foto fasilitas, kegiatan warga, dan berbagai acara yang telah terlaksana di aula bersama.
+          </p>
 
           {/* Interactive Category Filter Pills */}
           {images.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-6 sm:mt-8">
               {categories.map((cat) => {
                 const count = cat === 'Semua' ? images.length : images.filter((i) => i.category === cat).length;
                 const isActive = activeCategory === cat;
@@ -78,15 +80,21 @@ export default function GallerySection() {
                     key={cat}
                     type="button"
                     onClick={() => setActiveCategory(cat)}
-                    className={`min-h-[42px] px-4 py-2 rounded-sm text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer ${
+                    className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer border ${
                       isActive
-                        ? 'bg-[#1E40AF] text-white'
-                        : 'bg-[#EFEFEC] hover:bg-[#E7E7E2] text-[#374151]'
+                        ? 'bg-[#1E40AF] text-white border-[#1E40AF]'
+                        : 'bg-[#F8F9FA] hover:bg-[#F1F3F5] text-[#4B5563] border-[#E5E7EB]'
                     }`}
                   >
                     {cat === 'Semua' && <Layers className="w-3.5 h-3.5" />}
                     <span>{cat}</span>
-                    <span className="tabular-nums opacity-75">({count})</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-mono tabular-nums ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-[#F1F3F5] text-[#4B5563]'
+                      }`}
+                    >
+                      {count}
+                    </span>
                   </button>
                 );
               })}
@@ -95,11 +103,12 @@ export default function GallerySection() {
         </div>
 
         {images.length === 0 ? (
-          <div className="bg-[#F7F7F5] rounded-sm px-6 py-8 sm:px-8 sm:py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <p className="text-base text-[#374151] leading-relaxed">
-              Foto dokumentasi kegiatan warga akan ditampilkan di sini segera setelah diunggah oleh pengurus gedung.
+          <div className="bg-[#F8F9FA] border border-[#E5E7EB] rounded-2xl p-8 sm:p-12 text-center max-w-xl mx-auto">
+            <ImageIcon className="w-8 h-8 text-[#94A3B8] mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-sm font-semibold text-[#1E293B]">Foto dokumentasi belum diunggah</p>
+            <p className="text-xs text-[#6B7280] mt-1">
+              Pengurus dapat menambahkan foto asli gedung dan kegiatan warga melalui menu Pengaturan Konten.
             </p>
-            <span className="text-[13px] text-[#52525B] shrink-0">Diperbarui berkala</span>
           </div>
         ) : (
         <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -147,7 +156,7 @@ export default function GallerySection() {
                     referrerPolicy="no-referrer"
                   />
 
-                  <div className="absolute inset-0 bg-[#111827]/60 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-4 sm:p-6">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/85 via-[#111827]/20 to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-end p-4 sm:p-6">
                     <span className="text-[11px] font-medium text-white bg-[#1E40AF] px-2.5 py-0.5 rounded-md w-fit mb-2">
                       {img.category}
                     </span>
@@ -245,7 +254,7 @@ export default function GallerySection() {
                     {filteredImages[selectedImageIndex].title}
                   </h3>
                 </div>
-                <span className="text-xs tabular-nums font-medium text-[#94A3B8] shrink-0">
+                <span className="text-xs font-mono tabular-nums font-medium text-[#94A3B8] shrink-0">
                   {selectedImageIndex + 1} / {filteredImages.length}
                 </span>
               </div>

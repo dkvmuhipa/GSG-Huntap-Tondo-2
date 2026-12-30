@@ -101,26 +101,30 @@ export default function FeedbackSection() {
   };
 
   return (
-    <section id="feedback" className="py-20 sm:py-28 bg-[#FFFFFF] overflow-hidden scroll-mt-24">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+    <section id="feedback" className="py-12 sm:py-16 lg:py-20 bg-[#F8F9FA] border-b border-[#E5E7EB] overflow-hidden scroll-mt-28">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           
-          {/* Left Column: Community Testimonials (7 cols) */}
+          {/* Left Column: Wall of Love & Community Testimonials (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
             <div>
-              {stats.count > 0 && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-[#FFFBEB] text-[#92400E] text-[13px] tabular-nums font-medium mb-4">
+              <div className="flex flex-wrap items-center gap-3 mb-3">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-[#1E40AF]">
+                  <MessageSquare className="w-4 h-4" strokeWidth={1.75} />
+                  <span>Suara & testimoni warga</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FFFBEB] text-[#92400E] text-xs font-mono tabular-nums font-medium border border-[#FDE68A]">
                   <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                   <span>{stats.avg} / 5.0</span>
                   <span className="text-[#B45309]">({stats.count} ulasan)</span>
                 </div>
-              )}
+              </div>
 
-              <h2 className="font-display text-[clamp(2rem,3.6vw,3.25rem)] font-medium text-[#111827] leading-[1.02] tracking-[-0.025em] mb-4">
-                Cerita dari Penyewa &amp; Warga
+              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E293B] tracking-tight leading-tight mb-4">
+                Cerita Nyata dari Penyewa & Warga Huntap Tondo 2
               </h2>
-              <p className="text-[#374151] text-base leading-relaxed max-w-2xl">
-                Pengalaman warga dan penyelenggara acara yang telah menggunakan fasilitas Gedung Serbaguna Huntap Tondo 2.
+              <p className="text-[#4B5563] text-sm sm:text-base leading-relaxed">
+                Setiap kegiatan meninggalkan kesan berharga. Berikut adalah pengalaman warga dan penyelenggara acara yang telah menggunakan fasilitas Gedung Serbaguna.
               </p>
             </div>
 
@@ -160,7 +164,7 @@ export default function FeedbackSection() {
 
                     <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[#E5E7EB]">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#1E40AF] text-white font-semibold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#1E40AF] text-white font-mono font-semibold text-xs flex items-center justify-center shrink-0">
                           {getInitials(reviews[activeIndex]?.name || 'Warga')}
                         </div>
                         <div>
@@ -172,7 +176,7 @@ export default function FeedbackSection() {
                               <ShieldCheck className="w-4 h-4 text-[#16A34A]" />
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-[11px] tabular-nums text-[#6B7280] mt-0.5">
+                          <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-[#6B7280] mt-0.5">
                             <Calendar className="w-3 h-3" />
                             <span>
                               {reviews[activeIndex]?.eventDate
@@ -197,7 +201,7 @@ export default function FeedbackSection() {
                           >
                             <ChevronLeft className="w-4 h-4" />
                           </button>
-                          <span className="text-xs tabular-nums text-[#6B7280] px-1">
+                          <span className="text-xs font-mono tabular-nums text-[#6B7280] px-1">
                             {activeIndex + 1} / {reviews.length}
                           </span>
                           <button
@@ -215,11 +219,9 @@ export default function FeedbackSection() {
                 </AnimatePresence>
               </div>
             ) : (
-              <div className="bg-[#F7F7F5] rounded-sm p-6 sm:p-8">
-                <p className="text-base font-medium text-[#111827]">Belum ada ulasan yang ditampilkan</p>
-                <p className="text-sm text-[#374151] mt-1 leading-relaxed">
-                  Jadilah yang pertama membagikan pengalaman menggunakan gedung ini melalui formulir di samping.
-                </p>
+              <div className="bg-[#FCFCFD] rounded-2xl p-6 sm:p-8 border border-[#E5E7EB] text-center">
+                <p className="text-sm font-semibold text-[#1E293B]">Belum ada ulasan yang ditampilkan</p>
+                <p className="text-xs text-[#6B7280] mt-1">Jadilah yang pertama membagikan pengalaman menggunakan gedung ini melalui formulir di samping.</p>
               </div>
             )}
 
@@ -272,7 +274,7 @@ export default function FeedbackSection() {
 
           {/* Right Column: Interactive Submission Form (5 cols) */}
           <div className="lg:col-span-5 relative">
-            <div className="bg-[#EFEFEC] rounded-sm p-6 sm:p-8 text-[#111827] relative overflow-hidden">
+            <div className="bg-[#FCFCFD] rounded-2xl p-5 sm:p-8 text-[#1E293B] border border-[#E5E7EB] border-t-4 border-t-[#1E40AF] relative overflow-hidden">
               <AnimatePresence mode="wait">
                 {isSuccess ? (
                   <motion.div 
@@ -298,9 +300,12 @@ export default function FeedbackSection() {
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
                     <div>
-                      <h3 className="text-2xl font-display font-medium text-[#111827]">Kirim ulasan &amp; saran</h3>
-                      <p className="text-sm text-[#374151] mt-1">
-                        Bantu kami menjaga kualitas layanan dan kebersihan gedung bersama.
+                      <span className="text-xs font-medium text-[#1E40AF] block mb-1">
+                        Bagikan Pengalaman Anda
+                      </span>
+                      <h3 className="text-xl font-display font-bold text-[#1E293B]">Kirim Ulasan & Saran</h3>
+                      <p className="text-xs text-[#4B5563] mt-1">
+                        Bantu kami menjaga kualitas pelayanan dan kebersihan Gedung Serbaguna Huntap Tondo 2.
                       </p>
                     </div>
 
@@ -340,7 +345,7 @@ export default function FeedbackSection() {
                           value={formData.name}
                           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                           className="w-full min-h-[44px] bg-[#F8F9FA] border border-[#D1D5DB] rounded-lg px-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-[#6B7280] focus:bg-white focus:border-[#1E40AF] outline-none transition-colors"
-                          placeholder="Contoh: Kel. Ahmad / Panitia"
+                          placeholder="Contoh: Kel. Bpk. Ahmad / Panitia Acara"
                         />
                       </div>
 
@@ -372,7 +377,7 @@ export default function FeedbackSection() {
                             type="date" 
                             value={formData.eventDate}
                             onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
-                            className="w-full min-h-[44px] bg-[#FFFFFF] border border-[#D1D5DB] rounded-sm px-3 py-2.5 text-sm tabular-nums text-[#111827] focus:border-[#1E40AF] outline-none transition-colors"
+                            className="w-full min-h-[44px] bg-[#F8F9FA] border border-[#D1D5DB] rounded-lg px-3 py-2.5 text-xs font-mono tabular-nums text-[#1E293B] focus:bg-white focus:border-[#1E40AF] outline-none transition-colors"
                           />
                         </div>
                       </div>

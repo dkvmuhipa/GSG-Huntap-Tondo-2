@@ -117,7 +117,7 @@ export default function AnnouncementTicker() {
             >
               <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
             </button>
-            <span className="text-xs tabular-nums text-blue-100 px-1">
+            <span className="text-xs font-mono tabular-nums text-blue-100 px-1">
               {(currentIdx % announcementsList.length) + 1}/{announcementsList.length}
             </span>
             <button

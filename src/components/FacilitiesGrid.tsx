@@ -24,8 +24,6 @@ import {
 import { checkCurrentAvailability } from '../lib/db';
 import { useAppStore } from '../store/useAppStore';
 
-import { formatWaNumber } from '../lib/whatsapp';
-
 const ICON_MAP: { [key: string]: any } = {
   PartyPopper,
   Dumbbell,
@@ -88,7 +86,7 @@ const FacilityCard: React.FC<FacilityCardProps> = ({ fac, index, bookings, confi
               <IconComponent className={`w-12 h-12 ${fac.highlight ? 'text-[#1E40AF]' : 'text-[#6B7280]'}`} strokeWidth={1.5} />
             </div>
           )}
-          <div className="absolute inset-0 bg-[#111827]/55 flex items-end p-5 z-10">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/80 via-[#111827]/20 to-transparent flex items-end p-5 z-10">
             <div className="flex flex-col text-left">
               <div className={`w-9 h-9 rounded-lg flex items-center justify-center mb-2 ${fac.highlight ? 'bg-[#1E40AF] text-white' : 'bg-white/95 text-[#1E40AF] border border-white/40'}`}>
                 <IconComponent className="w-4 h-4" strokeWidth={1.75} />
@@ -121,7 +119,7 @@ const FacilityCard: React.FC<FacilityCardProps> = ({ fac, index, bookings, confi
           </div>
 
           <div className="flex items-baseline gap-1.5 mb-5">
-            <span className="text-2xl sm:text-3xl tabular-nums font-semibold text-[#111827] tracking-tight">{fac.price}</span>
+            <span className="text-2xl sm:text-3xl font-mono tabular-nums font-semibold text-[#111827] tracking-tight">{fac.price}</span>
             <span className="text-xs text-[#6B7280]">/ {fac.duration}</span>
           </div>
 
@@ -273,44 +271,37 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
   };
 
   return (
-    <section id="fasilitas" className="py-20 sm:py-28 bg-[#F7F7F5] scroll-mt-24">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+    <section id="fasilitas" className="py-12 sm:py-16 lg:py-20 bg-[#FCFCFD] scroll-mt-28 border-b border-[#E5E7EB]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 sm:mb-14 gap-6 text-left">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-[clamp(2rem,3.8vw,3.5rem)] font-medium text-[#111827] mb-3 leading-[1.02] tracking-[-0.025em]">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 sm:mb-12 gap-5 sm:gap-6 text-left">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#1E40AF] mb-2">
+              <Sparkles className="w-4 h-4" strokeWidth={1.75} />
+              <span>Pilihan fasilitas</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E293B] mb-3 tracking-tight">
               Fasilitas &amp; Tarif Sewa
             </h2>
-            <p className="text-[#374151] text-base leading-relaxed">
+            <p className="text-[#4B5563] text-sm sm:text-base leading-relaxed">
               Pilih paket penggunaan sesuai kebutuhan acara Anda. Harga flat, terjangkau, dan transparan untuk seluruh warga.
             </p>
           </div>
           {cleaningFee > 0 && (
-            <div className="bg-[#EFEFEC] px-4 py-3 rounded-sm flex items-center gap-2 text-sm text-[#111827] w-full md:w-auto">
-              <Info className="w-4 h-4 shrink-0 text-[#1E40AF]" />
-              <span className="tabular-nums">Di luar iuran kebersihan Rp {cleaningFee.toLocaleString('id-ID')}</span>
+            <div className="bg-[#EFF6FF] px-4 py-2.5 rounded-xl border border-[#BFDBFE] flex items-center gap-2 text-xs font-medium text-[#1E40AF] w-full md:w-auto">
+              <Info className="w-4 h-4 shrink-0" />
+              <span className="font-mono tabular-nums">Tarif di luar iuran kebersihan gedung (Rp {cleaningFee.toLocaleString('id-ID')})</span>
             </div>
           )}
         </div>
 
-        {/* Facilities Sheet */}
+        {/* Facilities Grid Cards */}
         {displayFacilities.length === 0 ? (
-          <div className="bg-[#EFEFEC] rounded-sm p-6 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="max-w-xl">
-              <p className="text-lg font-medium text-[#111827]">Daftar paket &amp; tarif resmi sedang diperbarui pengurus</p>
-              <p className="text-sm sm:text-base text-[#374151] mt-1.5 leading-relaxed">
-                Hubungi pengelola gedung melalui WhatsApp untuk rincian tarif terkini dan ketersediaan fasilitas.
-              </p>
-            </div>
-            <a
-              href={`https://wa.me/${formatWaNumber(config?.contactPhone)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto shrink-0 min-h-[46px] inline-flex items-center justify-center gap-2 bg-[#1E40AF] hover:bg-[#1D3A8A] text-white px-6 py-3 rounded-sm font-medium text-sm transition-colors"
-            >
-              <span>Tanya tarif via WhatsApp</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
+          <div className="bg-[#F8F9FA] border border-[#E5E7EB] rounded-2xl p-8 sm:p-10 text-center max-w-xl mx-auto">
+            <Building2 className="w-8 h-8 text-[#94A3B8] mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-sm font-semibold text-[#1E293B]">Daftar paket sewa sedang disiapkan</p>
+            <p className="text-xs text-[#6B7280] mt-1">Hubungi pengurus melalui WhatsApp untuk informasi tarif terbaru.</p>
           </div>
         ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
@@ -386,7 +377,7 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
                               }`}
                             >
                               <span className="font-semibold text-xs text-[#111827] block truncate">{f.title}</span>
-                              <span className="tabular-nums font-semibold text-xs text-[#1E40AF]">{f.price}</span>
+                              <span className="font-mono tabular-nums font-semibold text-xs text-[#1E40AF]">{f.price}</span>
                             </button>
                           ))}
                         </div>
@@ -417,7 +408,7 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
                               >
                                 <div className="min-w-0 flex-1">
                                   <span className="font-semibold text-xs text-[#111827] block truncate">{item.name}</span>
-                                  <span className="text-[11px] tabular-nums text-[#4B5563]">
+                                  <span className="text-[11px] font-mono tabular-nums text-[#4B5563]">
                                     Rp {item.unitPrice.toLocaleString('id-ID')} / {item.unitLabel}
                                   </span>
                                 </div>
@@ -432,7 +423,7 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
                                   >
                                     <Minus className="w-3.5 h-3.5" />
                                   </button>
-                                  <span className="w-8 text-center tabular-nums font-semibold text-xs text-[#111827]">
+                                  <span className="w-8 text-center font-mono tabular-nums font-semibold text-xs text-[#111827]">
                                     {count}
                                   </span>
                                   <button
@@ -463,23 +454,23 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
                         <div className="space-y-3 text-xs border-b border-white/15 pb-4">
                           <div className="flex justify-between gap-3">
                             <span className="text-blue-100 min-w-0 flex-1 truncate">{selectedFacility?.title}</span>
-                            <span className="tabular-nums font-medium shrink-0">Rp {packagePriceNumber.toLocaleString('id-ID')}</span>
+                            <span className="font-mono tabular-nums font-medium shrink-0">Rp {packagePriceNumber.toLocaleString('id-ID')}</span>
                           </div>
                           <div className="flex justify-between gap-3">
                             <span className="text-blue-100">Total Fasilitas Tambahan</span>
-                            <span className="tabular-nums font-medium shrink-0">Rp {addonsTotal.toLocaleString('id-ID')}</span>
+                            <span className="font-mono tabular-nums font-medium shrink-0">Rp {addonsTotal.toLocaleString('id-ID')}</span>
                           </div>
                           {cleaningFee > 0 && (
                             <div className="flex justify-between gap-3">
                               <span className="text-blue-100">Iuran Kebersihan</span>
-                              <span className="tabular-nums font-medium shrink-0">Rp {cleaningFee.toLocaleString('id-ID')}</span>
+                              <span className="font-mono tabular-nums font-medium shrink-0">Rp {cleaningFee.toLocaleString('id-ID')}</span>
                             </div>
                           )}
                         </div>
 
                         <div className="pt-4 mb-6">
                           <span className="text-xs text-blue-200 block">Total Estimasi</span>
-                          <span className="text-2xl tabular-nums font-bold text-[#FCD34D]">
+                          <span className="text-2xl font-mono tabular-nums font-bold text-[#FCD34D]">
                             Rp {grandTotal.toLocaleString('id-ID')}
                           </span>
                         </div>

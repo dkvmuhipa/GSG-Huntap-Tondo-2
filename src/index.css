@@ -1,18 +1,19 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Erode", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --color-primary: #1E40AF;
   --color-primary-hover: #1D3A8A;
   --color-accent: #F59E0B;
-  --color-paper: #F7F7F5;
-  --color-paper-card: #FFFFFF;
-  --color-paper-raised: #EFEFEC;
-  --color-ink: #111827;
-  --color-ink-secondary: #374151;
-  --color-ink-muted: #52525B;
+  --color-paper: #F8F9FA;
+  --color-paper-card: #FCFCFD;
+  --color-paper-raised: #F1F3F5;
+  --color-ink: #1E293B;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748B;
   --color-hairline: rgba(17, 24, 39, 0.08);
   --color-admin-bg: #FAFAFA;
   --color-admin-card: #FFFFFF;
@@ -22,7 +23,7 @@
   --color-admin-secondary: #525252;
   --color-admin-muted: #737373;
   --color-admin-hairline: rgba(23, 23, 23, 0.08);
-  --color-surface-low: #F7F7F5;
+  --color-surface-low: #F8F9FA;
   --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -39,13 +40,13 @@
 
   body {
     @apply font-sans;
-    background-color: #F7F7F5;
-    color: #111827;
-    font-size: 16px;
+    background-color: #F8F9FA;
+    color: #1E293B;
     -webkit-font-smoothing: antialiased;
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
+    min-height: 100vh;
     min-height: 100dvh;
   }
 
@@ -146,6 +147,13 @@
     font-weight: 600 !important;
     margin-top: 1rem !important;
     margin-bottom: 1rem !important;
+  }
+
+  .text-transparent {
+    color: #111827 !important;
+    background-clip: unset !important;
+    -webkit-background-clip: unset !important;
+    background-image: none !important;
   }
 
   section {
