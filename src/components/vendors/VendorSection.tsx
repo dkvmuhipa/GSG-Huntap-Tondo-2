@@ -90,7 +90,13 @@ export default function VendorSection() {
     <section id="mitra-vendor" className="section-padding scroll-mt-28 bg-[#F8F9FA] border-t border-b border-[#E5E7EB]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10 text-center md:text-left">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10 text-center md:text-left"
+        >
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-[#1E40AF] mb-2">
               <Store className="w-4 h-4 text-[#1E40AF]" strokeWidth={1.75} />
@@ -114,7 +120,7 @@ export default function VendorSection() {
               <span>Daftarkan Usaha Anda</span>
             </button>
           </div>
-        </div>
+        </motion.div>
 
         {/* Filter Controls & Grid — shown when active vendors exist */}
         {activeVendors.length > 0 && (
@@ -226,7 +232,13 @@ export default function VendorSection() {
         )}
 
         {/* Bottom Banner Callout */}
-        <div className="mt-10 sm:mt-12 p-6 sm:p-8 rounded-2xl bg-[#1E3A8A] text-white border border-[#1E3A8A] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-10 sm:mt-12 p-6 sm:p-8 rounded-2xl bg-[#1E3A8A] text-white border border-[#1E3A8A] flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+        >
           <div className="max-w-xl">
             <span className="text-xs font-medium text-blue-200 block mb-1">
               Dukungan UMKM Mandiri Tondo 2
@@ -247,7 +259,7 @@ export default function VendorSection() {
             <PlusCircle className="w-4 h-4" />
             <span>Gabung Jadi Mitra Kami</span>
           </button>
-        </div>
+        </motion.div>
       </div>
 
       {/* Modals */}

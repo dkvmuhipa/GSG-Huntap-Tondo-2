@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Download, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { BRAND_SHORT_NAME } from '../lib/brand';
@@ -103,40 +104,50 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'n
 
   // Floating banner variant (for landing/public shell)
   if (variant === 'banner') {
-    if (isBannerDismissed || (!isInstallable && !isIOS)) return null;
+    const showBanner = !isBannerDismissed && (isInstallable || isIOS);
     return (
       <>
-        <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-40 print-hidden bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-lg border border-[#E5E7EB] flex items-center justify-between gap-3 text-[#1E293B]">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-[#1E40AF] text-white flex items-center justify-center shrink-0">
-              <Smartphone className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h4 className="font-bold text-sm text-[#1E293B] leading-tight truncate">Install {BRAND_SHORT_NAME}</h4>
-              <p className="text-[11px] text-[#4B5563] leading-snug">
-                Akses reservasi &amp; jadwal lebih cepat dari layar utama HP Anda.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => (isIOS ? setShowIOSGuide(true) : void install())}
-              className="px-3.5 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1D3A8A] text-white font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+        <AnimatePresence>
+          {showBanner && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-40 print-hidden bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-lg border border-[#E5E7EB] flex items-center justify-between gap-3 text-[#1E293B]"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>Install</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleDismissBanner}
-              className="p-2 rounded-xl text-[#6B7280] hover:text-[#1E293B] hover:bg-[#F1F3F5] transition-colors cursor-pointer"
-              aria-label="Tutup banner install aplikasi"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-[#1E40AF] text-white flex items-center justify-center shrink-0">
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="font-bold text-sm text-[#1E293B] leading-tight truncate">Install {BRAND_SHORT_NAME}</h4>
+                  <p className="text-[11px] text-[#4B5563] leading-snug">
+                    Akses reservasi &amp; jadwal lebih cepat dari layar utama HP Anda.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => (isIOS ? setShowIOSGuide(true) : void install())}
+                  className="px-3.5 py-2 rounded-xl bg-[#1E40AF] hover:bg-[#1D3A8A] text-white font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer active:scale-[0.97]"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Install</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDismissBanner}
+                  className="p-2 rounded-xl text-[#6B7280] hover:text-[#1E293B] hover:bg-[#F1F3F5] transition-colors cursor-pointer"
+                  aria-label="Tutup banner install aplikasi"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         {showIOSGuide && <IOSInstallGuideModal onClose={() => setShowIOSGuide(false)} />}
       </>
     );

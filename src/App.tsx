@@ -18,6 +18,7 @@ import ErrorBoundary from './components/ui/ErrorBoundary';
 import MaintenancePage from './components/ui/MaintenancePage';
 import PWAUpdateToast from './components/ui/PWAUpdateToast';
 import OfflineBanner from './components/ui/OfflineBanner';
+import ScrollProgressBar from './components/ui/ScrollProgressBar';
 import { PWAInstallButton } from './components/PWAInstallButton';
 
 // Below-the-fold sections & modal lazy-loaded to shrink initial landing JS bundle
@@ -73,6 +74,7 @@ function MainLayout() {
       <header className="fixed top-0 left-0 right-0 z-50 shadow-sm">
         <AnnouncementTicker />
         <Navbar onOpenBooking={() => openBooking()} />
+        <ScrollProgressBar />
       </header>
       <div className="flex-grow w-full">
         <Outlet context={{ openBooking }} />

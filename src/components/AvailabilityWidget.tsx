@@ -410,30 +410,34 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
         {/* Segmented Switcher Tabs */}
         <div id="lacak" className="flex items-center justify-center mb-6 sm:mb-8 scroll-mt-28">
           <div className="bg-[#F1F3F5] p-1 rounded-xl border border-[#E5E7EB] flex items-center gap-1 w-full max-w-md">
-            <button
-              type="button"
-              onClick={() => setActiveTab('events')}
-              className={`flex-1 min-h-[44px] py-2 px-3 rounded-lg font-medium text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-                activeTab === 'events'
-                  ? 'bg-[#FCFCFD] text-[#111827] shadow-xs border border-[#E5E7EB]'
-                  : 'text-[#4B5563] hover:text-[#111827]'
-              }`}
-            >
-              <CalendarCheck className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">Agenda Acara Warga</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('tracking')}
-              className={`flex-1 min-h-[44px] py-2 px-3 rounded-lg font-medium text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-                activeTab === 'tracking'
-                  ? 'bg-[#FCFCFD] text-[#111827] shadow-xs border border-[#E5E7EB]'
-                  : 'text-[#4B5563] hover:text-[#111827]'
-              }`}
-            >
-              <Search className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">Lacak Status Sewa</span>
-            </button>
+            {(
+              [
+                { id: 'events', label: 'Agenda Acara Warga', Icon: CalendarCheck },
+                { id: 'tracking', label: 'Lacak Status Sewa', Icon: Search },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const isActive = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  className={`relative flex-1 min-h-[44px] py-2 px-3 rounded-lg font-medium text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer z-0 ${
+                    isActive ? 'text-[#111827]' : 'text-[#4B5563] hover:text-[#111827]'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="availabilityMainTab"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 bg-[#FCFCFD] rounded-lg shadow-xs border border-[#E5E7EB] -z-10"
+                    />
+                  )}
+                  <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -449,39 +453,36 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
             {/* Filter Toolbar */}
             <div className="bg-[#FCFCFD] rounded-2xl p-4 border border-[#E5E7EB] flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter('all')}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
-                    activeFilter === 'all'
-                      ? 'bg-[#1E40AF] text-white border-[#1E40AF]'
-                      : 'bg-[#F8F9FA] text-[#4B5563] border-[#E5E7EB] hover:bg-[#F1F3F5]'
-                  }`}
-                >
-                  Semua Acara
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter('this-month')}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
-                    activeFilter === 'this-month'
-                      ? 'bg-[#1E40AF] text-white border-[#1E40AF]'
-                      : 'bg-[#F8F9FA] text-[#4B5563] border-[#E5E7EB] hover:bg-[#F1F3F5]'
-                  }`}
-                >
-                  Bulan Ini
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter('next-30-days')}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium transition-colors border cursor-pointer ${
-                    activeFilter === 'next-30-days'
-                      ? 'bg-[#1E40AF] text-white border-[#1E40AF]'
-                      : 'bg-[#F8F9FA] text-[#4B5563] border-[#E5E7EB] hover:bg-[#F1F3F5]'
-                  }`}
-                >
-                  30 Hari Kedepan
-                </button>
+                {(
+                  [
+                    { id: 'all', label: 'Semua Acara' },
+                    { id: 'this-month', label: 'Bulan Ini' },
+                    { id: 'next-30-days', label: '30 Hari Kedepan' },
+                  ] as const
+                ).map(({ id, label }) => {
+                  const isActive = activeFilter === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setActiveFilter(id)}
+                      className={`relative min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer z-0 ${
+                        isActive
+                          ? 'text-white'
+                          : 'bg-[#F8F9FA] text-[#4B5563] border border-[#E5E7EB] hover:bg-[#F1F3F5]'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="availabilityFilterPill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 bg-[#1E40AF] rounded-lg -z-10"
+                        />
+                      )}
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="relative w-full md:w-72">

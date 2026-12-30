@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
+import AnimatedRupiah from './ui/AnimatedRupiah';
 import { PiggyBank, Receipt, ShieldCheck, Download, LayoutGrid, CheckCircle2, Clock, Calendar, ChevronDown, Award, Target, Sparkles, TrendingUp } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { 
@@ -562,7 +563,7 @@ export default function TransparencyDashboard() {
     {
       id: 'saving-dev',
       title: 'Dana Saving',
-      value: `Rp ${Math.floor(totalDevFund).toLocaleString('id-ID')}`,
+      numericValue: totalDevFund,
       description: 'Alokasi khusus untuk renovasi & pemeliharaan fasilitas.',
       icon: PiggyBank,
       accent: 'bg-accent',
@@ -571,7 +572,7 @@ export default function TransparencyDashboard() {
     {
       id: 'saving-ops',
       title: 'Dana Operasional',
-      value: `Rp ${Math.floor(totalOps).toLocaleString('id-ID')}`,
+      numericValue: totalOps,
       description: 'Laporan biaya listrik, air, dan kebersihan bulan ini.',
       icon: Receipt,
       accent: 'bg-white',
@@ -594,18 +595,33 @@ export default function TransparencyDashboard() {
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
             <div className="flex items-center gap-1 bg-[#F1F3F5] border border-[#E5E7EB] p-1 rounded-xl w-full sm:w-auto">
-              <button 
-                onClick={() => setFilterMode('monthly')}
-                className={`flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${filterMode === 'monthly' ? 'bg-[#FCFCFD] text-[#111827] shadow-xs border border-[#E5E7EB]' : 'text-[#4B5563] hover:text-[#111827]'}`}
-              >
-                Bulanan
-              </button>
-              <button 
-                onClick={() => setFilterMode('annual')}
-                className={`flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${filterMode === 'annual' ? 'bg-[#FCFCFD] text-[#111827] shadow-xs border border-[#E5E7EB]' : 'text-[#4B5563] hover:text-[#111827]'}`}
-              >
-                Tahunan
-              </button>
+              {(
+                [
+                  { id: 'monthly', label: 'Bulanan' },
+                  { id: 'annual', label: 'Tahunan' },
+                ] as const
+              ).map(({ id, label }) => {
+                const isActive = filterMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setFilterMode(id)}
+                    className={`relative flex-1 sm:flex-none min-h-[40px] px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer z-0 ${
+                      isActive ? 'text-[#111827]' : 'text-[#4B5563] hover:text-[#111827]'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="financeFilterModePill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 bg-[#FCFCFD] rounded-lg shadow-xs border border-[#E5E7EB] -z-10"
+                      />
+                    )}
+                    {label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="relative w-full sm:w-auto">
@@ -672,7 +688,7 @@ export default function TransparencyDashboard() {
                     {stat.title}
                   </h3>
                   <div className={`text-2xl sm:text-4xl font-mono tabular-nums tracking-tight ${isPrimaryHero ? 'font-bold text-white' : 'font-semibold text-[#1E293B]'}`}>
-                    {stat.value}
+                    <AnimatedRupiah value={stat.numericValue} />
                   </div>
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${isPrimaryHero ? 'text-blue-100/90' : 'text-[#4B5563]'}`}>

@@ -40,7 +40,13 @@ export default function FAQSection() {
   return (
     <section id="faq" className="py-12 sm:py-16 lg:py-20 bg-[#FCFCFD] border-b border-[#E5E7EB] scroll-mt-28">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-8 sm:mb-12">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          className="text-center mb-8 sm:mb-12"
+        >
           <div className="inline-flex items-center gap-2 text-xs font-medium text-[#1E40AF] mb-2">
             <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
             <span>Pusat bantuan</span>
@@ -51,12 +57,16 @@ export default function FAQSection() {
           <p className="text-[#4B5563] text-sm sm:text-base">
             Beberapa hal yang paling sering ditanyakan oleh calon penyewa gedung.
           </p>
-        </div>
+        </motion.div>
 
         <div className="space-y-3">
           {faqs.map((faq, idx) => (
-            <div 
+            <motion.div
               key={idx}
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.25, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
               className="bg-[#FCFCFD] rounded-2xl border border-[#E5E7EB] overflow-hidden transition-colors hover:border-[#1E40AF]/30"
             >
               <button 
@@ -89,7 +99,7 @@ export default function FAQSection() {
                   </motion.div>
                 )}
               </AnimatePresence>
-            </div>
+            </motion.div>
           ))}
         </div>
 
