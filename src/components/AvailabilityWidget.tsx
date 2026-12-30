@@ -176,6 +176,18 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
     return () => window.removeEventListener('activate-tracking-tab', handleActivateTracking);
   }, [bookings]);
 
+  // Activate tracking tab when landing directly on /#lacak (e.g., from /rules or shared link)
+  useEffect(() => {
+    const syncHashTab = () => {
+      if (window.location.hash === '#lacak') {
+        setActiveTab('tracking');
+      }
+    };
+    syncHashTab();
+    window.addEventListener('hashchange', syncHashTab);
+    return () => window.removeEventListener('hashchange', syncHashTab);
+  }, []);
+
   const handlePreviewContract = (booking: any) => {
     setPdfPreviewModal({
       isOpen: true,
