@@ -17,12 +17,17 @@ export default function Hero({ onOpenBooking }: HeroProps) {
   const subtitle = config?.heroSubtitle || 'tercatat rapi dan terbuka.';
   const tagline =
     config?.heroTagline ||
-    'Dari akad nikah, resepsi adat, hingga musyawarah warga. Aula serbaguna berkapasitas hingga 300 tamu yang dikelola secara mandiri, transparan, dan terbuka untuk umum.';
+    'Pusat kegiatan warga Huntap Tondo 2 yang dikelola secara mandiri, transparan, dan terbuka untuk umum.';
   const imageUrl = config?.heroImageUrl || '/hero-gsg-tondo2.webp';
-  const imageCaption = config?.heroImageCaption || 'Aula utama dengan tata suara 5.000 W dan ruang duduk fleksibel';
-  const statCapacity = config?.heroStatCapacity || '500';
-  const statAudio = config?.heroStatAudio || '5.000 W';
-  const statTransparency = config?.heroStatTransparency || '100%';
+  const imageCaption = config?.heroImageCaption || 'Aula utama serbaguna Huntap Tondo 2';
+  const statCapacity = String(config?.heroStatCapacity || '').trim();
+  const statAudio = String(config?.heroStatAudio || '').trim();
+  const statTransparency = String(config?.heroStatTransparency || '').trim();
+  const heroStats = [
+    statCapacity ? { value: statCapacity, label: 'Kapasitas tamu', highlight: false } : null,
+    statAudio ? { value: statAudio, label: 'Tata suara', highlight: false } : null,
+    statTransparency ? { value: statTransparency, label: 'Kas terbuka', highlight: true } : null,
+  ].filter(Boolean) as Array<{ value: string; label: string; highlight: boolean }>;
 
   return (
     <section className="relative pt-28 sm:pt-36 lg:pt-40 pb-12 sm:pb-20 bg-[#F8F9FA] border-b border-[#E5E7EB]">
@@ -79,26 +84,18 @@ export default function Hero({ onOpenBooking }: HeroProps) {
             </div>
 
             {/* Civic Specification Strip */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-4 pt-5 sm:pt-6 border-t border-[#E5E7EB] max-w-md text-left">
-              <div className="min-w-0">
-                <span className="font-mono tabular-nums text-lg sm:text-2xl font-bold text-[#1E293B] block leading-tight">
-                  {statCapacity}
-                </span>
-                <span className="text-[11px] sm:text-xs text-[#6B7280] mt-1 block">Kapasitas tamu</span>
+            {heroStats.length > 0 && (
+              <div className={`grid gap-2.5 sm:gap-4 pt-5 sm:pt-6 border-t border-[#E5E7EB] max-w-md text-left ${heroStats.length === 1 ? 'grid-cols-1' : heroStats.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                {heroStats.map((stat, idx) => (
+                  <div key={stat.label} className={`min-w-0 ${idx > 0 ? 'border-l border-[#E5E7EB] pl-2.5 sm:pl-4' : ''}`}>
+                    <span className={`font-mono tabular-nums text-lg sm:text-2xl font-bold block leading-tight ${stat.highlight ? 'text-[#1E40AF]' : 'text-[#1E293B]'}`}>
+                      {stat.value}
+                    </span>
+                    <span className="text-[11px] sm:text-xs text-[#6B7280] mt-1 block">{stat.label}</span>
+                  </div>
+                ))}
               </div>
-              <div className="min-w-0 border-l border-[#E5E7EB] pl-2.5 sm:pl-4">
-                <span className="font-mono tabular-nums text-lg sm:text-2xl font-bold text-[#1E293B] block leading-tight">
-                  {statAudio}
-                </span>
-                <span className="text-[11px] sm:text-xs text-[#6B7280] mt-1 block">Tata suara</span>
-              </div>
-              <div className="min-w-0 border-l border-[#E5E7EB] pl-2.5 sm:pl-4">
-                <span className="font-mono tabular-nums text-lg sm:text-2xl font-bold text-[#1E40AF] block leading-tight">
-                  {statTransparency}
-                </span>
-                <span className="text-[11px] sm:text-xs text-[#6B7280] mt-1 block">Kas terbuka</span>
-              </div>
-            </div>
+            )}
           </motion.div>
 
           {/* RIGHT COLUMN: SINGLE CLEAN ARCHITECTURAL VISUAL */}

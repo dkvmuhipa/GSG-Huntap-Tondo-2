@@ -3,20 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Bell, ChevronRight, ChevronLeft, X } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 
-export const DEFAULT_ANNOUNCEMENTS = [
-  {
-    id: 'default-1',
-    text: 'Selamat datang di portal reservasi dan transparansi kas Huntap Tondo 2 Hall (Gedung Serbaguna Huntap Tondo 2)',
-    type: 'info',
-    active: true
-  },
-  {
-    id: 'default-2',
-    text: 'Pengajuan sewa gedung disarankan minimal H-7 sebelum acara dengan DP minimal 50% setelah jadwal disetujui pengurus',
-    type: 'success',
-    active: true
-  }
-];
+export const DEFAULT_ANNOUNCEMENTS: Array<{ id: string; text: string; type: string; active: boolean }> = [];
 
 export default function AnnouncementTicker() {
   const config = useAppStore(state => state.config);
@@ -40,10 +27,9 @@ export default function AnnouncementTicker() {
 
   const announcementsList = React.useMemo(() => {
     if (config?.announcements && Array.isArray(config.announcements) && config.announcements.length > 0) {
-      const active = config.announcements.filter((a: any) => a.active !== false && a.text?.trim());
-      if (active.length > 0) return active;
+      return config.announcements.filter((a: any) => a.active !== false && a.text?.trim());
     }
-    return DEFAULT_ANNOUNCEMENTS;
+    return [];
   }, [config?.announcements]);
 
   useEffect(() => {

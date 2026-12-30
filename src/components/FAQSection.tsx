@@ -15,11 +15,11 @@ const buildFaqs = (capacityLabel: string) => [
   },
   {
     question: 'Fasilitas apa saja yang sudah termasuk dalam sewa?',
-    answer: 'Secara standar, sewa mencakup gedung utama, listrik standar, area parkir, toilet, dan 50 buah kursi. Untuk fasilitas tambahan seperti sound system besar atau genset dapat dikoordinasikan lebih lanjut.'
+    answer: 'Rincian fasilitas yang termasuk dalam sewa menyesuaikan paket yang dipilih (aula utama, listrik standar, area parkir, toilet, dan perlengkapan dasar). Lihat kartu Paket & Tarif atau hubungi pengurus untuk detail terbaru.'
   },
   {
     question: 'Berapa kapasitas maksimal gedung?',
-    answer: `Gedung dapat menampung hingga ${capacityLabel} orang untuk format teater/rapat, dan sekitar 150-200 orang untuk format hajatan dengan meja.`
+    answer: `Kapasitas gedung menyesuaikan tata letak acara (format rapat/teater hingga sekitar ${capacityLabel} orang, atau lebih ringkas untuk format meja/hajatan).`
   },
   {
     question: 'Apakah boleh memasang dekorasi tambahan?',

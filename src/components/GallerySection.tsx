@@ -9,38 +9,7 @@ export interface GalleryItem {
   category: string;
 }
 
-export const DEFAULT_GALLERY_IMAGES: GalleryItem[] = [
-  {
-    url: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&q=80&w=1000',
-    title: 'Tampilan Utama & Aula Gedung',
-    category: 'Eksterior'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&q=80&w=1000',
-    title: 'Dekorasi Acara Resepsi & Hajatan',
-    category: 'Interior'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&q=80&w=1000',
-    title: 'Musyawarah & Rapat Koordinasi Warga',
-    category: 'Kegiatan'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&q=80&w=1000',
-    title: 'Tata Panggung & Sound System',
-    category: 'Fasilitas'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&q=80&w=1000',
-    title: 'Halaman & Area Parkir Luas',
-    category: 'Eksterior'
-  },
-  {
-    url: 'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&q=80&w=1000',
-    title: 'Suasana Pencahayaan Malam Hari',
-    category: 'Interior'
-  }
-];
+export const DEFAULT_GALLERY_IMAGES: GalleryItem[] = [];
 
 export default function GallerySection() {
   const config = useAppStore((state) => state.config);
@@ -101,36 +70,47 @@ export default function GallerySection() {
           </p>
 
           {/* Interactive Category Filter Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mt-6 sm:mt-8">
-            {categories.map((cat) => {
-              const count = cat === 'Semua' ? images.length : images.filter((i) => i.category === cat).length;
-              const isActive = activeCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setActiveCategory(cat)}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer border ${
-                    isActive
-                      ? 'bg-[#1E40AF] text-white border-[#1E40AF]'
-                      : 'bg-[#F8F9FA] hover:bg-[#F1F3F5] text-[#4B5563] border-[#E5E7EB]'
-                  }`}
-                >
-                  {cat === 'Semua' && <Layers className="w-3.5 h-3.5" />}
-                  <span>{cat}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[11px] font-mono tabular-nums ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-[#F1F3F5] text-[#4B5563]'
+          {images.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-6 sm:mt-8">
+              {categories.map((cat) => {
+                const count = cat === 'Semua' ? images.length : images.filter((i) => i.category === cat).length;
+                const isActive = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveCategory(cat)}
+                    className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer border ${
+                      isActive
+                        ? 'bg-[#1E40AF] text-white border-[#1E40AF]'
+                        : 'bg-[#F8F9FA] hover:bg-[#F1F3F5] text-[#4B5563] border-[#E5E7EB]'
                     }`}
                   >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    {cat === 'Semua' && <Layers className="w-3.5 h-3.5" />}
+                    <span>{cat}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-mono tabular-nums ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-[#F1F3F5] text-[#4B5563]'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
+        {images.length === 0 ? (
+          <div className="bg-[#F8F9FA] border border-[#E5E7EB] rounded-2xl p-8 sm:p-12 text-center max-w-xl mx-auto">
+            <ImageIcon className="w-8 h-8 text-[#94A3B8] mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-sm font-semibold text-[#1E293B]">Foto dokumentasi belum diunggah</p>
+            <p className="text-xs text-[#6B7280] mt-1">
+              Pengurus dapat menambahkan foto asli gedung dan kegiatan warga melalui menu Pengaturan Konten.
+            </p>
+          </div>
+        ) : (
         <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           <AnimatePresence mode="popLayout">
             {filteredImages.map((img, idx) => {
@@ -193,6 +173,7 @@ export default function GallerySection() {
             })}
           </AnimatePresence>
         </motion.div>
+        )}
 
         <div className="mt-10 sm:mt-12 text-center">
           <p className="text-xs text-[#6B7280]">

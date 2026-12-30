@@ -66,12 +66,15 @@ export default function TransparencyDashboard() {
   
   const budgetProgress = config?.monthlyBudget ? (currentMonthOpsExpense / config.monthlyBudget) * 100 : 0;
 
-  // Development Goal Progress Calculations
-  const devGoalTarget = Number(config?.devGoalTargetAmount) > 0 ? Number(config?.devGoalTargetAmount) : 15000000;
-  const devGoalTitle = config?.devGoalTitle || 'Pengadaan Sound System & Pendingin Tambahan';
-  const devGoalBadge = config?.devGoalBadge || 'TARGET PEMBANGUNAN 2026';
-  const devGoalDescription = config?.devGoalDescription || 'Akumulasi Dana Saving (20% dari setiap sewa gedung) digunakan secara gotong royong untuk peningkatan fasilitas warga Huntap Tondo 2.';
-  const devGoalProgress = Math.min(100, Math.max(0, (Math.max(0, totalDevFund) / devGoalTarget) * 100));
+  // Development Goal Progress Calculations (hidden unless configured in Firestore)
+  const devGoalTarget = Number(config?.devGoalTargetAmount) > 0 ? Number(config?.devGoalTargetAmount) : 0;
+  const devGoalTitle = String(config?.devGoalTitle || '').trim();
+  const hasConfiguredDevGoal = config?.showDevGoalTracker !== false && devGoalTarget > 0 && Boolean(devGoalTitle);
+  const devGoalBadge = config?.devGoalBadge || 'TARGET PEMBANGUNAN';
+  const devGoalDescription =
+    config?.devGoalDescription ||
+    `Akumulasi Dana Pengembangan (${Math.round((config?.devFundRate ?? 0.2) * 100)}% dari setiap sewa gedung) untuk peningkatan fasilitas warga Huntap Tondo 2.`;
+  const devGoalProgress = devGoalTarget > 0 ? Math.min(100, Math.max(0, (Math.max(0, totalDevFund) / devGoalTarget) * 100)) : 0;
   const devGoalRemaining = Math.max(0, devGoalTarget - Math.max(0, totalDevFund));
 
   // Calculate 4-month stats for chart
@@ -681,7 +684,7 @@ export default function TransparencyDashboard() {
         </div>
 
         {/* Target Pembangunan & Pengadaan Fasilitas Warga (Goal Tracker) */}
-        {config?.showDevGoalTracker !== false && (
+        {hasConfiguredDevGoal && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}

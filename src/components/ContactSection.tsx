@@ -306,46 +306,28 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="w-full min-h-[360px] sm:min-h-[460px] bg-[#FCFCFD] rounded-2xl p-3 sm:p-4 border border-[#E5E7EB] relative overflow-hidden flex flex-col justify-between"
+                  className="w-full min-h-[320px] sm:min-h-[360px] bg-[#F8F9FA] rounded-2xl p-6 sm:p-8 border border-[#E5E7EB] flex flex-col items-center justify-center text-center gap-5"
                 >
-                  {/* Map Placeholder Graphic */}
-                  <div className="absolute inset-2.5 sm:inset-3 rounded-xl bg-[#F1F3F5] overflow-hidden flex items-center justify-center">
-                    <img 
-                      src="https://images.unsplash.com/photo-1524613032530-449a5d94c285?auto=format&fit=crop&q=80&w=1200" 
-                      className="w-full h-full object-cover opacity-50 contrast-125 grayscale"
-                      alt="Peta lokasi sekitar GSG Huntap Tondo 2"
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute inset-0 bg-[#1E40AF]/10 mix-blend-multiply" />
-                    
-                    {/* Pin */}
-                    <div className="relative z-10 flex flex-col items-center">
-                      <div className="w-12 h-12 bg-[#1E40AF] text-white rounded-full flex items-center justify-center shadow-lg relative">
-                        <MapPin className="w-6 h-6" />
-                        <div className="absolute -bottom-1.5 w-3 h-3 bg-[#1E40AF] rotate-45" />
-                      </div>
-                      <div className="mt-3 px-3.5 py-1.5 bg-[#FCFCFD] rounded-lg border border-[#D1D5DB] text-center max-w-xs">
-                        <p className="text-[11px] font-semibold text-[#111827]">Gedung Serbaguna Huntap Tondo 2</p>
-                      </div>
-                    </div>
+                  <div className="w-14 h-14 bg-[#1E40AF] text-white rounded-2xl flex items-center justify-center shadow-sm">
+                    <MapPin className="w-7 h-7" strokeWidth={1.75} />
                   </div>
-
-                  {/* Location Details Bar */}
-                  <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 bg-[#FCFCFD]/95 rounded-xl p-3.5 sm:p-4 border border-[#D1D5DB] flex items-center justify-between gap-3 z-10">
-                    <div className="min-w-0 flex-1 pr-2">
-                      <h5 className="font-semibold text-[#111827] text-xs">Alamat Lengkap</h5>
-                      <p className="text-xs text-[#4B5563] line-clamp-2">{displayAddress}</p>
-                    </div>
-                    <a
-                      href={mapsUrl} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="w-11 h-11 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-lg flex items-center justify-center hover:bg-[#1E40AF] hover:text-white transition-colors shrink-0"
-                      title="Buka di Google Maps"
-                    >
-                      <Navigation className="w-4 h-4" />
-                    </a>
+                  <div className="max-w-sm space-y-1.5">
+                    <h4 className="font-semibold text-base text-[#111827]">
+                      Gedung Serbaguna Huntap Tondo 2
+                    </h4>
+                    <p className="text-xs sm:text-sm text-[#4B5563] leading-relaxed">
+                      {displayAddress}
+                    </p>
                   </div>
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1E40AF] hover:bg-[#1D3A8A] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Navigation className="w-4 h-4" />
+                    <span>Buka Petunjuk Arah di Google Maps</span>
+                  </a>
                 </motion.div>
               )}
             </AnimatePresence>

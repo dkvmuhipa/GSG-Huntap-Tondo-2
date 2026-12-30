@@ -45,15 +45,6 @@ interface AddonItem {
   unitLabel: string;
 }
 
-const DEFAULT_ADDONS: AddonItem[] = [
-  { id: 'kursi', name: 'Kursi Lipat Chitose', unitPrice: 5000, min: 0, max: 500, step: 10, unitLabel: 'kursi' },
-  { id: 'meja', name: 'Meja Bulat Banquet', unitPrice: 20000, min: 0, max: 60, step: 2, unitLabel: 'meja' },
-  { id: 'sound', name: 'Sound System 5000W + Mic Wireless', unitPrice: 500000, min: 0, max: 2, step: 1, unitLabel: 'set' },
-  { id: 'ac', name: 'AC Portable Standing 2PK', unitPrice: 250000, min: 0, max: 6, step: 1, unitLabel: 'unit' },
-  { id: 'genset', name: 'Genset Silent Honda 10kVA', unitPrice: 300000, min: 0, max: 2, step: 1, unitLabel: 'unit' },
-  { id: 'tenda', name: 'Tenda Sarnafil VIP 5x5m', unitPrice: 150000, min: 0, max: 10, step: 1, unitLabel: 'plafon' },
-];
-
 interface FacilityCardProps {
   fac: any;
   index: number;
@@ -183,35 +174,7 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
     tenda: 0
   });
 
-  const displayFacilities = facilities.length > 0 ? facilities : [
-    {
-      id: 'mock-1',
-      title: 'Resepsi & Acara Besar',
-      price: 'Rp 500.000',
-      duration: 'Durasi 12 Jam',
-      iconName: 'PartyPopper',
-      features: ['Kapasitas 300 Orang', 'Meja & Kursi Standar', 'Sirkulasi Udara Alami', 'Ruang Ganti'],
-      highlight: true
-    },
-    {
-      id: 'mock-2',
-      title: 'Kegiatan Olahraga',
-      price: 'Rp 50.000',
-      duration: 'Per Jam',
-      iconName: 'Dumbbell',
-      features: ['Badminton / Karate', 'Penerangan Memadai', 'Wastafel & Toilet', 'Parkir Luas'],
-      highlight: false
-    },
-    {
-      id: 'mock-3',
-      title: 'Rapat / Musik',
-      price: 'Rp 150.000',
-      duration: 'Durasi 4 Jam',
-      iconName: 'Music',
-      features: ['Sound System Standar', 'Sirkulasi Udara', 'Panggung Kecil', 'Kebersihan Terjamin'],
-      highlight: false
-    }
-  ];
+  const displayFacilities = facilities;
 
   // Set default package if not selected
   useEffect(() => {
@@ -230,18 +193,52 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
 
   const addons = useMemo(() => {
     const cfg = config?.receiptInventoryItems || {};
-    return DEFAULT_ADDONS.map((item) => {
-      if (item.id === 'kursi' && cfg.chair?.unitPrice != null) {
-        return { ...item, unitPrice: Number(cfg.chair.unitPrice) || item.unitPrice, name: cfg.chair.label || item.name };
-      }
-      if (item.id === 'meja' && cfg.table?.unitPrice != null) {
-        return { ...item, unitPrice: Number(cfg.table.unitPrice) || item.unitPrice, name: cfg.table.label || item.name };
-      }
-      if (item.id === 'sound' && cfg.sound?.unitPrice != null) {
-        return { ...item, unitPrice: Number(cfg.sound.unitPrice) || item.unitPrice, name: cfg.sound.label || item.name };
-      }
-      return item;
-    });
+    const list: AddonItem[] = [];
+    if (cfg.chair && Number(cfg.chair.unitPrice) > 0) {
+      list.push({
+        id: 'kursi',
+        name: cfg.chair.label || 'Tambahan Kursi',
+        unitPrice: Number(cfg.chair.unitPrice),
+        min: 0,
+        max: 500,
+        step: 10,
+        unitLabel: 'kursi',
+      });
+    }
+    if (cfg.table && Number(cfg.table.unitPrice) > 0) {
+      list.push({
+        id: 'meja',
+        name: cfg.table.label || 'Tambahan Meja',
+        unitPrice: Number(cfg.table.unitPrice),
+        min: 0,
+        max: 60,
+        step: 2,
+        unitLabel: 'meja',
+      });
+    }
+    if (cfg.sound && Number(cfg.sound.unitPrice) > 0) {
+      list.push({
+        id: 'sound',
+        name: cfg.sound.label || 'Sound System',
+        unitPrice: Number(cfg.sound.unitPrice),
+        min: 0,
+        max: 2,
+        step: 1,
+        unitLabel: 'set',
+      });
+    }
+    if (cfg.stage && Number(cfg.stage.unitPrice) > 0) {
+      list.push({
+        id: 'stage',
+        name: cfg.stage.label || 'Panggung / Dekorasi',
+        unitPrice: Number(cfg.stage.unitPrice),
+        min: 0,
+        max: 2,
+        step: 1,
+        unitLabel: 'set',
+      });
+    }
+    return list;
   }, [config?.receiptInventoryItems]);
 
   const addonsTotal = useMemo(() => {
@@ -251,7 +248,7 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
     }, 0);
   }, [addons, addonCounts]);
 
-  const cleaningFee = config?.cleaningFee != null ? Number(config.cleaningFee) : 25000;
+  const cleaningFee = Number(config?.cleaningFee) > 0 ? Number(config.cleaningFee) : 0;
   const grandTotal = packagePriceNumber + addonsTotal + cleaningFee;
 
   const updateAddon = (id: string, delta: number, step: number, min: number, max: number) => {
@@ -291,13 +288,22 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
               Pilih paket penggunaan sesuai kebutuhan acara Anda. Harga flat, terjangkau, dan transparan untuk seluruh warga.
             </p>
           </div>
-          <div className="bg-[#EFF6FF] px-4 py-2.5 rounded-xl border border-[#BFDBFE] flex items-center gap-2 text-xs font-medium text-[#1E40AF] w-full md:w-auto">
-            <Info className="w-4 h-4 shrink-0" />
-            <span className="font-mono tabular-nums">Tarif di luar iuran kebersihan gedung (Rp {cleaningFee.toLocaleString('id-ID')})</span>
-          </div>
+          {cleaningFee > 0 && (
+            <div className="bg-[#EFF6FF] px-4 py-2.5 rounded-xl border border-[#BFDBFE] flex items-center gap-2 text-xs font-medium text-[#1E40AF] w-full md:w-auto">
+              <Info className="w-4 h-4 shrink-0" />
+              <span className="font-mono tabular-nums">Tarif di luar iuran kebersihan gedung (Rp {cleaningFee.toLocaleString('id-ID')})</span>
+            </div>
+          )}
         </div>
 
         {/* Facilities Grid Cards */}
+        {displayFacilities.length === 0 ? (
+          <div className="bg-[#F8F9FA] border border-[#E5E7EB] rounded-2xl p-8 sm:p-10 text-center max-w-xl mx-auto">
+            <Building2 className="w-8 h-8 text-[#94A3B8] mx-auto mb-3" strokeWidth={1.5} />
+            <p className="text-sm font-semibold text-[#1E293B]">Daftar paket sewa sedang disiapkan</p>
+            <p className="text-xs text-[#6B7280] mt-1">Hubungi pengurus melalui WhatsApp untuk informasi tarif terbaru.</p>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {displayFacilities.map((fac, index) => (
             <FacilityCard
@@ -310,8 +316,10 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
             />
           ))}
         </div>
+        )}
 
-        {/* INTEGRATED COST CALCULATOR DRAWER */}
+        {/* INTEGRATED COST CALCULATOR DRAWER (only shown when real facilities & addons exist) */}
+        {displayFacilities.length > 0 && addons.length > 0 && (
         <div className="mt-10 sm:mt-12">
           <button
             type="button"
@@ -452,10 +460,12 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
                             <span className="text-blue-100">Total Fasilitas Tambahan</span>
                             <span className="font-mono tabular-nums font-medium shrink-0">Rp {addonsTotal.toLocaleString('id-ID')}</span>
                           </div>
-                          <div className="flex justify-between gap-3">
-                            <span className="text-blue-100">Iuran Kebersihan</span>
-                            <span className="font-mono tabular-nums font-medium shrink-0">Rp {cleaningFee.toLocaleString('id-ID')}</span>
-                          </div>
+                          {cleaningFee > 0 && (
+                            <div className="flex justify-between gap-3">
+                              <span className="text-blue-100">Iuran Kebersihan</span>
+                              <span className="font-mono tabular-nums font-medium shrink-0">Rp {cleaningFee.toLocaleString('id-ID')}</span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="pt-4 mb-6">
@@ -482,6 +492,7 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
             )}
           </AnimatePresence>
         </div>
+        )}
 
       </div>
     </section>
