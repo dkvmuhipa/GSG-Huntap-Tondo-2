@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { BrowserRouter, Routes, Route, Outlet, useOutletContext, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet, useOutletContext, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import Navbar from './components/Navbar';
 import BottomNavbar from './components/BottomNavbar';
@@ -120,23 +120,10 @@ function LandingPage() {
 
 import { useAppStore } from './store/useAppStore';
 
-const HASH_ROUTE_REDIRECTS: Record<string, string> = {
-  '#transparansi': '/transparansi',
-  '#mitra-vendor': '/mitra',
-  '#galeri': '/galeri',
-  '#feedback': '/galeri#feedback',
-};
-
 function ScrollManager() {
   const { pathname, hash } = useLocation();
-  const navigate = useNavigate();
 
   React.useEffect(() => {
-    if (pathname === '/' && hash && HASH_ROUTE_REDIRECTS[hash]) {
-      navigate(HASH_ROUTE_REDIRECTS[hash], { replace: true });
-      return;
-    }
-
     if (hash) {
       const timer = setTimeout(() => {
         const id = hash.replace('#', '');
@@ -149,7 +136,7 @@ function ScrollManager() {
     } else {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
-  }, [pathname, hash, navigate]);
+  }, [pathname, hash]);
 
   return null;
 }
