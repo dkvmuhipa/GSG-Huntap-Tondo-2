@@ -276,7 +276,7 @@ export default function ContractSignPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#1E293B] flex flex-col">
+    <div className="min-h-dvh bg-[#F8F9FA] text-[#1E293B] flex flex-col">
       {/* Header */}
       <header className="bg-[#FCFCFD] border-b border-[#E5E7EB]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">

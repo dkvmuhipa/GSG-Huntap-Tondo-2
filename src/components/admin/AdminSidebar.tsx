@@ -55,7 +55,7 @@ export default function AdminSidebar({ userRole = 'admin', onLogout, onClose }: 
   const filteredMenu = menuItems.filter(item => item.roles.includes(userRole || 'admin'));
 
   return (
-    <aside className="w-64 bg-[#0F0F10] border-r border-white/10 h-full md:h-screen md:fixed left-0 top-0 text-white flex flex-col z-50">
+    <aside className="w-64 bg-[#0F0F10] border-r border-white/10 h-full md:h-dvh md:fixed left-0 top-0 text-white flex flex-col z-50">
       <div className="h-16 px-5 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-[#1E40AF] rounded-lg flex items-center justify-center shrink-0">

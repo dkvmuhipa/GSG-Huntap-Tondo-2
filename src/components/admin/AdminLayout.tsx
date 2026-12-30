@@ -113,14 +113,14 @@ export default function AdminLayout() {
   };
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA] flex-col gap-3">
+    <div className="min-h-dvh flex items-center justify-center bg-[#FAFAFA] flex-col gap-3">
       <div className="w-8 h-8 border-2 border-[#1E40AF]/25 border-t-[#1E40AF] rounded-full animate-spin" />
       <p className="text-[#525252] text-xs font-medium">Memuat sistem keamanan...</p>
     </div>
   );
 
   if (error || (!user && !loading)) return (
-    <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA] p-4">
+    <div className="min-h-dvh flex items-center justify-center bg-[#FAFAFA] p-4">
       <div className="bg-white p-8 rounded-2xl border border-[#E4E4E7] max-w-sm w-full text-center">
         <div className={`w-12 h-12 ${error?.includes('Akses Ditolak') ? 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]' : 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]'} rounded-xl flex items-center justify-center mx-auto mb-5`}>
           {error?.includes('Akses Ditolak') ? <AlertTriangle className="w-6 h-6" /> : <LogOut className="w-6 h-6" />}
@@ -149,7 +149,7 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] flex flex-col md:flex-row overflow-x-hidden">
+    <div className="min-h-dvh bg-[#FAFAFA] flex flex-col md:flex-row overflow-x-hidden">
       {/* Sidebar - Desktop Only */}
       <div className="hidden md:block">
         <AdminSidebar 

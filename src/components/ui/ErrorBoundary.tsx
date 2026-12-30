@@ -38,7 +38,7 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
     }
 
     return (
-      <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center px-4 py-16">
+      <main className="min-h-dvh bg-[#F8F9FA] flex items-center justify-center px-4 py-16">
         <div className="max-w-md w-full bg-white rounded-2xl border border-[#E5E7EB] p-8 text-center">
           <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-6 h-6" />

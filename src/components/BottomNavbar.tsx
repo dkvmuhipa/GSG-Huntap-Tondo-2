@@ -49,21 +49,16 @@ export default function BottomNavbar({ onOpenBooking }: BottomNavbarProps) {
           const Icon = item.icon;
           const active = isActive(item.href);
 
-          return item.href?.startsWith('/#') ? (
-            <a
-              key={item.name}
-              href={item.href}
-              className={`min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-lg transition-colors ${
-                active ? 'text-[#1E40AF]' : 'text-[#6B7280] hover:text-[#111827]'
-              }`}
-            >
-              <Icon className="w-[18px] h-[18px]" strokeWidth={1.5} />
-              <span className="text-[11px] font-medium">{item.name}</span>
-            </a>
-          ) : (
+          return (
             <Link
               key={item.name}
               to={item.href || '/'}
+              onClick={() => {
+                if (item.href?.startsWith('/#') && isHome) {
+                  const id = item.href.replace('/#', '');
+                  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
               className={`min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 px-2.5 py-1 rounded-lg transition-colors ${
                 active ? 'text-[#1E40AF]' : 'text-[#6B7280] hover:text-[#111827]'
               }`}

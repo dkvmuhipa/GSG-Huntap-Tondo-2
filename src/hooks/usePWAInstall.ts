@@ -12,14 +12,20 @@ export function usePWAInstall() {
 
   useEffect(() => {
     // Detect standalone display mode (already installed and opened as PWA)
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsInstalled(isStandalone);
+    const displayModeQuery = window.matchMedia('(display-mode: standalone)');
+    const updateStandalone = () => {
+      const isStandalone =
+        displayModeQuery.matches ||
+        (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+      setIsInstalled(isStandalone);
+    };
+    updateStandalone();
 
-    // Detect iOS devices
+    // Detect iOS & iPadOS 13+ devices
     const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent);
+    const isIPadOS13Plus =
+      window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1;
+    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent) || isIPadOS13Plus;
     setIsIOS(isIOSDevice);
 
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -32,10 +38,12 @@ export function usePWAInstall() {
       setDeferredPrompt(null);
     };
 
+    displayModeQuery.addEventListener('change', updateStandalone);
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
+      displayModeQuery.removeEventListener('change', updateStandalone);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };

@@ -5,7 +5,7 @@ import { BRAND_NAME, OFFICIAL_LEGAL_NAME } from '../lib/brand';
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center px-4 py-16">
+    <main className="min-h-dvh bg-[#F8F9FA] flex items-center justify-center px-4 py-16">
       <div className="max-w-md w-full bg-white rounded-2xl border border-[#E5E7EB] p-8 text-center">
         <p className="text-xs font-mono font-semibold text-[#1E40AF] tracking-widest uppercase mb-2">
           404 · Halaman Tidak Ditemukan

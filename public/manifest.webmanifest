@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
-  "theme_color": "#1e3a8a",
+  "theme_color": "#1e40af",
   "icons": [
     {
       "src": "/pwa-192x192.png",
@@ -33,6 +33,29 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Jadwal & Ketersediaan",
+      "short_name": "Jadwal",
+      "description": "Cek jadwal kosong dan ajukan reservasi gedung.",
+      "url": "/#jadwal",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Aturan & Prosedur",
+      "short_name": "Aturan",
+      "description": "Lihat syarat sewa dan tata tertib gedung.",
+      "url": "/rules",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Panel Pengelola",
+      "short_name": "Admin",
+      "description": "Buka dashboard pengelola dan keuangan.",
+      "url": "/admin",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

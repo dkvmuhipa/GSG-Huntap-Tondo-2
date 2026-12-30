@@ -137,7 +137,7 @@ export default function DocumentVerification() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between">
+    <div className="min-h-dvh bg-slate-50 flex flex-col justify-between">
       {/* Top Navbar */}
       <header className="bg-white border-b border-gray-100 py-4 px-6 sm:px-12 sticky top-0 z-30 shadow-sm">
         <div className="max-w-4xl mx-auto flex items-center justify-between">

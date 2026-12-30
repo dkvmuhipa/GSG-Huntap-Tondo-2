@@ -28,7 +28,7 @@ export default function PWAUpdateToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-[120] bg-[#1E293B] text-white border border-white/10 rounded-2xl p-3.5 shadow-xl flex items-center justify-between gap-3"
+      className="fixed top-[max(1rem,env(safe-area-inset-top))] sm:top-auto sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-[120] print-hidden bg-[#1E293B] text-white border border-white/10 rounded-2xl p-3.5 shadow-xl flex items-center justify-between gap-3"
     >
       <div className="min-w-0">
         <p className="text-xs font-semibold leading-tight">Versi aplikasi terbaru tersedia</p>

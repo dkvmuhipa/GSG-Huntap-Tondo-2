@@ -116,7 +116,7 @@ export default function TransactionFormModal({
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-xl shadow-2xl relative my-auto overflow-y-auto max-h-[calc(100vh-2rem)] scrollbar-none border border-slate-100"
+        className="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-xl shadow-2xl relative my-auto overflow-y-auto max-h-[calc(100dvh-2rem)] scrollbar-none border border-slate-100"
       >
         {/* Dynamic Gradient Top Border */}
         <div className={`absolute top-0 left-0 w-full h-2 bg-gradient-to-r ${getAccentColor()}`} />

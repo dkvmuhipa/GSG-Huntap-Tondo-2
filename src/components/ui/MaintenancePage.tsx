@@ -18,7 +18,7 @@ export default function MaintenancePage({ config }: MaintenancePageProps) {
   const waNumber = formatWaNumber(config?.contactPhone);
 
   return (
-    <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center px-4 py-16">
+    <main className="min-h-dvh bg-[#F8F9FA] flex items-center justify-center px-4 py-16">
       <div className="max-w-lg w-full bg-white rounded-2xl border border-[#E5E7EB] p-7 sm:p-10 text-center">
         <div className="w-14 h-14 rounded-2xl bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] flex items-center justify-center mx-auto mb-5">
           <Wrench className="w-7 h-7" strokeWidth={1.75} />
