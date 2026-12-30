@@ -40,7 +40,7 @@
       "name": "Jadwal & Ketersediaan",
       "short_name": "Jadwal",
       "description": "Cek jadwal kosong dan ajukan reservasi gedung.",
-      "url": "/#jadwal",
+      "url": "/jadwal",
       "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {

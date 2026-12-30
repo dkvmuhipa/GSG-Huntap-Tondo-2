@@ -61,7 +61,7 @@ export default function ContactSection() {
       icon: Clock,
       label: 'Jam Operasional Layanan',
       value: displayHours,
-      href: '#jadwal'
+      href: '/jadwal'
     }
   ];
 
@@ -114,23 +114,39 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
             </p>
 
             <div className="grid gap-3 mb-6 sm:mb-8">
-              {contactInfo.map((info, idx) => (
-                <a 
-                  key={idx}
-                  href={info.href}
-                  target={info.href.startsWith('http') ? '_blank' : undefined}
-                  rel={info.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  className="flex items-center gap-4 p-4 min-h-[44px] bg-[#F8F9FA] rounded-2xl border border-[#E5E7EB] hover:border-[#1E40AF]/40 hover:-translate-y-0.5 active:scale-[0.99] transition-[border-color,transform] duration-150 group"
-                >
-                  <div className="w-11 h-11 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-xl flex items-center justify-center group-hover:bg-[#1E40AF] group-hover:text-white transition-colors shrink-0">
-                    <info.icon className="w-5 h-5" strokeWidth={1.75} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-[#6B7280] mb-0.5">{info.label}</p>
-                    <p className="font-semibold text-sm text-[#111827] font-mono tabular-nums truncate">{info.value}</p>
-                  </div>
-                </a>
-              ))}
+              {contactInfo.map((info, idx) =>
+                info.href.startsWith('/') ? (
+                  <Link
+                    key={idx}
+                    to={info.href}
+                    className="flex items-center gap-4 p-4 min-h-[44px] bg-[#F8F9FA] rounded-2xl border border-[#E5E7EB] hover:border-[#1E40AF]/40 hover:-translate-y-0.5 active:scale-[0.99] transition-[border-color,transform] duration-150 group"
+                  >
+                    <div className="w-11 h-11 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-xl flex items-center justify-center group-hover:bg-[#1E40AF] group-hover:text-white transition-colors shrink-0">
+                      <info.icon className="w-5 h-5" strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-[#6B7280] mb-0.5">{info.label}</p>
+                      <p className="font-semibold text-sm text-[#111827] font-mono tabular-nums truncate">{info.value}</p>
+                    </div>
+                  </Link>
+                ) : (
+                  <a
+                    key={idx}
+                    href={info.href}
+                    target={info.href.startsWith('http') ? '_blank' : undefined}
+                    rel={info.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                    className="flex items-center gap-4 p-4 min-h-[44px] bg-[#F8F9FA] rounded-2xl border border-[#E5E7EB] hover:border-[#1E40AF]/40 hover:-translate-y-0.5 active:scale-[0.99] transition-[border-color,transform] duration-150 group"
+                  >
+                    <div className="w-11 h-11 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-xl flex items-center justify-center group-hover:bg-[#1E40AF] group-hover:text-white transition-colors shrink-0">
+                      <info.icon className="w-5 h-5" strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-[#6B7280] mb-0.5">{info.label}</p>
+                      <p className="font-semibold text-sm text-[#111827] font-mono tabular-nums truncate">{info.value}</p>
+                    </div>
+                  </a>
+                )
+              )}
             </div>
 
             <div className="p-5 sm:p-6 bg-[#1E3A8A] rounded-2xl text-white border border-[#1E3A8A]">

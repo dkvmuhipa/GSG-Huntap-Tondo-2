@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gsg-tondo-v3';
+const CACHE_NAME = 'gsg-tondo-v4';
 
 // Static resources to cache immediately on install
 const PRECACHE_ASSETS = [

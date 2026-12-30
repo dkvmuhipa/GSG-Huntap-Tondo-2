@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Calendar, ArrowRight } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
@@ -80,12 +81,12 @@ export default function Hero({ onOpenBooking }: HeroProps) {
                 <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" strokeWidth={1.5} />
               </button>
 
-              <a
-                href="#jadwal"
+              <Link
+                to="/jadwal"
                 className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center bg-[#F1F3F5] hover:bg-[#E5E7EB] hover:-translate-y-0.5 active:scale-[0.98] text-[#111827] border border-[#E5E7EB] px-5 py-3 rounded-[10px] font-medium text-sm transition-[background-color,transform] duration-150 cursor-pointer"
               >
                 Cek jadwal &amp; lacak
-              </a>
+              </Link>
             </motion.div>
 
             <motion.div
@@ -94,13 +95,12 @@ export default function Hero({ onOpenBooking }: HeroProps) {
               transition={{ duration: 0.35, delay: 0.22 }}
               className="mb-8 sm:mb-10"
             >
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new Event('activate-tracking-tab'))}
+              <Link
+                to="/lacak"
                 className="min-h-[36px] inline-flex items-center text-xs font-medium text-[#1E40AF] hover:underline cursor-pointer text-left"
               >
                 Sudah punya kode booking? Lacak pas reservasi →
-              </button>
+              </Link>
             </motion.div>
 
             {/* Civic Specification Strip */}

@@ -107,14 +107,30 @@ function LandingPage() {
   return (
     <main>
       <Hero onOpenBooking={() => openBooking()} />
-      <AvailabilityWidget onOpenBooking={openBooking} />
-      <FacilitiesGrid onOpenBooking={(pkg) => openBooking(pkg)} />
       <FinanceSummaryBand />
       <React.Suspense fallback={<div className="py-12" />}>
         <FAQSection />
         <ContactSection />
       </React.Suspense>
     </main>
+  );
+}
+
+function SchedulePage({ initialTab }: { initialTab: 'events' | 'tracking' }) {
+  const { openBooking } = useOutletContext() as { openBooking: (pkg?: string, date?: string) => void };
+  return (
+    <PublicSubpageWrapper>
+      <AvailabilityWidget initialTab={initialTab} onOpenBooking={openBooking} />
+    </PublicSubpageWrapper>
+  );
+}
+
+function FacilitiesPage() {
+  const { openBooking } = useOutletContext() as { openBooking: (pkg?: string, date?: string) => void };
+  return (
+    <PublicSubpageWrapper>
+      <FacilitiesGrid onOpenBooking={(pkg) => openBooking(pkg)} />
+    </PublicSubpageWrapper>
   );
 }
 
@@ -160,6 +176,9 @@ export default function App() {
         <Routes>
           <Route element={<MainLayout />}>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/jadwal" element={<SchedulePage initialTab="events" />} />
+            <Route path="/lacak" element={<SchedulePage initialTab="tracking" />} />
+            <Route path="/fasilitas" element={<FacilitiesPage />} />
             <Route
               path="/transparansi"
               element={

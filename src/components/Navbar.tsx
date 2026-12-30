@@ -63,9 +63,9 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
   }, [location]);
 
   const primaryNavLinks = [
-    { name: 'Jadwal', href: '/#jadwal', icon: CalendarCheck },
-    { name: 'Lacak sewa', href: '/#lacak', icon: Search },
-    { name: 'Fasilitas & tarif', href: '/#fasilitas', icon: Building2 },
+    { name: 'Jadwal', href: '/jadwal', icon: CalendarCheck },
+    { name: 'Lacak sewa', href: '/lacak', icon: Search },
+    { name: 'Fasilitas & tarif', href: '/fasilitas', icon: Building2 },
     { name: 'Transparansi kas', href: '/transparansi', icon: PieChart },
   ];
 

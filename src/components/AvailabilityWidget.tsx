@@ -93,16 +93,23 @@ const findBookingByQuery = (bookingsList: any[], queryInput: string) => {
 
 interface AvailabilityWidgetProps {
   onOpenBooking?: (pkg?: string, date?: string) => void;
+  initialTab?: 'events' | 'tracking';
 }
 
-export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidgetProps) {
+export default function AvailabilityWidget({ onOpenBooking, initialTab }: AvailabilityWidgetProps) {
   const bookings = useAppStore(state => state.bookings);
   const bookingsLoaded = useAppStore(state => state.isBookingsLoaded);
   const config = useAppStore(state => state.config);
   const location = useLocation();
 
   // Active view tab: 'events' (Agenda Acara) or 'tracking' (Lacak Booking)
-  const [activeTab, setActiveTab] = useState<'events' | 'tracking'>('events');
+  const [activeTab, setActiveTab] = useState<'events' | 'tracking'>(initialTab || 'events');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
 
   // Calendar Modal State
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);

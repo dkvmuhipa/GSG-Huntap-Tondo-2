@@ -1,27 +1,123 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { PiggyBank, Receipt, ArrowRight, Image as ImageIcon, Store } from 'lucide-react';
+import {
+  PiggyBank,
+  Receipt,
+  ArrowRight,
+  Image as ImageIcon,
+  Store,
+  CalendarCheck,
+  Search,
+  Building2,
+} from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
+import { checkCurrentAvailability } from '../lib/db';
 import AnimatedRupiah from './ui/AnimatedRupiah';
 
 export default function FinanceSummaryBand() {
   const transactions = useAppStore((state) => state.transactions);
+  const bookings = useAppStore((state) => state.bookings);
   const config = useAppStore((state) => state.config);
 
   const totalDevFund = transactions.reduce((acc, curr) => acc + (Number(curr.devFund) || 0), 0);
   const totalOps = transactions.reduce((acc, curr) => acc + (Number(curr.ops) || 0), 0);
   const devFundPct = Math.round((config?.devFundRate ?? 0.2) * 100);
+  const availability = checkCurrentAvailability(bookings, config, 'all');
+
+  const quickLinks = [
+    {
+      to: '/jadwal',
+      title: 'Jadwal & Agenda',
+      desc: availability.isBusy ? 'Gedung terpakai hari ini' : 'Gedung tersedia hari ini',
+      Icon: CalendarCheck,
+      iconCls: availability.isBusy ? 'bg-[#FEF2F2] text-[#DC2626]' : 'bg-[#F0FDF4] text-[#16A34A]',
+    },
+    {
+      to: '/lacak',
+      title: 'Lacak Status Sewa',
+      desc: 'Cek kode booking & cetak dokumen',
+      Icon: Search,
+      iconCls: 'bg-[#EFF6FF] text-[#1E40AF]',
+    },
+    {
+      to: '/fasilitas',
+      title: 'Fasilitas & Tarif',
+      desc: 'Paket sewa & simulasi biaya',
+      Icon: Building2,
+      iconCls: 'bg-[#EFF6FF] text-[#1E40AF]',
+    },
+    {
+      to: '/galeri',
+      title: 'Galeri & Ulasan',
+      desc: 'Foto kegiatan & testimoni warga',
+      Icon: ImageIcon,
+      iconCls: 'bg-[#EFF6FF] text-[#1E40AF]',
+    },
+    {
+      to: '/mitra',
+      title: 'Mitra UMKM Warga',
+      desc: 'Katering, dekorasi, tenda & sound',
+      Icon: Store,
+      iconCls: 'bg-[#FFFBEB] text-[#B45309]',
+    },
+  ];
 
   return (
-    <section id="transparansi" className="section-padding bg-[#F8F9FA] border-b border-[#E5E7EB] scroll-mt-28">
+    <section id="ringkasan" className="section-padding bg-[#F8F9FA] border-b border-[#E5E7EB] scroll-mt-28">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-5 mb-8 sm:mb-10">
+        {/* Quick Portal Navigation Grid */}
+        <div className="mb-10 sm:mb-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div>
+              <span className="text-xs font-medium text-[#1E40AF] block mb-1.5">
+                Layanan utama warga
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1E293B] tracking-tight">
+                Akses Cepat Portal Gedung
+              </h2>
+            </div>
+            <span
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium w-fit border ${
+                availability.isBusy
+                  ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
+                  : 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${availability.isBusy ? 'bg-[#DC2626]' : 'bg-[#16A34A]'}`} />
+              <span>{availability.isBusy ? 'Terpakai Hari Ini' : 'Gedung Tersedia Hari Ini'}</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            {quickLinks.map(({ to, title, desc, Icon, iconCls }) => (
+              <Link
+                key={to}
+                to={to}
+                className="p-4 sm:p-5 rounded-2xl bg-[#FCFCFD] border border-[#E5E7EB] hover:border-[#1E40AF]/40 hover:-translate-y-0.5 transition-[border-color,transform] duration-150 flex items-center justify-between gap-3 group"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconCls}`}>
+                    <Icon className="w-5 h-5" strokeWidth={1.75} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#1E293B] truncate">{title}</p>
+                    <p className="text-xs text-[#6B7280] truncate">{desc}</p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#6B7280] group-hover:text-[#1E40AF] group-hover:translate-x-0.5 transition-all shrink-0" />
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Kas Summary */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-5 mb-6 sm:mb-8">
           <div className="max-w-2xl">
             <span className="text-xs font-medium text-[#1E40AF] block mb-2">
               Transparansi &amp; akuntabilitas kas
             </span>
-            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E293B] mb-2.5 tracking-tight">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1E293B] mb-2 tracking-tight">
               Ringkasan Buku Kas Warga
             </h2>
             <p className="text-[#4B5563] text-sm sm:text-base leading-relaxed">
@@ -38,7 +134,7 @@ export default function FinanceSummaryBand() {
           </Link>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-5 sm:gap-6 mb-6">
+        <div className="grid md:grid-cols-2 gap-5 sm:gap-6">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -80,41 +176,6 @@ export default function FinanceSummaryBand() {
               Dana listrik, air, kebersihan, dan kebutuhan operasional bulanan.
             </p>
           </motion.div>
-        </div>
-
-        {/* Quick portal shortcuts to focused subpages */}
-        <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
-          <Link
-            to="/galeri"
-            className="p-4 rounded-xl bg-[#FCFCFD] border border-[#E5E7EB] hover:border-[#1E40AF]/40 hover:-translate-y-0.5 transition-[border-color,transform] duration-150 flex items-center justify-between gap-3 group"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] text-[#1E40AF] flex items-center justify-center shrink-0">
-                <ImageIcon className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#1E293B] truncate">Galeri &amp; Ulasan Warga</p>
-                <p className="text-xs text-[#6B7280] truncate">Foto dokumentasi &amp; kirim testimoni</p>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[#6B7280] group-hover:text-[#1E40AF] group-hover:translate-x-0.5 transition-all shrink-0" />
-          </Link>
-
-          <Link
-            to="/mitra"
-            className="p-4 rounded-xl bg-[#FCFCFD] border border-[#E5E7EB] hover:border-[#1E40AF]/40 hover:-translate-y-0.5 transition-[border-color,transform] duration-150 flex items-center justify-between gap-3 group"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-[#FFFBEB] text-[#B45309] flex items-center justify-center shrink-0">
-                <Store className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#1E293B] truncate">Mitra UMKM Warga</p>
-                <p className="text-xs text-[#6B7280] truncate">Katering, dekorasi, tenda &amp; sound lokal</p>
-              </div>
-            </div>
-            <ArrowRight className="w-4 h-4 text-[#6B7280] group-hover:text-[#1E40AF] group-hover:translate-x-0.5 transition-all shrink-0" />
-          </Link>
         </div>
       </div>
     </section>
