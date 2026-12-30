@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { subscribeToApprovedFeedback, FeedbackItem, DEFAULT_APPROVED_FEEDBACK } from '../lib/db';
+import { subscribeToApprovedFeedback, FeedbackItem } from '../lib/db';
 import { getLocalDateISO } from '../lib/dateUtils';
 
 const EVENT_TYPES = [
@@ -38,12 +38,12 @@ export default function FeedbackSection() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const [reviews, setReviews] = useState<FeedbackItem[]>(DEFAULT_APPROVED_FEEDBACK);
+  const [reviews, setReviews] = useState<FeedbackItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const unsub = subscribeToApprovedFeedback((items) => {
-      setReviews(items.length > 0 ? items : DEFAULT_APPROVED_FEEDBACK);
+      setReviews(items);
     });
     return () => unsub();
   }, []);
@@ -129,7 +129,7 @@ export default function FeedbackSection() {
             </div>
 
             {/* Featured Testimonial Spotlight Carousel */}
-            {reviews.length > 0 && (
+            {reviews.length > 0 ? (
               <div className="relative bg-[#FCFCFD] rounded-2xl p-5 sm:p-8 border border-[#E5E7EB] overflow-hidden">
                 <Quote className="w-10 h-10 text-[#111827]/8 absolute top-6 right-7 pointer-events-none" />
 
@@ -217,6 +217,11 @@ export default function FeedbackSection() {
                     </div>
                   </motion.div>
                 </AnimatePresence>
+              </div>
+            ) : (
+              <div className="bg-[#FCFCFD] rounded-2xl p-6 sm:p-8 border border-[#E5E7EB] text-center">
+                <p className="text-sm font-semibold text-[#1E293B]">Belum ada ulasan yang ditampilkan</p>
+                <p className="text-xs text-[#6B7280] mt-1">Jadilah yang pertama membagikan pengalaman menggunakan gedung ini melalui formulir di samping.</p>
               </div>
             )}
 

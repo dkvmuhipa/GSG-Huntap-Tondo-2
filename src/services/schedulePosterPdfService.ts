@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { getLocalDateISO, parseLocalDate } from '../lib/dateUtils';
 import { generateVerificationQRDataURL } from '../lib/qrcode';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
+import { DEFAULT_ADMIN_WA_PHONE } from '../lib/whatsapp';
 
 export async function buildMonthlySchedulePosterDoc(
   monthDate: Date,
@@ -59,7 +60,7 @@ export async function buildMonthlySchedulePosterDoc(
   doc.text(monthTitle, pageWidth - margin - 27, 27, { align: 'center' });
 
   // Summary Info Strip
-  const adminPhone = config?.contactPhone || '+62 822-9157-8809';
+  const adminPhone = config?.contactPhone || DEFAULT_ADMIN_WA_PHONE;
   const contactHours = config?.contactHours || 'Setiap Hari, 08:00 - 22:00 WITA';
 
   doc.setFillColor(248, 250, 252);

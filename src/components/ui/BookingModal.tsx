@@ -219,16 +219,16 @@ export default function BookingModal({ isOpen, onClose, selectedPackage, initial
 
     if (totalExtraChairsInLayout > 0) {
       const chairVal = availableInventory.find(i => i.name.toLowerCase().includes('kursi')) || DEFAULT_INVENTORY[0];
-      const chairRate = chairVal.price || 5000;
-      const cost = totalExtraChairsInLayout * chairRate;
+      const chairRate = config?.receiptInventoryItems?.chair?.unitPrice ?? chairVal.price ?? 5000;
+      const cost = totalExtraChairsInLayout * Number(chairRate);
       subtotalInventory += cost;
       itemsList.push({ name: `${chairVal.name} (Denah)`, quantity: totalExtraChairsInLayout, cost });
     }
 
     if (totalExtraTablesInLayout > 0) {
       const tableVal = availableInventory.find(i => i.name.toLowerCase().includes('meja')) || DEFAULT_INVENTORY[1];
-      const tableRate = tableVal.price || 20000;
-      const cost = totalExtraTablesInLayout * tableRate;
+      const tableRate = config?.receiptInventoryItems?.table?.unitPrice ?? tableVal.price ?? 20000;
+      const cost = totalExtraTablesInLayout * Number(tableRate);
       subtotalInventory += cost;
       itemsList.push({ name: `${tableVal.name} (Denah)`, quantity: totalExtraTablesInLayout, cost });
     }

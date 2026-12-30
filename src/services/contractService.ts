@@ -6,6 +6,8 @@ import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../li
 import { getLocalDateISO, formatWitaDate, formatWitaDateTime, formatWitaTodayLong } from '../lib/dateUtils';
 import { getBookingPaymentSummary, MIN_DP_PERCENT } from '../lib/paymentUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
+import { DEFAULT_ADMIN_WA_PHONE } from '../lib/whatsapp';
+import { DEFAULT_CONTACT_EMAIL } from '../lib/brand';
 
 export interface ReceiptInventoryItemConfig {
   label: string;
@@ -298,8 +300,8 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   const contactAddress =
     config?.contactAddress?.trim() ||
     'Komp. Huntap Tondo 2, Kel. Tondo, Kec. Mantikulore, Kota Palu';
-  const contactEmail = config?.contactEmail?.trim() || 'officialhuntaptondo2@gmail.com';
-  const contactPhone = config?.contactPhone?.trim() || '+62 822-9157-8809';
+  const contactEmail = config?.contactEmail?.trim() || DEFAULT_CONTACT_EMAIL;
+  const contactPhone = config?.contactPhone?.trim() || DEFAULT_ADMIN_WA_PHONE;
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
@@ -580,7 +582,7 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
   doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2', 38, 22);
-  const receiptEmail = config?.contactEmail?.trim() || 'officialhuntaptondo2@gmail.com';
+  const receiptEmail = config?.contactEmail?.trim() || DEFAULT_CONTACT_EMAIL;
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);

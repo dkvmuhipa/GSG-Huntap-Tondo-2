@@ -40,7 +40,7 @@ import { useLocation } from 'react-router-dom';
 import { uploadToCloudinary } from '../lib/cloudinary';
 import { notifyAdminPaymentProofUploaded } from '../services/whatsappGatewayService';
 import { getLocalDateISO, getOffsetLocalDateISO, parseLocalDate, maskPhoneNumber } from '../lib/dateUtils';
-import { formatWhatsAppPhoneNumber } from '../lib/whatsapp';
+import { DEFAULT_ADMIN_WA_PHONE, formatWhatsAppPhoneNumber } from '../lib/whatsapp';
 import { getBookingPaymentSummary, MIN_DP_PERCENT } from '../lib/paymentUtils';
 
 const normalizePhoneDigits = (raw: string): string => {
@@ -856,34 +856,52 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                             <p className={`text-base font-mono tabular-nums font-semibold leading-tight mt-0.5 ${isDpPaid ? 'text-[#B45309]' : 'text-[#111827]'}`}>
                               Rp {(isDpPaid ? pay.remainingAmount : pay.totalAmount - pay.minDpAmount).toLocaleString('id-ID')}
                             </p>
-                            <span className="text-[11px] text-[#6B7280]">Dilunasi paling lambat H-2 sebelum acara</span>
+                            <span className="text-[11px] text-[#6B7280]">Dilunasi sebelum hari pelaksanaan</span>
                           </div>
                         </div>
 
-                        {/* Official BSI Account */}
+                        {/* Official Bank Account (from Firestore config) */}
                         <div className="bg-[#FCFCFD] p-4 rounded-lg border border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <Building2 className="w-4 h-4 text-[#1E40AF] shrink-0" />
-                              <span className="text-xs font-semibold text-[#111827]">Bank Syariah Indonesia (BSI)</span>
+                          {config?.bankAccountNumber?.trim() ? (
+                            <>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <Building2 className="w-4 h-4 text-[#1E40AF] shrink-0" />
+                                  <span className="text-xs font-semibold text-[#111827]">
+                                    {config?.bankName || 'Rekening Bank Resmi'}
+                                  </span>
+                                </div>
+                                <p className="font-mono tabular-nums text-base font-semibold text-[#111827] tracking-wider mt-0.5">
+                                  {config.bankAccountNumber}
+                                </p>
+                                {config?.bankAccountName && (
+                                  <span className="text-[11px] text-[#4B5563] block">a.n. {config.bankAccountName}</span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(String(config.bankAccountNumber).replace(/\s+/g, ''));
+                                  setCopiedAccount(true);
+                                  setTimeout(() => setCopiedAccount(false), 2000);
+                                }}
+                                className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-lg bg-[#F1F3F5] hover:bg-[#E5E7EB] text-[#111827] text-xs font-medium flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                              >
+                                {copiedAccount ? <Check className="w-4 h-4 text-[#16A34A]" /> : <Copy className="w-4 h-4" />}
+                                <span>{copiedAccount ? 'Nomor Tersalin' : 'Salin Nomor Rekening'}</span>
+                              </button>
+                            </>
+                          ) : (
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <Building2 className="w-4 h-4 text-[#1E40AF] shrink-0" />
+                                <span className="text-xs font-semibold text-[#111827]">Rekening Transfer Resmi</span>
+                              </div>
+                              <p className="text-xs text-[#4B5563] mt-1">
+                                Hubungi pengurus melalui tombol WhatsApp di bawah untuk memperoleh nomor rekening resmi transfer.
+                              </p>
                             </div>
-                            <p className="font-mono tabular-nums text-base font-semibold text-[#111827] tracking-wider mt-0.5">
-                              7188 2938 19
-                            </p>
-                            <span className="text-[11px] text-[#4B5563] block">a.n. Kas Gedung Serbaguna Huntap Tondo 2</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText('7188293819');
-                              setCopiedAccount(true);
-                              setTimeout(() => setCopiedAccount(false), 2000);
-                            }}
-                            className="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-lg bg-[#F1F3F5] hover:bg-[#E5E7EB] text-[#111827] text-xs font-medium flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
-                          >
-                            {copiedAccount ? <Check className="w-4 h-4 text-[#16A34A]" /> : <Copy className="w-4 h-4" />}
-                            <span>{copiedAccount ? 'Nomor Tersalin' : 'Salin Nomor Rekening'}</span>
-                          </button>
+                          )}
                         </div>
 
                         {/* Uploaded Proof Preview (If exists) */}
@@ -952,7 +970,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                         {/* Direct WhatsApp Confirmation Button */}
                         <a
                           href={`https://wa.me/${formatWhatsAppPhoneNumber(
-                            config?.contactPhone || '+62 822-9157-8809'
+                            config?.contactPhone || DEFAULT_ADMIN_WA_PHONE
                           )}?text=${encodeURIComponent(
                             `Yth. Pengelola GSG Huntap Tondo 2,\n\nSaya ingin mengonfirmasi pembayaran ${
                               isDpPaid ? 'pelunasan' : `uang muka (DP ${MIN_DP_PERCENT}%)`

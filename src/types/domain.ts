@@ -138,6 +138,11 @@ export interface GlobalConfig {
   contactHours?: string;
   contactAddress?: string;
   contactMapsUrl?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountName?: string;
+  bankAccountInfo?: string;
+  cleaningFee?: number;
   socialInstagram?: string;
   socialFacebook?: string;
   showAnnouncementTicker?: boolean;

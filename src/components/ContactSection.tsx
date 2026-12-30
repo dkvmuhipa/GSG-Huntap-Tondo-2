@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { MapPin, Phone, Mail, Clock, Navigation, MessageSquare, Copy, Check, ChevronDown, Calendar, User, Sparkles } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { DEFAULT_ADMIN_WA_PHONE, formatWaNumber } from '../lib/whatsapp';
+import { DEFAULT_CONTACT_EMAIL } from '../lib/brand';
 
 export default function ContactSection() {
   const config = useAppStore((state) => state.config);
@@ -38,7 +39,7 @@ export default function ContactSection() {
 
   const displayPhone = config?.contactPhone || DEFAULT_ADMIN_WA_PHONE;
   const waNumber = formatWaNumber(displayPhone);
-  const displayEmail = config?.contactEmail || 'officialhuntaptondo2@gmail.com';
+  const displayEmail = config?.contactEmail || DEFAULT_CONTACT_EMAIL;
   const displayHours = config?.contactHours || 'Setiap Hari, 08:00 - 22:00 WITA';
   const displayAddress = config?.contactAddress || 'Komplek Huntap Tondo 2, Kel. Tondo, Kec. Mantikulore, Kota Palu';
   const mapsUrl = config?.contactMapsUrl || 'https://maps.app.goo.gl/Zrm7XZ8GyRvqHK9o8';

@@ -228,14 +228,30 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
     return Number(String(selectedFacility?.price || '').replace(/\D/g, '')) || 0;
   }, [selectedFacility]);
 
+  const addons = useMemo(() => {
+    const cfg = config?.receiptInventoryItems || {};
+    return DEFAULT_ADDONS.map((item) => {
+      if (item.id === 'kursi' && cfg.chair?.unitPrice != null) {
+        return { ...item, unitPrice: Number(cfg.chair.unitPrice) || item.unitPrice, name: cfg.chair.label || item.name };
+      }
+      if (item.id === 'meja' && cfg.table?.unitPrice != null) {
+        return { ...item, unitPrice: Number(cfg.table.unitPrice) || item.unitPrice, name: cfg.table.label || item.name };
+      }
+      if (item.id === 'sound' && cfg.sound?.unitPrice != null) {
+        return { ...item, unitPrice: Number(cfg.sound.unitPrice) || item.unitPrice, name: cfg.sound.label || item.name };
+      }
+      return item;
+    });
+  }, [config?.receiptInventoryItems]);
+
   const addonsTotal = useMemo(() => {
-    return DEFAULT_ADDONS.reduce((sum, item) => {
+    return addons.reduce((sum, item) => {
       const count = addonCounts[item.id] || 0;
       return sum + (count * item.unitPrice);
     }, 0);
-  }, [addonCounts]);
+  }, [addons, addonCounts]);
 
-  const cleaningFee = 25000;
+  const cleaningFee = config?.cleaningFee != null ? Number(config.cleaningFee) : 25000;
   const grandTotal = packagePriceNumber + addonsTotal + cleaningFee;
 
   const updateAddon = (id: string, delta: number, step: number, min: number, max: number) => {
@@ -277,7 +293,7 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
           </div>
           <div className="bg-[#EFF6FF] px-4 py-2.5 rounded-xl border border-[#BFDBFE] flex items-center gap-2 text-xs font-medium text-[#1E40AF] w-full md:w-auto">
             <Info className="w-4 h-4 shrink-0" />
-            <span className="font-mono tabular-nums">Tarif di luar iuran kebersihan gedung (Rp 25.000)</span>
+            <span className="font-mono tabular-nums">Tarif di luar iuran kebersihan gedung (Rp {cleaningFee.toLocaleString('id-ID')})</span>
           </div>
         </div>
 
@@ -375,7 +391,7 @@ export default function FacilitiesGrid({ onOpenBooking }: FacilitiesGridProps) {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {DEFAULT_ADDONS.map(item => {
+                          {addons.map(item => {
                             const count = addonCounts[item.id] || 0;
                             return (
                               <div 

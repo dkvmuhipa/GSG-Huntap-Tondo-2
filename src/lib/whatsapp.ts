@@ -73,7 +73,11 @@ export function generatePaymentReminderMessage(booking: any, config?: any): stri
     : '-';
   const pay = getBookingPaymentSummary(booking);
   const totalAmount = pay.totalAmount.toLocaleString('id-ID');
-  const bankAccount = config?.bankAccountInfo || 'Bank BSI / Mandiri a.n Pengurus Gedung Serbaguna';
+  const bankAccount =
+    config?.bankAccountInfo?.trim() ||
+    (config?.bankAccountNumber
+      ? `${config?.bankName || 'Bank'} ${config.bankAccountNumber}${config?.bankAccountName ? ` a.n. ${config.bankAccountName}` : ''}`
+      : 'Hubungi pengurus untuk nomor rekening resmi');
   const billLine = pay.isDpPaid
     ? `💰 *Sudah Masuk (DP):* Rp ${pay.paidAmount.toLocaleString('id-ID')}\n💳 *Sisa Pelunasan:* *Rp ${pay.remainingAmount.toLocaleString('id-ID')}*`
     : `💰 *Total Biaya Sewa:* Rp ${totalAmount}\n💳 *Minimal DP (${MIN_DP_PERCENT}%):* *Rp ${pay.minDpAmount.toLocaleString('id-ID')}*`;
@@ -159,7 +163,7 @@ export function generateHMinus1ReminderMessage(booking: any, config?: any): stri
     ? formatWitaDate(booking.startDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     : 'Besok';
   const contactName = config?.reportBendaharaName || 'Pengurus GSG Huntap Tondo 2';
-  const contactPhone = config?.contactPhone || '+62 822-9157-8809';
+  const contactPhone = config?.contactPhone || DEFAULT_ADMIN_WA_PHONE;
   const pay = getBookingPaymentSummary(booking);
   const paymentStatusText = pay.isPaid
     ? 'LUNAS (SAH) ✅'

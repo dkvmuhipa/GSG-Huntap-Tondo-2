@@ -12,7 +12,7 @@ import {
 } from '../lib/db';
 import { auth } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { Vendor, DEFAULT_VENDORS } from '../types/vendor';
+import { Vendor } from '../types/vendor';
 import type {
   AdminRecord,
   BookingRecord,
@@ -78,7 +78,7 @@ export const useAppStore = create<AppState>((set) => ({
   admins: [],
   transactions: [],
   inventory: [],
-  vendors: DEFAULT_VENDORS,
+  vendors: [],
 
   isConfigLoaded: false,
   isFacilitiesLoaded: false,

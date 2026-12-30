@@ -7,6 +7,7 @@ import { auth } from '../lib/firebase';
 import { getLocalDateISO, formatWitaDate, formatWitaDateTime, formatWitaTodayLong } from '../lib/dateUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 import { displayCategory } from '../lib/financeUtils';
+import { DEFAULT_CONTACT_EMAIL } from '../lib/brand';
 export { displayCategory };
 
 export interface BuildFinanceReportParams {
@@ -192,7 +193,7 @@ export const buildKwitansiDoc = async (
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
   doc.text('Pusat Kegiatan Warga Huntap Tondo 2, Palu - Sulawesi Tengah', 32, 19);
-  doc.text('Website: gsght2.vercel.app | Email: officialhuntaptondo2@gmail.com', 32, 23);
+  doc.text(`Website: gsght2.vercel.app | Email: ${config?.contactEmail?.trim() || DEFAULT_CONTACT_EMAIL}`, 32, 23);
 
   // Voucher Badge (Top Right)
   doc.setFillColor(bgLight[0], bgLight[1], bgLight[2]);

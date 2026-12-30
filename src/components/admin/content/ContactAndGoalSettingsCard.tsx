@@ -1,5 +1,7 @@
 import React from 'react';
-import { Phone, Mail, Clock, MapPin, Target } from 'lucide-react';
+import { Phone, Mail, Clock, MapPin, Target, Landmark } from 'lucide-react';
+import { DEFAULT_ADMIN_WA_PHONE } from '../../../lib/whatsapp';
+import { DEFAULT_CONTACT_EMAIL } from '../../../lib/brand';
 
 interface ContactAndGoalSettingsCardProps {
   config: any;
@@ -36,9 +38,9 @@ export default function ContactAndGoalSettingsCard({
               </label>
               <input
                 type="text"
-                value={config?.contactPhone ?? '+62 822-9157-8809'}
+                value={config?.contactPhone ?? DEFAULT_ADMIN_WA_PHONE}
                 onChange={(e) => setConfig({ ...config, contactPhone: e.target.value })}
-                placeholder="+62 822-9157-8809"
+                placeholder={DEFAULT_ADMIN_WA_PHONE}
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
               />
             </div>
@@ -49,9 +51,9 @@ export default function ContactAndGoalSettingsCard({
               </label>
               <input
                 type="email"
-                value={config?.contactEmail ?? 'officialhuntaptondo2@gmail.com'}
+                value={config?.contactEmail ?? DEFAULT_CONTACT_EMAIL}
                 onChange={(e) => setConfig({ ...config, contactEmail: e.target.value })}
-                placeholder="officialhuntaptondo2@gmail.com"
+                placeholder={DEFAULT_CONTACT_EMAIL}
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
               />
             </div>
@@ -94,6 +96,69 @@ export default function ContactAndGoalSettingsCard({
               placeholder="https://maps.app.goo.gl/..."
               className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-mono text-gray-700 focus:bg-white focus:border-primary outline-none transition-all"
             />
+          </div>
+
+          <div className="pt-4 border-t border-gray-100 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
+              <Landmark className="w-4 h-4 text-primary" />
+              <span>Rekening Resmi Transfer Sewa</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider mb-1.5">
+                  Nama Bank
+                </label>
+                <input
+                  type="text"
+                  value={config?.bankName ?? ''}
+                  onChange={(e) => {
+                    const bankName = e.target.value;
+                    const info = config?.bankAccountNumber
+                      ? `${bankName || 'Bank'} ${config.bankAccountNumber}${config?.bankAccountName ? ` a.n. ${config.bankAccountName}` : ''}`
+                      : '';
+                    setConfig({ ...config, bankName, bankAccountInfo: info });
+                  }}
+                  placeholder="Contoh: Bank Syariah Indonesia (BSI)"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider mb-1.5">
+                  Nomor Rekening
+                </label>
+                <input
+                  type="text"
+                  value={config?.bankAccountNumber ?? ''}
+                  onChange={(e) => {
+                    const bankAccountNumber = e.target.value;
+                    const info = bankAccountNumber
+                      ? `${config?.bankName || 'Bank'} ${bankAccountNumber}${config?.bankAccountName ? ` a.n. ${config.bankAccountName}` : ''}`
+                      : '';
+                    setConfig({ ...config, bankAccountNumber, bankAccountInfo: info });
+                  }}
+                  placeholder="Masukkan nomor rekening resmi"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider mb-1.5">
+                Atas Nama Rekening
+              </label>
+              <input
+                type="text"
+                value={config?.bankAccountName ?? ''}
+                onChange={(e) => {
+                  const bankAccountName = e.target.value;
+                  const info = config?.bankAccountNumber
+                    ? `${config?.bankName || 'Bank'} ${config.bankAccountNumber}${bankAccountName ? ` a.n. ${bankAccountName}` : ''}`
+                    : '';
+                  setConfig({ ...config, bankAccountName, bankAccountInfo: info });
+                }}
+                placeholder="Contoh: Kas Gedung Serbaguna Huntap Tondo 2"
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
+              />
+            </div>
           </div>
         </div>
       </div>

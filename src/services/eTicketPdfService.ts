@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
 import { getLocalDateISO } from '../lib/dateUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
+import { DEFAULT_ADMIN_WA_PHONE } from '../lib/whatsapp';
 
 export interface ETicketPdfParams {
   bookingRefCode: string;
@@ -120,7 +121,7 @@ export async function downloadBookingETicketPdf(params: ETicketPdfParams): Promi
       '1. Scan QR Code di samping untuk memverifikasi keaslian pengajuan secara real-time.\n' +
         '2. Anda juga dapat mengecek status & mengunggah bukti transfer melalui menu "Lacak Booking"\n' +
         `   di website menggunakan Nomor WhatsApp (${phone}) atau Kode #${bookingRefCode}.\n` +
-        `3. Konfirmasi WA Admin Resmi: ${contactPhone || '+62 822-9157-8809'}`,
+        `3. Konfirmasi WA Admin Resmi: ${contactPhone || DEFAULT_ADMIN_WA_PHONE}`,
       margin + 37,
       finalY + 14
     );

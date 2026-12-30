@@ -1061,21 +1061,20 @@ export const subscribeToAuditLogs = (callback: (logs: AdminActivityLog[]) => voi
 // ==========================================
 // VENDORS & UMKM WARGA
 // ==========================================
-import { Vendor, DEFAULT_VENDORS } from '../types/vendor';
+import { Vendor } from '../types/vendor';
 
 export const subscribeToVendors = (callback: (vendors: Vendor[]) => void) => {
   const colRef = collection(db, 'vendors');
   return onSnapshot(colRef, (snapshot) => {
     if (snapshot.empty) {
-      // Provide default high quality mock vendors if collection not yet populated
-      callback(DEFAULT_VENDORS);
+      callback([]);
       return;
     }
     const vendors = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Vendor[];
     callback(vendors);
   }, (err) => {
-    console.warn('Error fetching vendors from Firestore, falling back to defaults:', err);
-    callback(DEFAULT_VENDORS);
+    console.warn('Error fetching vendors from Firestore:', err);
+    callback([]);
   });
 };
 
@@ -1182,7 +1181,7 @@ export const subscribeToApprovedFeedback = (callback: (items: FeedbackItem[]) =>
   const q = query(colRef, where('status', '==', 'approved'));
   return onSnapshot(q, (snapshot) => {
     if (snapshot.empty) {
-      callback(DEFAULT_APPROVED_FEEDBACK);
+      callback([]);
       return;
     }
     const items = snapshot.docs.map(d => ({ id: d.id, ...d.data() })) as FeedbackItem[];
@@ -1193,8 +1192,8 @@ export const subscribeToApprovedFeedback = (callback: (items: FeedbackItem[]) =>
     });
     callback(items);
   }, (err) => {
-    console.warn('Error fetching approved feedback, using default testimonials:', err);
-    callback(DEFAULT_APPROVED_FEEDBACK);
+    console.warn('Error fetching approved feedback:', err);
+    callback([]);
   });
 };
 
