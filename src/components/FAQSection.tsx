@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { HelpCircle, ChevronDown, MessageCircle } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
-import { formatWaNumber } from './ContactSection';
+import { formatWaNumber } from '../lib/whatsapp';
 
 const buildFaqs = (capacityLabel: string) => [
   {

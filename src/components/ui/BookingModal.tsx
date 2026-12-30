@@ -32,7 +32,7 @@ import { addBooking } from '../../lib/db';
 import { useAppStore } from '../../store/useAppStore';
 import HallLayoutCanvas, { HallLayoutData, LayoutTemplate, StagePosition } from './HallLayoutCanvas';
 import { notifyAdminNewBooking } from '../../services/whatsappGatewayService';
-import { formatWaNumber } from '../ContactSection';
+import { DEFAULT_ADMIN_WA_PHONE, formatWaNumber } from '../../lib/whatsapp';
 import { getLocalDateISO } from '../../lib/dateUtils';
 import { downloadBookingETicketPdf } from '../../services/eTicketPdfService';
 import BookingSuccessView from './BookingSuccessView';
@@ -389,7 +389,7 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
 
   const getWALink = () => {
     const text = encodeURIComponent(generateWAMessage());
-    const waTarget = formatWaNumber(config?.contactPhone || '+62 822-9157-8809');
+    const waTarget = formatWaNumber(config?.contactPhone || DEFAULT_ADMIN_WA_PHONE);
     return `https://wa.me/${waTarget}?text=${text}`;
   };
 

@@ -18,6 +18,12 @@ export function formatWhatsAppPhoneNumber(phone: string): string {
   return `62${cleaned}`;
 }
 
+export const DEFAULT_ADMIN_WA_PHONE = '+62 823-4449-7475';
+
+export function formatWaNumber(rawPhone?: string): string {
+  return formatWhatsAppPhoneNumber(rawPhone || '') || formatWhatsAppPhoneNumber(DEFAULT_ADMIN_WA_PHONE);
+}
+
 export function createWhatsAppUrl(phone: string, text: string): string {
   const formattedPhone = formatWhatsAppPhoneNumber(phone);
   return `https://wa.me/${formattedPhone}?text=${encodeURIComponent(text)}`;

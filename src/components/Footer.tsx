@@ -1,13 +1,13 @@
 import { Building2, Mail, Phone, MapPin, Instagram, Facebook } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
-import { formatWaNumber } from './ContactSection';
+import { DEFAULT_ADMIN_WA_PHONE, formatWaNumber } from '../lib/whatsapp';
 import { BRAND_NAME, OFFICIAL_LEGAL_NAME } from '../lib/brand';
 
 export default function Footer() {
   const config = useAppStore((state) => state.config);
 
-  const displayPhone = config?.contactPhone || '+62 823-4449-7475';
+  const displayPhone = config?.contactPhone || DEFAULT_ADMIN_WA_PHONE;
   const waNumber = formatWaNumber(displayPhone);
   const displayEmail = config?.contactEmail || 'officialhuntaptondo2@gmail.com';
   const displayAddress = config?.contactAddress || 'Huntap Tondo 2, Tondo, Mantikulore, Kota Palu, Sulawesi Tengah 94119';

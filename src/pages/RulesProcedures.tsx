@@ -36,7 +36,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
-import { formatWaNumber } from '../components/ContactSection';
+import { formatWaNumber } from '../lib/whatsapp';
 
 export default function RulesProcedures() {
   const config = useAppStore(state => state.config);

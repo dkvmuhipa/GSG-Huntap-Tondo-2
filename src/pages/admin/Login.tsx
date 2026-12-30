@@ -22,7 +22,7 @@ import {
 } from '../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { useAppStore } from '../../store/useAppStore';
-import { formatWaNumber } from '../../components/ContactSection';
+import { formatWaNumber } from '../../lib/whatsapp';
 
 export default function Login() {
   const navigate = useNavigate();
