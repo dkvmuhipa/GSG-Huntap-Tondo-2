@@ -63,7 +63,7 @@ const FacilityCard: React.FC<FacilityCardProps> = ({ fac, index, bookings, confi
       initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.06, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      viewport={{ once: true }}
+      viewport={{ once: true, amount: 'some' }}
       className={`rounded-2xl border overflow-hidden relative group flex flex-col justify-between transition-colors ${
         fac.highlight 
           ? 'bg-[#FCFCFD] border-[#1E40AF] ring-1 ring-[#1E40AF]/15' 

@@ -113,11 +113,13 @@ export default function FeedbackSection() {
                   <MessageSquare className="w-4 h-4" strokeWidth={1.75} />
                   <span>Suara & testimoni warga</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FFFBEB] text-[#92400E] text-xs font-mono tabular-nums font-medium border border-[#FDE68A]">
-                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                  <span>{stats.avg} / 5.0</span>
-                  <span className="text-[#B45309]">({stats.count} ulasan)</span>
-                </div>
+                {stats.count > 0 && (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FFFBEB] text-[#92400E] text-xs font-mono tabular-nums font-medium border border-[#FDE68A]">
+                    <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                    <span>{stats.avg} / 5.0</span>
+                    <span className="text-[#B45309]">({stats.count} ulasan)</span>
+                  </div>
+                )}
               </div>
 
               <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E293B] tracking-tight leading-tight mb-4">
@@ -345,7 +347,7 @@ export default function FeedbackSection() {
                           value={formData.name}
                           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                           className="w-full min-h-[44px] bg-[#F8F9FA] border border-[#D1D5DB] rounded-lg px-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-[#6B7280] focus:bg-white focus:border-[#1E40AF] outline-none transition-colors"
-                          placeholder="Contoh: Kel. Bpk. Ahmad / Panitia Acara"
+                          placeholder="Contoh: Kel. Ahmad / Panitia"
                         />
                       </div>
 

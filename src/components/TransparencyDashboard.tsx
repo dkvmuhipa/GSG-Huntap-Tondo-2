@@ -655,7 +655,7 @@ export default function TransparencyDashboard() {
                 initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.08, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                viewport={{ once: true }}
+                viewport={{ once: true, amount: 'some' }}
                 className={`p-5 sm:p-7 rounded-2xl border flex flex-col justify-between gap-5 sm:gap-6 ${
                   isPrimaryHero
                     ? 'bg-[#1E40AF] border-[#1E40AF] text-white'
@@ -744,7 +744,7 @@ export default function TransparencyDashboard() {
                   <motion.div
                     initial={{ width: 0 }}
                     whileInView={{ width: `${devGoalProgress}%` }}
-                    viewport={{ once: true }}
+                    viewport={{ once: true, amount: 'some' }}
                     transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                     className="h-full rounded-full bg-[#1E40AF]"
                   />
@@ -889,7 +889,8 @@ export default function TransparencyDashboard() {
           </div>
         </div>
 
-        {/* Budget Insight for Citizens */}
+        {/* Budget Insight for Citizens — hidden when neither budget nor expense exists */}
+        {(Number(config?.monthlyBudget) > 0 || currentMonthOpsExpense > 0) && (
         <div className="bg-[#FCFCFD] border border-[#E5E7EB] border-l-4 border-l-[#059669] rounded-2xl p-5 sm:p-7 mb-8 sm:mb-10">
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 sm:gap-8">
             <div className="max-w-md min-w-0">
@@ -923,7 +924,7 @@ export default function TransparencyDashboard() {
                 <motion.div 
                   initial={{ width: 0 }}
                   whileInView={{ width: `${Math.min(100, budgetProgress)}%` }}
-                  viewport={{ once: true }}
+                  viewport={{ once: true, amount: 'some' }}
                   transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                   className={`h-full rounded-full ${budgetProgress > 100 ? 'bg-[#DC2626]' : budgetProgress > 85 ? 'bg-[#B45309]' : 'bg-[#16A34A]'}`}
                 />
@@ -938,6 +939,7 @@ export default function TransparencyDashboard() {
             </div>
           </div>
         </div>
+        )}
 
         {/* Recent Activity Table / Mobile Ledger */}
         <div className="bg-[#FCFCFD] rounded-2xl border border-[#E5E7EB] overflow-hidden mb-4 sm:mb-8">

@@ -116,7 +116,9 @@ export default function VendorSection() {
           </div>
         </div>
 
-        {/* Filter Controls Bar */}
+        {/* Filter Controls & Grid — shown when active vendors exist */}
+        {activeVendors.length > 0 && (
+        <>
         <div className="bg-[#FCFCFD] p-4 sm:p-5 rounded-2xl border border-[#E5E7EB] mb-6 sm:mb-8 space-y-4">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
             {/* Search Input */}
@@ -161,8 +163,8 @@ export default function VendorSection() {
             </div>
           </div>
 
-          {/* Category Filter Pills (Horizontal Scrollable) */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar text-xs">
+          {/* Category Filter Pills (Wrapped cleanly on mobile) */}
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
             {VENDOR_CATEGORIES.map((cat) => {
               const Icon = CATEGORY_ICONS[cat.id] || Layers;
               const isSelected = selectedCategory === cat.id;
@@ -172,7 +174,7 @@ export default function VendorSection() {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id as VendorCategory)}
-                  className={`min-h-[40px] px-3.5 py-2 rounded-lg font-medium text-xs whitespace-nowrap transition-colors flex items-center gap-2 shrink-0 border cursor-pointer ${
+                  className={`min-h-[40px] px-3.5 py-2 rounded-lg font-medium text-xs whitespace-nowrap transition-[background-color,color,transform] active:scale-[0.97] flex items-center gap-2 border cursor-pointer ${
                     isSelected
                       ? 'bg-[#1E40AF] text-white border-[#1E40AF]'
                       : 'bg-[#F8F9FA] hover:bg-[#F1F3F5] text-[#4B5563] border-[#E5E7EB]'
@@ -198,16 +200,14 @@ export default function VendorSection() {
             ))}
           </div>
         ) : (
-          /* Empty State */
+          /* Empty Filter Result State */
           <div className="bg-[#FCFCFD] rounded-2xl p-8 sm:p-12 text-center border border-[#E5E7EB] max-w-lg mx-auto">
             <div className="w-14 h-14 bg-[#F1F3F5] text-[#6B7280] rounded-xl flex items-center justify-center mx-auto mb-4">
               <Store className="w-7 h-7" strokeWidth={1.5} />
             </div>
             <h3 className="text-lg font-semibold text-[#111827] mb-1">Tidak Ada Mitra Ditemukan</h3>
             <p className="text-xs text-[#4B5563] mb-6 leading-relaxed">
-              {searchQuery || onlyHuntapResidents || selectedCategory !== 'all'
-                ? 'Tidak ada vendor yang cocok dengan filter atau kata kunci pencarian Anda.'
-                : 'Belum ada data vendor yang terdaftar saat ini.'}
+              Tidak ada vendor yang cocok dengan filter atau kata kunci pencarian Anda.
             </p>
             <button
               type="button"
@@ -221,6 +221,8 @@ export default function VendorSection() {
               Reset Semua Filter
             </button>
           </div>
+        )}
+        </>
         )}
 
         {/* Bottom Banner Callout */}

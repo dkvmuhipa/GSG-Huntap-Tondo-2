@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { BrowserRouter, Routes, Route, Outlet, useOutletContext, useLocation } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import Navbar from './components/Navbar';
 import BottomNavbar from './components/BottomNavbar';
 import Hero from './components/Hero';
@@ -148,6 +149,7 @@ export default function App() {
   }, [initSubscriptions]);
 
   return (
+    <MotionConfig reducedMotion="user">
     <BrowserRouter>
       <ErrorBoundary>
         <ScrollManager />
@@ -178,5 +180,6 @@ export default function App() {
         </React.Suspense>
       </ErrorBoundary>
     </BrowserRouter>
+    </MotionConfig>
   );
 }

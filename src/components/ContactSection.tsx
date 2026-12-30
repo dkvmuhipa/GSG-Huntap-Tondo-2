@@ -75,7 +75,7 @@ export default function ContactSection() {
 
 Saya ingin mengajukan permohonan booking / menyewa gedung dengan rincian berikut:
 
-📌 *IDENTITAS & ACARA*
+*IDENTITAS & ACARA*
 - Nama Lengkap: ${dispName}
 - Rencana Tanggal: ${dispDate}
 - Jenis/Tujuan Acara: ${dispPurpose}
@@ -120,7 +120,7 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
                   href={info.href}
                   target={info.href.startsWith('http') ? '_blank' : undefined}
                   rel={info.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  className="flex items-center gap-4 p-4 min-h-[44px] bg-[#F8F9FA] rounded-2xl border border-[#E5E7EB] hover:border-[#1E40AF]/40 transition-colors group"
+                  className="flex items-center gap-4 p-4 min-h-[44px] bg-[#F8F9FA] rounded-2xl border border-[#E5E7EB] hover:border-[#1E40AF]/40 hover:-translate-y-0.5 active:scale-[0.99] transition-[border-color,transform] duration-150 group"
                 >
                   <div className="w-11 h-11 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-xl flex items-center justify-center group-hover:bg-[#1E40AF] group-hover:text-white transition-colors shrink-0">
                     <info.icon className="w-5 h-5" strokeWidth={1.75} />
@@ -264,26 +264,29 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
                   </div>
 
                   {/* Message Bubble Preview */}
-                  <div className="bg-[#F0FDF4] rounded-xl p-4 sm:p-5 border border-[#BBF7D0] relative mb-5">
-                    <button
-                      onClick={handleCopy}
-                      className="absolute top-3 right-3 min-h-[36px] bg-white hover:bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors font-medium cursor-pointer"
-                      title="Salin Template"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-[#15803D]" />
-                          <span className="text-[#15803D] text-[11px]">Tersalin</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5 text-[#15803D]" />
-                          <span className="text-[#15803D] text-[11px]">Salin</span>
-                        </>
-                      )}
-                    </button>
-                    <span className="text-xs font-semibold text-[#15803D] block mb-2">Preview pesan WhatsApp</span>
-                    <pre className="text-xs text-[#1E293B] font-sans whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto scrollbar-none pr-2">
+                  <div className="bg-[#F0FDF4] rounded-xl p-4 sm:p-5 border border-[#BBF7D0] mb-5">
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="text-xs font-semibold text-[#15803D]">Preview pesan WhatsApp</span>
+                      <button
+                        type="button"
+                        onClick={handleCopy}
+                        className="min-h-[34px] bg-white hover:bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 transition-colors font-medium cursor-pointer shrink-0 active:scale-[0.97]"
+                        title="Salin Template"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[#15803D]" />
+                            <span className="text-[#15803D] text-[11px]">Tersalin</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5 text-[#15803D]" />
+                            <span className="text-[#15803D] text-[11px]">Salin</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <pre className="text-xs text-[#1E293B] font-sans whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto scrollbar-none">
                       {generatePublicMessage()}
                     </pre>
                   </div>
