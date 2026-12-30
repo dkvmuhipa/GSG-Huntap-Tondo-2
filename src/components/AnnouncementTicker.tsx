@@ -6,19 +6,13 @@ import { useAppStore } from '../store/useAppStore';
 export const DEFAULT_ANNOUNCEMENTS = [
   {
     id: 'default-1',
-    text: 'Kerja bakti warga Huntap Tondo 2 dilaksanakan pada Minggu, 12 Mei 2026 mulai pukul 07.00 WITA',
+    text: 'Selamat datang di portal reservasi dan transparansi kas Huntap Tondo 2 Hall (Gedung Serbaguna Huntap Tondo 2)',
     type: 'info',
     active: true
   },
   {
     id: 'default-2',
-    text: 'Gedung Serbaguna ditutup sementara untuk pemeliharaan rutin atap pada 15–16 Mei 2026',
-    type: 'warning',
-    active: true
-  },
-  {
-    id: 'default-3',
-    text: 'Pendaftaran Senam Sehat Minggu Pagi di halaman gedung telah dibuka, hubungi pengurus RT untuk info lanjut',
+    text: 'Pengajuan sewa gedung disarankan minimal H-7 sebelum acara dengan DP minimal 50% setelah jadwal disetujui pengurus',
     type: 'success',
     active: true
   }

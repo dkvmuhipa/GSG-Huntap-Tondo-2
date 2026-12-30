@@ -70,7 +70,7 @@ export default function BookingModal({ isOpen, onClose, selectedPackage, initial
   const TERMS = [
     "Pembayaran DP minimal 50% dilakukan maksimal 3 hari setelah permohonan disetujui.",
     "Pelunasan wajib dilakukan paling lambat 7 hari sebelum hari H.",
-    "Pembatalan kurang dari 7 hari sebelum acara dikenakan denda 50% dari uang muka.",
+    "Pembatalan sebelum H-7 memperoleh pengembalian (refund) 50% dari dana yang telah dibayarkan; pembatalan H-3 s.d. H-6 mengikuti kebijakan pengurus; pembatalan kurang dari H-3 menyebabkan DP/pembayaran hangus.",
     "Penyewa wajib menjaga kebersihan dan fasilitas gedung selama acara berlangsung.",
     "Kerusakan fasilitas gedung yang disebabkan oleh kelalaian penyewa menjadi tanggung jawab penyewa.",
     "Penggunaan gedung tidak boleh melebihi batas waktu yang telah disepakati.",

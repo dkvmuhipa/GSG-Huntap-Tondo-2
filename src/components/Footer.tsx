@@ -1,4 +1,5 @@
 import { Building2, Mail, Phone, MapPin, Instagram, Facebook } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useAppStore } from '../store/useAppStore';
 import { formatWaNumber } from './ContactSection';
 import { BRAND_NAME, OFFICIAL_LEGAL_NAME } from '../lib/brand';
@@ -6,11 +7,13 @@ import { BRAND_NAME, OFFICIAL_LEGAL_NAME } from '../lib/brand';
 export default function Footer() {
   const config = useAppStore((state) => state.config);
 
-  const displayPhone = config?.contactPhone || '+62 822-9157-8809';
+  const displayPhone = config?.contactPhone || '+62 823-4449-7475';
   const waNumber = formatWaNumber(displayPhone);
   const displayEmail = config?.contactEmail || 'officialhuntaptondo2@gmail.com';
   const displayAddress = config?.contactAddress || 'Huntap Tondo 2, Tondo, Mantikulore, Kota Palu, Sulawesi Tengah 94119';
   const mapsUrl = config?.contactMapsUrl || 'https://maps.app.goo.gl/Zrm7XZ8GyRvqHK9o8';
+  const instagramUrl = String(config?.socialInstagram || '').trim();
+  const facebookUrl = String(config?.socialFacebook || '').trim();
 
   return (
     <footer className="bg-[#1E3A8A] text-white border-t border-[#172554] pt-12 sm:pt-16 pb-28 md:pb-12">
@@ -33,22 +36,32 @@ export default function Footer() {
             <p className="text-sm text-blue-100/90 max-w-sm mb-6 leading-relaxed">
               Dikelola secara mandiri dan terbuka oleh pengurus Gedung Serbaguna Huntap Tondo 2 untuk mendukung kegiatan sosial, pernikahan, dan pertemuan warga Kota Palu.
             </p>
-            <div className="flex gap-3">
-              <a
-                href="#kontak"
-                className="w-10 h-10 bg-white/10 border border-white/15 rounded-lg flex items-center justify-center text-blue-100 hover:text-white hover:bg-white/20 transition-colors"
-                aria-label="Instagram"
-              >
-                <Instagram className="w-4 h-4" strokeWidth={1.5} />
-              </a>
-              <a
-                href="#kontak"
-                className="w-10 h-10 bg-white/10 border border-white/15 rounded-lg flex items-center justify-center text-blue-100 hover:text-white hover:bg-white/20 transition-colors"
-                aria-label="Facebook"
-              >
-                <Facebook className="w-4 h-4" strokeWidth={1.5} />
-              </a>
-            </div>
+            {(instagramUrl || facebookUrl) && (
+              <div className="flex gap-3">
+                {instagramUrl && (
+                  <a
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-10 h-10 bg-white/10 border border-white/15 rounded-lg flex items-center justify-center text-blue-100 hover:text-white hover:bg-white/20 transition-colors"
+                    aria-label="Instagram"
+                  >
+                    <Instagram className="w-4 h-4" strokeWidth={1.5} />
+                  </a>
+                )}
+                {facebookUrl && (
+                  <a
+                    href={facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-10 h-10 bg-white/10 border border-white/15 rounded-lg flex items-center justify-center text-blue-100 hover:text-white hover:bg-white/20 transition-colors"
+                    aria-label="Facebook"
+                  >
+                    <Facebook className="w-4 h-4" strokeWidth={1.5} />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           <div>
@@ -99,9 +112,9 @@ export default function Footer() {
         <div className="border-t border-white/15 pt-6 sm:pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs text-blue-200">
           <p>© {new Date().getFullYear()} {OFFICIAL_LEGAL_NAME}, Kota Palu.</p>
           <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <a href="/login" className="hover:text-white transition-colors">
+            <Link to="/login" className="hover:text-white transition-colors">
               Portal pengurus
-            </a>
+            </Link>
             <span>Pengelola: Warga Huntap Tondo 2</span>
           </div>
         </div>

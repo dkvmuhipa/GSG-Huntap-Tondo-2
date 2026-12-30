@@ -172,7 +172,9 @@ export default function FeedbackSection() {
                             <h4 className="font-semibold text-[#111827] text-sm">
                               {reviews[activeIndex]?.name}
                             </h4>
-                            <ShieldCheck className="w-4 h-4 text-[#16A34A] shrink-0" title="Penyewa Terverifikasi" />
+                            <span title="Penyewa Terverifikasi" aria-label="Penyewa Terverifikasi" className="inline-flex shrink-0">
+                              <ShieldCheck className="w-4 h-4 text-[#16A34A]" />
+                            </span>
                           </div>
                           <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-[#6B7280] mt-0.5">
                             <Calendar className="w-3 h-3" />
@@ -227,11 +229,20 @@ export default function FeedbackSection() {
                   .map((item) => (
                     <div
                       key={item.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => {
                         const targetIdx = reviews.findIndex((r) => r.id === item.id);
                         if (targetIdx !== -1) setActiveIndex(targetIdx);
                       }}
-                      className="p-4 rounded-xl bg-[#FCFCFD] border border-[#E5E7EB] hover:border-[#1E40AF]/40 transition-colors cursor-pointer group"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          const targetIdx = reviews.findIndex((r) => r.id === item.id);
+                          if (targetIdx !== -1) setActiveIndex(targetIdx);
+                        }
+                      }}
+                      className="p-4 rounded-xl bg-[#FCFCFD] border border-[#E5E7EB] hover:border-[#1E40AF]/40 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E40AF]"
                     >
                       <div className="flex items-center justify-between mb-2.5">
                         <div className="flex items-center gap-1">
@@ -302,6 +313,8 @@ export default function FeedbackSection() {
                           <button
                             key={star}
                             type="button"
+                            aria-label={`Beri nilai ${star} dari 5 bintang`}
+                            aria-pressed={formData.rating >= star}
                             onClick={() => setFormData({ ...formData, rating: star })}
                             className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors border cursor-pointer ${
                               formData.rating >= star 
@@ -317,10 +330,11 @@ export default function FeedbackSection() {
 
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                        <label htmlFor="feedback-name" className="block text-xs font-medium text-[#374151] mb-1.5">
                           Nama Lengkap / Keluarga / Instansi
                         </label>
                         <input 
+                          id="feedback-name"
                           type="text" 
                           required
                           value={formData.name}
@@ -332,10 +346,11 @@ export default function FeedbackSection() {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
-                          <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                          <label htmlFor="feedback-event-type" className="block text-xs font-medium text-[#374151] mb-1.5">
                             Jenis Acara
                           </label>
                           <select
+                            id="feedback-event-type"
                             value={formData.eventType}
                             onChange={(e) => setFormData({ ...formData, eventType: e.target.value })}
                             className="w-full min-h-[44px] bg-[#F8F9FA] border border-[#D1D5DB] rounded-lg px-3 py-2.5 text-xs font-medium text-[#1E293B] focus:bg-white focus:border-[#1E40AF] outline-none transition-colors"
@@ -349,10 +364,11 @@ export default function FeedbackSection() {
                         </div>
 
                         <div>
-                          <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                          <label htmlFor="feedback-event-date" className="block text-xs font-medium text-[#374151] mb-1.5">
                             Tanggal Acara
                           </label>
                           <input 
+                            id="feedback-event-date"
                             type="date" 
                             value={formData.eventDate}
                             onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
@@ -362,10 +378,11 @@ export default function FeedbackSection() {
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-[#374151] mb-1.5">
-                          Komentar & Saran Membangun
+                        <label htmlFor="feedback-comment" className="block text-xs font-medium text-[#374151] mb-1.5">
+                          Komentar &amp; Saran Membangun
                         </label>
                         <textarea 
+                          id="feedback-comment"
                           rows={3}
                           required
                           value={formData.comment}

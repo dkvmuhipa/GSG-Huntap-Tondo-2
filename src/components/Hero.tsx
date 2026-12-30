@@ -20,7 +20,7 @@ export default function Hero({ onOpenBooking }: HeroProps) {
     'Dari akad nikah, resepsi adat, hingga musyawarah warga. Aula serbaguna berkapasitas hingga 300 tamu yang dikelola secara mandiri, transparan, dan terbuka untuk umum.';
   const imageUrl = config?.heroImageUrl || '/hero-gsg-tondo2.webp';
   const imageCaption = config?.heroImageCaption || 'Aula utama dengan tata suara 5.000 W dan ruang duduk fleksibel';
-  const statCapacity = config?.heroStatCapacity || '300';
+  const statCapacity = config?.heroStatCapacity || '500';
   const statAudio = config?.heroStatAudio || '5.000 W';
   const statTransparency = config?.heroStatTransparency || '100%';
 

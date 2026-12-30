@@ -144,8 +144,17 @@ export default function GallerySection() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 10 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Lihat foto ${img.title}`}
                   onClick={() => setSelectedImageIndex(idx)}
-                  className="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-[#F1F3F5] border border-[#E5E7EB] cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedImageIndex(idx);
+                    }
+                  }}
+                  className="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-[#F1F3F5] border border-[#E5E7EB] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E40AF]"
                 >
                   {/* Loading Placeholder */}
                   {!isLoaded && (

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Smartphone, Download, X, CheckCircle2, Share } from 'lucide-react';
+import { Smartphone, Download, X, Share } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { BRAND_SHORT_NAME } from '../../lib/brand';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -83,15 +84,15 @@ export default function PWAInstallButton() {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-40 bg-white/95 backdrop-blur-md p-4 rounded-3xl shadow-2xl border border-blue-100 flex items-center justify-between gap-3 text-slate-800"
+          className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 z-40 bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-lg border border-[#E5E7EB] flex items-center justify-between gap-3 text-[#1E293B]"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center shrink-0 shadow-md shadow-primary/20">
-              <Smartphone className="w-6 h-6" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#1E40AF] text-white flex items-center justify-center shrink-0">
+              <Smartphone className="w-5 h-5" />
             </div>
-            <div>
-              <h4 className="font-extrabold text-sm text-gray-900 leading-tight">Install Aplikasi GSG</h4>
-              <p className="text-[11px] text-gray-500 leading-snug">
+            <div className="min-w-0">
+              <h4 className="font-bold text-sm text-[#1E293B] leading-tight truncate">Install {BRAND_SHORT_NAME}</h4>
+              <p className="text-[11px] text-[#4B5563] leading-snug">
                 Akses reservasi & jadwal lebih cepat dari layar utama HP Anda.
               </p>
             </div>

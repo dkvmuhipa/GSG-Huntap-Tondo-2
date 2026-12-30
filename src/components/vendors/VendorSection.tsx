@@ -132,6 +132,7 @@ export default function VendorSection() {
               {searchQuery && (
                 <button
                   type="button"
+                  aria-label="Hapus pencarian vendor"
                   onClick={() => setSearchQuery('')}
                   className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center text-[#6B7280] hover:text-[#111827] rounded-full cursor-pointer"
                 >

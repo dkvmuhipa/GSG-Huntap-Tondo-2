@@ -9,19 +9,22 @@ import Navbar from './components/Navbar';
 import BottomNavbar from './components/BottomNavbar';
 import Hero from './components/Hero';
 import AvailabilityWidget from './components/AvailabilityWidget';
-import TransparencyDashboard from './components/TransparencyDashboard';
 import FacilitiesGrid from './components/FacilitiesGrid';
-import GallerySection from './components/GallerySection';
-import FAQSection from './components/FAQSection';
-import FeedbackSection from './components/FeedbackSection';
-import ContactSection from './components/ContactSection';
 import AnnouncementTicker from './components/AnnouncementTicker';
 import Footer from './components/Footer';
 import PageLoader from './components/ui/PageLoader';
 import PWAUpdateToast from './components/ui/PWAUpdateToast';
-import BookingModal from './components/ui/BookingModal';
-import VendorSection from './components/vendors/VendorSection';
 import PWAInstallButton from './components/ui/PWAInstallButton';
+
+// Below-the-fold sections & modal lazy-loaded to shrink initial landing JS bundle
+const TransparencyDashboard = React.lazy(() => import('./components/TransparencyDashboard'));
+const GallerySection = React.lazy(() => import('./components/GallerySection'));
+const VendorSection = React.lazy(() => import('./components/vendors/VendorSection'));
+const FAQSection = React.lazy(() => import('./components/FAQSection'));
+const FeedbackSection = React.lazy(() => import('./components/FeedbackSection'));
+const ContactSection = React.lazy(() => import('./components/ContactSection'));
+const BookingModal = React.lazy(() => import('./components/ui/BookingModal'));
+const NotFound = React.lazy(() => import('./pages/NotFound'));
 
 // Lazy-loaded pages for optimal performance and smaller bundle size
 const AdminLayout = React.lazy(() => import('./components/admin/AdminLayout'));
@@ -61,15 +64,19 @@ function MainLayout() {
         <Footer />
       </div>
       <BottomNavbar onOpenBooking={() => openBooking()} />
-      <BookingModal 
-        isOpen={isBookingOpen} 
-        onClose={() => {
-          setIsBookingOpen(false);
-          setSelectedDate(undefined);
-        }} 
-        selectedPackage={selectedPackage}
-        initialDate={selectedDate}
-      />
+      {isBookingOpen && (
+        <React.Suspense fallback={null}>
+          <BookingModal 
+            isOpen={isBookingOpen} 
+            onClose={() => {
+              setIsBookingOpen(false);
+              setSelectedDate(undefined);
+            }} 
+            selectedPackage={selectedPackage}
+            initialDate={selectedDate}
+          />
+        </React.Suspense>
+      )}
       <PWAInstallButton />
     </div>
   );
@@ -83,12 +90,14 @@ function LandingPage() {
       <Hero onOpenBooking={() => openBooking()} />
       <AvailabilityWidget onOpenBooking={openBooking} />
       <FacilitiesGrid onOpenBooking={(pkg) => openBooking(pkg)} />
-      <TransparencyDashboard />
-      <GallerySection />
-      <VendorSection />
-      <FAQSection />
-      <FeedbackSection />
-      <ContactSection />
+      <React.Suspense fallback={<div className="py-12" />}>
+        <TransparencyDashboard />
+        <GallerySection />
+        <VendorSection />
+        <FAQSection />
+        <FeedbackSection />
+        <ContactSection />
+      </React.Suspense>
     </main>
   );
 }
@@ -148,6 +157,7 @@ export default function App() {
             <Route path="audit-logs" element={<AuditTrailManager />} />
             <Route path="settings" element={<ContentManager />} />
           </Route>
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </React.Suspense>
     </BrowserRouter>

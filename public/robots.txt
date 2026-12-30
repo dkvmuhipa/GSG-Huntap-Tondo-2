@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /rules
+Disallow: /admin
+Disallow: /login
+Disallow: /ttd/
+Disallow: /sign/
+
+Sitemap: https://gsght2.vercel.app/sitemap.xml

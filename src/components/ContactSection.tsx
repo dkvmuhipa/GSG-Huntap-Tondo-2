@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { MapPin, Phone, Mail, Clock, Navigation, MessageSquare, Copy, Check, ChevronDown, Calendar, User, Sparkles } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 
 export const formatWaNumber = (rawPhone: string): string => {
   const digits = String(rawPhone || '').replace(/\D/g, '');
-  if (!digits) return '6282291578809';
+  if (!digits) return '6282344497475';
   if (digits.startsWith('0')) return '62' + digits.slice(1);
   if (digits.startsWith('8')) return '62' + digits;
   return digits;
@@ -42,7 +43,7 @@ export default function ContactSection() {
     }
   }, [packageOptions, selectedPkg]);
 
-  const displayPhone = config?.contactPhone || '+62 822-9157-8809';
+  const displayPhone = config?.contactPhone || '+62 823-4449-7475';
   const waNumber = formatWaNumber(displayPhone);
   const displayEmail = config?.contactEmail || 'officialhuntaptondo2@gmail.com';
   const displayHours = config?.contactHours || 'Setiap Hari, 08:00 - 22:00 WITA';
@@ -76,7 +77,7 @@ export default function ContactSection() {
     const dispPurpose = purpose.trim() || '[Jenis Acara, misal: Resepsi Pernikahan]';
     const dispPkg = selectedPkg || '[Paket Pilihan]';
 
-    return `Yth. Pengelola Gedung Serbaguna Huntap 2 Tondo,
+    return `Yth. Pengelola Gedung Serbaguna Huntap Tondo 2,
 
 Saya ingin mengajukan permohonan booking / menyewa gedung dengan rincian berikut:
 
@@ -115,7 +116,7 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
               Hubungi Kami & Sewa Gedung
             </h2>
             <p className="text-[#4B5563] text-sm sm:text-base leading-relaxed mb-6 sm:mb-8">
-              Gedung Serbaguna Huntap 2 Tondo siap melayani berbagai kebutuhan acara sosial, pernikahan, keagamaan, dan pertemuan umum warga.
+              Gedung Serbaguna Huntap Tondo 2 siap melayani berbagai kebutuhan acara sosial, pernikahan, keagamaan, dan pertemuan umum warga.
             </p>
 
             <div className="grid gap-3 mb-6 sm:mb-8">
@@ -144,13 +145,13 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
               <p className="text-blue-100 text-xs sm:text-sm mb-5 leading-relaxed">
                 Pelajari syarat ketetapan, tata cara pembayaran, aturan kebersihan, dan unduh dokumen panduan sewa resmi.
               </p>
-              <a 
-                href="/rules" 
+              <Link
+                to="/rules"
                 className="inline-flex items-center justify-center min-h-[44px] gap-2 bg-white text-[#1E40AF] px-4 py-2.5 rounded-lg font-semibold text-xs hover:bg-[#EFF6FF] transition-colors"
               >
-                Baca Aturan & Prosedur
+                Baca Aturan &amp; Prosedur
                 <ChevronDown className="w-4 h-4 -rotate-90 text-[#1E40AF]" />
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -204,10 +205,11 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
                   {/* Form Fields */}
                   <div className="space-y-4 mb-5">
                     <div>
-                      <label className="block text-xs font-medium text-[#4B5563] mb-1.5 flex items-center gap-1.5">
+                      <label htmlFor="wa-template-name" className="block text-xs font-medium text-[#4B5563] mb-1.5 flex items-center gap-1.5">
                         <User className="w-3.5 h-3.5 text-[#6B7280]" /> Nama Lengkap Anda
                       </label>
                       <input
+                        id="wa-template-name"
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
@@ -218,10 +220,11 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-[#4B5563] mb-1.5 flex items-center gap-1.5">
+                        <label htmlFor="wa-template-date" className="block text-xs font-medium text-[#4B5563] mb-1.5 flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-[#6B7280]" /> Tanggal Rencana
                         </label>
                         <input
+                          id="wa-template-date"
                           type="date"
                           value={date}
                           onChange={(e) => setDate(e.target.value)}
@@ -230,10 +233,11 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-[#4B5563] mb-1.5 flex items-center gap-1">
+                        <label htmlFor="wa-template-purpose" className="block text-xs font-medium text-[#4B5563] mb-1.5 flex items-center gap-1">
                           Jenis/Tujuan Acara
                         </label>
                         <input
+                          id="wa-template-purpose"
                           type="text"
                           value={purpose}
                           onChange={(e) => setPurpose(e.target.value)}
@@ -244,11 +248,12 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#4B5563] mb-1.5">
+                      <label htmlFor="wa-template-pkg" className="block text-xs font-medium text-[#4B5563] mb-1.5">
                         Pilihan Paket Sewa (Tersinkronisasi)
                       </label>
                       <div className="relative">
                         <select
+                          id="wa-template-pkg"
                           value={selectedPkg}
                           onChange={(e) => setSelectedPkg(e.target.value)}
                           className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#FCFCFD] border border-[#D1D5DB] rounded-lg focus:border-[#1E40AF] text-xs font-medium transition-colors outline-none text-[#111827] appearance-none cursor-pointer pr-10"

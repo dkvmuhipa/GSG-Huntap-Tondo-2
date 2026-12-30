@@ -85,7 +85,9 @@ const FacilityCard: React.FC<FacilityCardProps> = ({ fac, index, bookings, confi
           {fac.imageUrl ? (
             <img 
               src={fac.imageUrl} 
-              alt={fac.title} 
+              alt={fac.title}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" 
             />
           ) : (
@@ -107,7 +109,7 @@ const FacilityCard: React.FC<FacilityCardProps> = ({ fac, index, bookings, confi
             isBusy ? 'bg-[#DC2626] text-white border-[#B91C1C]' : 'bg-[#FCFCFD]/95 text-[#15803D] border-[#BBF7D0]'
           }`}>
             <span className={`inline-flex rounded-full h-2 w-2 ${isBusy ? 'bg-white' : 'bg-[#16A34A]'}`} />
-            {isBusy ? 'Terpakai' : 'Tersedia'}
+            {isBusy ? 'Terpakai Hari Ini' : 'Tersedia'}
           </div>
         </div>
         
@@ -145,20 +147,16 @@ const FacilityCard: React.FC<FacilityCardProps> = ({ fac, index, bookings, confi
 
       <div className="p-5 sm:p-6 pt-0 z-10">
         <button 
+          type="button"
           onClick={() => onOpenBooking(fac.title)}
-          disabled={isBusy}
           className={`w-full min-h-[44px] py-3 px-4 rounded-lg font-medium text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-            isBusy 
-              ? 'bg-[#F1F3F5] text-[#6B7280] cursor-not-allowed' 
-              : fac.highlight 
-                ? 'bg-[#1E40AF] text-white hover:bg-[#1D3A8A]' 
-                : 'bg-[#FCFCFD] border border-[#D1D5DB] text-[#111827] hover:bg-[#F1F3F5]'
+            fac.highlight 
+              ? 'bg-[#1E40AF] text-white hover:bg-[#1D3A8A]' 
+              : 'bg-[#FCFCFD] border border-[#D1D5DB] text-[#111827] hover:bg-[#F1F3F5]'
           }`}
         >
-          <span>{isBusy ? 'Sudah Dipesan Hari Ini' : 'Ajukan Paket Ini'}</span>
-          {!isBusy && (
-            <ArrowRight className="w-4 h-4" />
-          )}
+          <span>{isBusy ? 'Ajukan untuk Tanggal Lain' : 'Ajukan Paket Ini'}</span>
+          <ArrowRight className="w-4 h-4" />
         </button>
       </div>
     </motion.div>

@@ -4,10 +4,10 @@ import { HelpCircle, ChevronDown, MessageCircle } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { formatWaNumber } from './ContactSection';
 
-const faqs = [
+const buildFaqs = (capacityLabel: string) => [
   {
     question: 'Bagaimana cara melakukan penyewaan?',
-    answer: 'Anda dapat menekan tombol "Booking Sekarang", pilih paket yang sesuai, dan isi formulir pendaftaran. Admin akan memverifikasi data Anda maksimal 2x24 jam.'
+    answer: 'Anda dapat menekan tombol "Ajukan sewa gedung", pilih paket yang sesuai, dan isi formulir pendaftaran. Admin akan memverifikasi data Anda maksimal 2x24 jam.'
   },
   {
     question: 'Apakah warga Huntap 2 mendapatkan harga khusus?',
@@ -19,7 +19,7 @@ const faqs = [
   },
   {
     question: 'Berapa kapasitas maksimal gedung?',
-    answer: 'Gedung dapat menampung hingga 300 orang untuk format teater/rapat, dan sekitar 150-200 orang untuk format hajatan dengan meja.'
+    answer: `Gedung dapat menampung hingga ${capacityLabel} orang untuk format teater/rapat, dan sekitar 150-200 orang untuk format hajatan dengan meja.`
   },
   {
     question: 'Apakah boleh memasang dekorasi tambahan?',
@@ -35,6 +35,7 @@ export default function FAQSection() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   const config = useAppStore(state => state.config);
   const adminWaNumber = formatWaNumber(config?.contactPhone);
+  const faqs = buildFaqs(config?.heroStatCapacity || '500');
 
   return (
     <section id="faq" className="py-12 sm:py-16 lg:py-20 bg-[#FCFCFD] border-b border-[#E5E7EB] scroll-mt-28">
