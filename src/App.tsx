@@ -120,7 +120,7 @@ function SchedulePage({ initialTab }: { initialTab: 'events' | 'tracking' }) {
   const { openBooking } = useOutletContext() as { openBooking: (pkg?: string, date?: string) => void };
   return (
     <PublicSubpageWrapper>
-      <AvailabilityWidget initialTab={initialTab} onOpenBooking={openBooking} />
+      <AvailabilityWidget initialTab={initialTab} isolated onOpenBooking={openBooking} />
     </PublicSubpageWrapper>
   );
 }
