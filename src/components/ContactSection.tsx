@@ -153,28 +153,34 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
           <div className="w-full">
             {/* Tabs Selector */}
             <div className="flex bg-[#F1F3F5] p-1 rounded-xl border border-[#E5E7EB] mb-5 w-full sm:max-w-sm">
-              <button
-                onClick={() => setActiveTab('template')}
-                className={`flex-1 min-h-[44px] py-2.5 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-                  activeTab === 'template'
-                    ? 'bg-[#FCFCFD] text-[#111827] shadow-xs border border-[#E5E7EB]'
-                    : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
-              >
-                <MessageSquare className="w-3.5 h-3.5 text-[#1E40AF]" />
-                Template Pesan
-              </button>
-              <button
-                onClick={() => setActiveTab('map')}
-                className={`flex-1 min-h-[44px] py-2.5 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-                  activeTab === 'map'
-                    ? 'bg-[#FCFCFD] text-[#111827] shadow-xs border border-[#E5E7EB]'
-                    : 'text-[#4B5563] hover:text-[#111827]'
-                }`}
-              >
-                <MapPin className="w-3.5 h-3.5 text-[#16A34A]" />
-                Peta Lokasi
-              </button>
+              {(
+                [
+                  { id: 'template', label: 'Template Pesan', Icon: MessageSquare, iconCls: 'text-[#1E40AF]' },
+                  { id: 'map', label: 'Peta Lokasi', Icon: MapPin, iconCls: 'text-[#16A34A]' },
+                ] as const
+              ).map(({ id, label, Icon, iconCls }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveTab(id)}
+                    className={`relative flex-1 min-h-[44px] py-2.5 px-3 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer z-0 ${
+                      isActive ? 'text-[#111827]' : 'text-[#4B5563] hover:text-[#111827]'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="contactSectionTabPill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 bg-[#FCFCFD] rounded-lg shadow-xs border border-[#E5E7EB] -z-10"
+                      />
+                    )}
+                    <Icon className={`w-3.5 h-3.5 ${iconCls}`} />
+                    {label}
+                  </button>
+                );
+              })}
             </div>
 
             <AnimatePresence mode="wait">
@@ -273,17 +279,33 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta panduan
                         className="min-h-[34px] bg-white hover:bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 transition-colors font-medium cursor-pointer shrink-0 active:scale-[0.97]"
                         title="Salin Template"
                       >
-                        {copied ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-[#15803D]" />
-                            <span className="text-[#15803D] text-[11px]">Tersalin</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5 text-[#15803D]" />
-                            <span className="text-[#15803D] text-[11px]">Salin</span>
-                          </>
-                        )}
+                        <AnimatePresence mode="wait" initial={false}>
+                          {copied ? (
+                            <motion.span
+                              key="copied"
+                              initial={{ opacity: 0, scale: 0.85 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.85 }}
+                              transition={{ duration: 0.14 }}
+                              className="inline-flex items-center gap-1.5 text-[#15803D]"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span className="text-[11px]">Tersalin</span>
+                            </motion.span>
+                          ) : (
+                            <motion.span
+                              key="copy"
+                              initial={{ opacity: 0, scale: 0.85 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.85 }}
+                              transition={{ duration: 0.14 }}
+                              className="inline-flex items-center gap-1.5 text-[#15803D]"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                              <span className="text-[11px]">Salin</span>
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
                       </button>
                     </div>
                     <pre className="text-xs text-[#1E293B] font-sans whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto scrollbar-none">

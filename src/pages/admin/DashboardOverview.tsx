@@ -44,6 +44,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useOutletContext, Link } from 'react-router-dom';
 import QuickMenuGrid from '../../components/admin/QuickMenuGrid';
 import ActivityLogWidget from '../../components/admin/ActivityLogWidget';
+import AnimatedRupiah from '../../components/ui/AnimatedRupiah';
 
 export default function DashboardOverview() {
   const { userRole } = useOutletContext<{ userRole: string }>();
@@ -323,7 +324,7 @@ export default function DashboardOverview() {
             <div className="min-w-0">
               <p className="text-[11px] font-medium text-[#737373]">Piutang Sewa</p>
               <p className="text-sm font-mono tabular-nums font-semibold text-[#171717] truncate">
-                {userRole === 'editor' ? '••••••' : `Rp ${receivables.totalRemaining.toLocaleString('id-ID')}`}
+                {userRole === 'editor' ? '••••••' : <AnimatedRupiah value={receivables.totalRemaining} />}
               </p>
               <p className="text-[10px] text-[#737373]">{receivables.items.length} booking belum lunas</p>
             </div>

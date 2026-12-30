@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { NavLink } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore';
 import { getOverdueDpBookings } from '../../lib/paymentUtils';
@@ -25,6 +26,7 @@ interface AdminSidebarProps {
 }
 
 export default function AdminSidebar({ userRole = 'admin', onLogout, onClose }: AdminSidebarProps) {
+  const pillId = React.useId();
   const bookings = useAppStore((state) => state.bookings);
   const vendors = useAppStore((state) => state.vendors);
   const inventory = useAppStore((state) => state.inventory);
@@ -85,21 +87,38 @@ export default function AdminSidebar({ userRole = 'admin', onLogout, onClose }: 
               end={item.path === '/admin'}
               onClick={() => onClose && onClose()}
               className={({ isActive }) => 
-                `h-9 flex items-center justify-between gap-2 px-3 rounded-lg transition-colors text-[13px] ${
+                `relative h-9 flex items-center justify-between gap-2 px-3 rounded-lg transition-colors text-[13px] z-0 ${
                   isActive 
-                  ? 'bg-[#232325] text-white font-medium' 
+                  ? 'text-white font-medium' 
                   : 'text-[#A1A1AA] hover:bg-[#1A1A1C] hover:text-white font-normal'
                 }`
               }
             >
-              <span className="flex items-center gap-3 min-w-0">
-                <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                <span className="truncate">{item.name}</span>
-              </span>
-              {badge && badge.count > 0 && (
-                <span className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono font-bold border flex items-center justify-center shrink-0 ${badge.cls}`}>
-                  {badge.count > 99 ? '99+' : badge.count}
-                </span>
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <motion.span
+                      layoutId={`adminSidebarPill-${pillId}`}
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 bg-[#232325] rounded-lg -z-10"
+                    />
+                  )}
+                  <span className="flex items-center gap-3 min-w-0">
+                    <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                    <span className="truncate">{item.name}</span>
+                  </span>
+                  {badge && badge.count > 0 && (
+                    <motion.span
+                      key={badge.count}
+                      initial={{ scale: 0.75, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+                      className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono font-bold border flex items-center justify-center shrink-0 ${badge.cls}`}
+                    >
+                      {badge.count > 99 ? '99+' : badge.count}
+                    </motion.span>
+                  )}
+                </>
               )}
             </NavLink>
           );

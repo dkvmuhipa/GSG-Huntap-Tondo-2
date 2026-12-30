@@ -155,12 +155,19 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
                   key={link.name}
                   to={link.href}
                   onClick={() => handleNavClick(link.href)}
-                  className={`px-3 py-1.5 rounded-lg transition-colors duration-150 whitespace-nowrap ${
+                  className={`relative px-3 py-1.5 rounded-lg transition-colors duration-150 whitespace-nowrap z-0 ${
                     active
-                      ? 'text-[#1E40AF] bg-[#EFF6FF]'
+                      ? 'text-[#1E40AF]'
                       : 'hover:text-[#1E40AF] hover:bg-[#F1F5F9]'
                   }`}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="desktopNavActivePill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 bg-[#EFF6FF] rounded-lg -z-10"
+                    />
+                  )}
                   {link.name}
                 </Link>
               );

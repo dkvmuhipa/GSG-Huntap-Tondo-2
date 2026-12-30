@@ -312,16 +312,33 @@ export default function FeedbackSection() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#374151] mb-2">
-                        Penilaian Kepuasan
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <label className="block text-xs font-medium text-[#374151]">
+                          Penilaian Kepuasan
+                        </label>
+                        <AnimatePresence mode="wait">
+                          <motion.span
+                            key={formData.rating}
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 4 }}
+                            transition={{ duration: 0.15 }}
+                            className="text-[11px] font-semibold text-[#B45309]"
+                          >
+                            {['Sangat Kurang', 'Kurang', 'Cukup Baik', 'Puas', 'Sangat Puas'][formData.rating - 1] || ''}
+                          </motion.span>
+                        </AnimatePresence>
+                      </div>
                       <div className="flex flex-wrap gap-2">
                         {[1, 2, 3, 4, 5].map((star) => (
-                          <button
+                          <motion.button
                             key={star}
                             type="button"
                             aria-label={`Beri nilai ${star} dari 5 bintang`}
                             aria-pressed={formData.rating >= star}
+                            whileHover={{ scale: 1.08, y: -2 }}
+                            whileTap={{ scale: 0.88 }}
+                            transition={{ type: 'spring', stiffness: 450, damping: 20 }}
                             onClick={() => setFormData({ ...formData, rating: star })}
                             className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors border cursor-pointer ${
                               formData.rating >= star 
@@ -330,7 +347,7 @@ export default function FeedbackSection() {
                             }`}
                           >
                             <Star className={`w-4 h-4 ${formData.rating >= star ? 'fill-[#F59E0B]' : ''}`} />
-                          </button>
+                          </motion.button>
                         ))}
                       </div>
                     </div>
