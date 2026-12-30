@@ -64,6 +64,40 @@ let unsubscribeVendors: (() => void) | null = null;
 let unsubscribeAuth: (() => void) | null = null;
 let subscriptionCount = 0;
 
+const MAINTENANCE_CACHE_KEY = 'gsg_web_maintenance_cache';
+
+function readCachedMaintenance(): Partial<GlobalConfig> {
+  try {
+    const raw = localStorage.getItem(MAINTENANCE_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCachedMaintenance(cfg: GlobalConfig) {
+  try {
+    if (cfg?.webMaintenanceMode === true) {
+      localStorage.setItem(
+        MAINTENANCE_CACHE_KEY,
+        JSON.stringify({
+          webMaintenanceMode: true,
+          webMaintenanceTitle: cfg.webMaintenanceTitle || '',
+          webMaintenanceMessage: cfg.webMaintenanceMessage || '',
+          webMaintenanceEta: cfg.webMaintenanceEta || '',
+          contactPhone: cfg.contactPhone || '',
+        })
+      );
+    } else {
+      localStorage.removeItem(MAINTENANCE_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage quota/privacy mode errors
+  }
+}
+
 export const useAppStore = create<AppState>((set) => ({
   config: {
     isAvailable: true,
@@ -72,6 +106,7 @@ export const useAppStore = create<AppState>((set) => ({
     opsFund: 'Rp 0',
     devFundRate: 0.2,
     monthlyBudget: 5000000,
+    ...readCachedMaintenance(),
   },
   facilities: [],
   bookings: [],
@@ -103,6 +138,7 @@ export const useAppStore = create<AppState>((set) => ({
     if (subscriptionCount === 1) {
       if (!unsubscribeConfig) {
         unsubscribeConfig = subscribeToConfig((data) => {
+          writeCachedMaintenance(data);
           set({ config: data, isConfigLoaded: true });
         });
       }

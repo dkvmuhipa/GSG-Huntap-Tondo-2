@@ -46,12 +46,18 @@ const AuditTrailManager = React.lazy(() => import('./pages/admin/AuditTrailManag
 
 function MainLayout() {
   const config = useAppStore(state => state.config);
+  const isConfigLoaded = useAppStore(state => state.isConfigLoaded);
   const [isBookingOpen, setIsBookingOpen] = React.useState(false);
   const [selectedPackage, setSelectedPackage] = React.useState<string | undefined>();
   const [selectedDate, setSelectedDate] = React.useState<string | undefined>();
 
+  // Prevent flashing the live public site before config/global resolves
   if (config?.webMaintenanceMode === true) {
     return <MaintenancePage config={config} />;
+  }
+
+  if (!isConfigLoaded) {
+    return <PageLoader message="Memuat Portal..." subMessage="Memeriksa status layanan terbaru..." />;
   }
 
   const openBooking = (pkg?: string, date?: string) => {
