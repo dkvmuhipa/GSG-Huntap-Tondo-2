@@ -73,17 +73,30 @@
         .splash-logo-box {
           width: 64px;
           height: 64px;
-          border-radius: 14px;
+          border-radius: 16px;
           background-color: #1E40AF;
           display: flex;
           align-items: center;
           justify-content: center;
           margin-bottom: 1.5rem;
-          border: 1px solid rgba(17, 24, 39, 0.08);
+          box-shadow: 0 8px 24px rgba(30, 64, 175, 0.22);
+          animation: splash-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .splash-logo-svg {
           width: 36px;
           height: 36px;
+        }
+        .splash-logo-svg path {
+          stroke-dasharray: 1200;
+          stroke-dashoffset: 1200;
+          animation: splash-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes splash-pop {
+          from { transform: scale(0.88); opacity: 0; }
+          to { transform: scale(1); opacity: 1; }
+        }
+        @keyframes splash-draw {
+          to { stroke-dashoffset: 0; }
         }
         .splash-title {
           font-size: 1.125rem;
