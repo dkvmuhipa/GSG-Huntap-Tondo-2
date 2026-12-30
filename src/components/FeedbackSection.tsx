@@ -272,7 +272,7 @@ export default function FeedbackSection() {
                     </div>
                     <h3 className="text-xl font-bold text-[#1E293B] mb-2">Terima Kasih</h3>
                     <p className="text-[#4B5563] text-sm leading-relaxed mb-7">
-                      Ulasan dan masukan Anda telah kami terima. Setelah diverifikasi oleh pengurus RT 02, testimoni Anda akan ditampilkan di halaman publik ini.
+                      Ulasan dan masukan Anda telah kami terima. Setelah diverifikasi oleh pengurus GSG Huntap Tondo 2, testimoni Anda akan ditampilkan di halaman publik ini.
                     </p>
                     <button 
                       onClick={() => setIsSuccess(false)}

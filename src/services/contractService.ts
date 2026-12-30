@@ -102,7 +102,7 @@ export const DEFAULT_CONTRACT_CLAUSES: ContractClause[] = [
   },
   {
     title: 'PASAL 4: KEADAAN KAHAR (FORCE MAJEURE) & PENYELESAIAN',
-    desc: 'Apabila terjadi keadaan di luar kendali para pihak (seperti bencana alam, pemadaman darurat skala luas, atau kebijakan pemerintah setempat), pelaksanaan acara dapat dijadwalkan ulang sesuai ketersediaan kalender gedung. Segala perselisihan yang timbul akan diselesaikan secara musyawarah mufakat bersama Pengurus RT 02 Huntap Tondo 2.'
+    desc: 'Apabila terjadi keadaan di luar kendali para pihak (seperti bencana alam, pemadaman darurat skala luas, atau kebijakan pemerintah setempat), pelaksanaan acara dapat dijadwalkan ulang sesuai ketersediaan kalender gedung. Segala perselisihan yang timbul akan diselesaikan secara musyawarah mufakat bersama Pengurus Gedung Serbaguna Huntap Tondo 2.'
   },
   {
     title: 'PASAL 5: KEABSAHAN TANDA TANGAN ELEKTRONIK',

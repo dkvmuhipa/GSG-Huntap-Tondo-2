@@ -246,9 +246,9 @@ export default function HeroSettingsCard({
                 <span className="block text-[10px] text-[#737373] font-medium mb-1">Pengelola Mitra</span>
                 <input
                   type="text"
-                  value={config?.heroPartnerTitle ?? 'Pengurus RT 02 Huntap 2'}
+                  value={config?.heroPartnerTitle ?? 'Pengurus GSG Huntap Tondo 2'}
                   onChange={(e) => setConfig({ ...config, heroPartnerTitle: e.target.value })}
-                  placeholder="Pengurus RT 02 Huntap 2"
+                  placeholder="Pengurus GSG Huntap Tondo 2"
                   className="w-full bg-[#FAFAFA] border border-[#E4E4E7] rounded-lg px-3 py-1.5 text-xs font-medium text-[#171717] focus:bg-white focus:border-[#1E40AF] outline-none transition-colors"
                 />
               </div>

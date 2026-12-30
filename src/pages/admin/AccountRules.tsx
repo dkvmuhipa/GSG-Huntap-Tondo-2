@@ -527,7 +527,7 @@ export default function AccountRules() {
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Contoh: Pak RT 02"
+                    placeholder="Contoh: Ketua Pengelola GSG"
                     className="w-full pl-12 pr-4 py-4 bg-gray-50 border-none rounded-2xl text-sm focus:ring-2 focus:ring-primary/20 transition-all font-bold text-gray-900"
                   />
                 </div>

@@ -305,7 +305,7 @@ export default function ReportSignaturesModal({
           </div>
 
           <div className="p-3.5 bg-indigo-50/70 rounded-2xl border border-indigo-100 text-[11px] text-indigo-800 font-medium leading-relaxed">
-            💡 <span className="font-bold">Tips Kejernihan PDF:</span> Menggunakan gambar tanda tangan digital berlatar belakang transparan (format PNG) akan memberikan hasil cetak paling presisi tanpa menutupi cap stempel fisik dokumen RT 02.
+            💡 <span className="font-bold">Tips Kejernihan PDF:</span> Menggunakan gambar tanda tangan digital berlatar belakang transparan (format PNG) akan memberikan hasil cetak paling presisi tanpa menutupi cap stempel fisik dokumen GSG.
           </div>
 
           <div className="flex gap-3 pt-1">

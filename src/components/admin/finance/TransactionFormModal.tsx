@@ -128,7 +128,7 @@ export default function TransactionFormModal({
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${getBadgeStyle()}`}>
                 {formData.type === 'income' ? 'Arus Masuk' : formData.type === 'expense' ? 'Arus Keluar' : 'Reallokasi'}
               </span>
-              <span className="text-[11px] text-slate-400 font-bold">Buku Kas RT 02</span>
+              <span className="text-[11px] text-slate-400 font-bold">Buku Kas GSG</span>
             </div>
             <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
               {editingId ? 'Edit Transaksi Keuangan' : 'Pencatatan Transaksi Baru'}

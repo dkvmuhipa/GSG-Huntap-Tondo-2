@@ -633,7 +633,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                 {
                   id: 2,
                   label: 'Verifikasi Pengurus',
-                  desc: isApproved ? 'Disetujui RT 02' : isRejected ? 'Permohonan Ditolak' : 'Pemeriksaan berkas',
+                  desc: isApproved ? 'Disetujui Pengurus' : isRejected ? 'Permohonan Ditolak' : 'Pemeriksaan berkas',
                   status: isApproved ? 'completed' : isRejected ? 'rejected' : 'current'
                 },
                 {
@@ -687,7 +687,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                             Gedung Serbaguna Huntap Tondo 2
                           </h4>
                           <span className="text-[11px] text-blue-200 block truncate">
-                            Kompleks Huntap II Tondo, Kota Palu · RT 02 / RW 01
+                            Kompleks Huntap II Tondo, Kel. Tondo, Kota Palu
                           </span>
                         </div>
                       </div>
@@ -975,7 +975,7 @@ export default function AvailabilityWidget({ onOpenBooking }: AvailabilityWidget
                       <div className="flex items-center gap-2 text-[#6B7280]">
                         <ShieldCheck className="w-4 h-4 text-[#1E40AF] shrink-0" />
                         <span className="text-[11px] leading-tight">
-                          Dokumen sah terbitan resmi Pengurus RT 02 Huntap Tondo 2. Dapat diverifikasi secara terbuka.
+                          Dokumen sah terbitan resmi Pengurus GSG Huntap Tondo 2. Dapat diverifikasi secara terbuka.
                         </span>
                       </div>
 

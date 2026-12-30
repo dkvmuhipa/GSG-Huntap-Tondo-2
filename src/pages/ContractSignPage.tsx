@@ -457,7 +457,7 @@ export default function ContractSignPage() {
                     Pengelola Gedung Serbaguna Huntap Tondo 2
                   </p>
                   <p className="text-xs text-[#64748B] mt-0.5">
-                    RT 02 / RW 01, Kel. Tondo, Kota Palu
+                    Huntap Tondo 2, Kel. Tondo, Kota Palu
                   </p>
                 </div>
 

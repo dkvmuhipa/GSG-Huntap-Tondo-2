@@ -109,7 +109,7 @@ export default function GallerySettingsCard({
               type="text"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Contoh: Resepsi Pernikahan Warga RT 02"
+              placeholder="Contoh: Resepsi Pernikahan Warga Huntap Tondo 2"
               className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 outline-none focus:border-primary"
             />
           </div>

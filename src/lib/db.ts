@@ -1152,7 +1152,7 @@ export const DEFAULT_APPROVED_FEEDBACK: FeedbackItem[] = [
     id: 'default-fb-1',
     name: 'Kel. Bpk. H. Ruslan & Ibu Hj. Rahmawati',
     rating: 5,
-    comment: 'Alhamdulillah acara resepsi pernikahan putri kami berjalan sangat lancar. Gedung bersih, kursi dan meja tertata rapi, area parkir luas untuk tamu undangan, serta pengurus RT 02 sangat kooperatif membantu dari awal hingga selesai.',
+    comment: 'Alhamdulillah acara resepsi pernikahan putri kami berjalan sangat lancar. Gedung bersih, kursi dan meja tertata rapi, area parkir luas untuk tamu undangan, serta pengurus gedung sangat kooperatif membantu dari awal hingga selesai.',
     eventDate: '2026-08-14',
     eventType: 'Resepsi Pernikahan',
     status: 'approved'

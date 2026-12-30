@@ -66,7 +66,7 @@ export default function RateSettingsModal({
         <div className="flex justify-between items-start mb-5 pt-1">
           <div>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200/80 inline-block mb-1.5">
-              Kebijakan Kas RT 02
+              Kebijakan Kas GSG
             </span>
             <h3 className="text-xl font-black text-slate-900 tracking-tight">Atur Persentase Dana</h3>
             <p className="text-slate-500 text-xs mt-0.5">Persentase alokasi otomatis untuk Dana Pengembangan / Renovasi.</p>

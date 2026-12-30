@@ -577,7 +577,7 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
                   <div className="flex items-center gap-2 mb-1.5">
                     <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white font-extrabold text-[10px] uppercase tracking-wider backdrop-blur-sm flex items-center gap-1">
                       <Sparkles className="w-3 h-3 text-amber-300" />
-                      Layanan Warga RT 02
+                      Layanan Warga Huntap Tondo 2
                     </span>
                     <span className="text-[11px] text-blue-150 font-bold opacity-80">Tahap {step} dari 4</span>
                   </div>
@@ -738,7 +738,7 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
                               type="text" 
                               value={formData.organizerName}
                               onChange={(e) => setFormData({...formData, organizerName: e.target.value, organization: e.target.value})}
-                              placeholder="Contoh: Panitia Pernikahan Budi & Ani / Karang Taruna RT 02"
+                              placeholder="Contoh: Panitia Pernikahan Budi & Ani / Karang Taruna Huntap Tondo 2"
                               className="w-full px-4 py-3 bg-slate-50/70 border border-slate-200/90 rounded-2xl text-slate-800 placeholder-slate-400 font-semibold text-sm transition-all focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 hover:border-slate-300"
                             />
                           </div>
@@ -1171,7 +1171,7 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
                         <div className="p-3.5 bg-blue-50/60 rounded-2xl border border-blue-100">
                           <p className="text-[10px] font-bold text-primary uppercase tracking-wider text-center leading-relaxed flex items-center justify-center gap-1.5">
                             <ShieldCheck className="w-4 h-4 shrink-0" />
-                            <span>Formulir digital resmi. Pengurus RT 02 akan meninjau jadwal & ketersediaan fasilitas fisik sebelum konfirmasi final.</span>
+                            <span>Formulir digital resmi. Pengurus GSG Huntap Tondo 2 akan meninjau jadwal & ketersediaan fasilitas fisik sebelum konfirmasi final.</span>
                           </p>
                         </div>
                       </motion.div>
@@ -1221,7 +1221,7 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
                     </div>
 
                     <p className="text-center text-[9px] text-slate-400 font-bold uppercase tracking-widest leading-relaxed pt-1">
-                      Teras RT 02 Digital Ecosystem • Huntap Tondo 2
+                      Layanan Digital Warga • Huntap Tondo 2
                     </p>
                   </form>
                 </div>
@@ -1251,7 +1251,7 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
               <div className="p-6 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h4 className="text-base font-black text-slate-900">Syarat & Ketentuan Sewa</h4>
-                  <p className="text-[10px] font-black text-primary uppercase tracking-widest">Gedung Serbaguna RT 02 Huntap Tondo 2</p>
+                  <p className="text-[10px] font-black text-primary uppercase tracking-widest">Gedung Serbaguna Huntap Tondo 2</p>
                 </div>
                 <button 
                   onClick={() => setIsTermsOpen(false)} 

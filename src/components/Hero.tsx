@@ -12,7 +12,7 @@ export default function Hero({ onOpenBooking }: HeroProps) {
   const config = useAppStore(state => state.config);
 
   const badgeLocation = config?.heroBadgeLocation || BRAND_NAME;
-  const badgeCategory = config?.heroBadgeCategory || 'Gedung Serbaguna RT 02, Palu';
+  const badgeCategory = config?.heroBadgeCategory || 'Gedung Serbaguna Warga, Palu';
   const title = config?.heroTitle || 'Ruang warga terpadu,';
   const subtitle = config?.heroSubtitle || 'tercatat rapi dan terbuka.';
   const tagline =

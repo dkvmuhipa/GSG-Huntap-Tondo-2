@@ -31,7 +31,7 @@ export default function Footer() {
               </div>
             </div>
             <p className="text-sm text-blue-100/90 max-w-sm mb-6 leading-relaxed">
-              Dikelola secara mandiri dan terbuka oleh pengurus RT 02 Huntap Tondo 2 untuk mendukung kegiatan sosial, pernikahan, dan pertemuan warga Kota Palu.
+              Dikelola secara mandiri dan terbuka oleh pengurus Gedung Serbaguna Huntap Tondo 2 untuk mendukung kegiatan sosial, pernikahan, dan pertemuan warga Kota Palu.
             </p>
             <div className="flex gap-3">
               <a
@@ -97,12 +97,12 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-white/15 pt-6 sm:pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs text-blue-200">
-          <p>© {new Date().getFullYear()} {OFFICIAL_LEGAL_NAME}, RT 02 Kota Palu.</p>
+          <p>© {new Date().getFullYear()} {OFFICIAL_LEGAL_NAME}, Kota Palu.</p>
           <div className="flex flex-wrap items-center gap-4 sm:gap-6">
             <a href="/login" className="hover:text-white transition-colors">
               Portal pengurus
             </a>
-            <span>Pengelola: RT 02 Huntap Tondo 2</span>
+            <span>Pengelola: Warga Huntap Tondo 2</span>
           </div>
         </div>
       </div>

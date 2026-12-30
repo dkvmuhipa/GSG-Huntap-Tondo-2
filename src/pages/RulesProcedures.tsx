@@ -285,7 +285,7 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta langkah
           <header className="mb-10 text-center md:text-left print:hidden">
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-[10px] font-black uppercase tracking-[0.2em] mb-4 shadow-xs">
               <Scale className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Buku Panduan Warga • Edisi Resmi RT 02 / RW 01</span>
+              <span>Buku Panduan Warga • Edisi Resmi Huntap Tondo 2</span>
             </div>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div>

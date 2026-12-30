@@ -150,9 +150,9 @@ export default function ContactAndGoalSettingsCard({
               </label>
               <input
                 type="text"
-                value={config?.devGoalBadge ?? 'Prioritas Musyawarah Warga RT 02'}
+                value={config?.devGoalBadge ?? 'Prioritas Musyawarah Warga Huntap Tondo 2'}
                 onChange={(e) => setConfig({ ...config, devGoalBadge: e.target.value })}
-                placeholder="Prioritas Musyawarah Warga RT 02"
+                placeholder="Prioritas Musyawarah Warga Huntap Tondo 2"
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
               />
             </div>
