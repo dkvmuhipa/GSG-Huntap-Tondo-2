@@ -277,7 +277,9 @@ export default function ContentManager() {
       {(() => {
         const checklist = [
           {
-            label: 'Kontak WA & Email Resmi',
+            label: config?.contactPhone?.trim() && !config?.contactEmail?.trim()
+              ? 'Email Resmi (WA OK)'
+              : 'Kontak WA & Email Resmi',
             ok: Boolean(config?.contactPhone?.trim() && config?.contactEmail?.trim()),
           },
           {

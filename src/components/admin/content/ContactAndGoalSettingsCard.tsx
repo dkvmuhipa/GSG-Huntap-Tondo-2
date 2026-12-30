@@ -38,7 +38,7 @@ export default function ContactAndGoalSettingsCard({
               </label>
               <input
                 type="text"
-                value={config?.contactPhone ?? DEFAULT_ADMIN_WA_PHONE}
+                value={config?.contactPhone ?? ''}
                 onChange={(e) => setConfig({ ...config, contactPhone: e.target.value })}
                 placeholder={DEFAULT_ADMIN_WA_PHONE}
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
@@ -51,11 +51,16 @@ export default function ContactAndGoalSettingsCard({
               </label>
               <input
                 type="email"
-                value={config?.contactEmail ?? DEFAULT_CONTACT_EMAIL}
+                value={config?.contactEmail ?? ''}
                 onChange={(e) => setConfig({ ...config, contactEmail: e.target.value })}
                 placeholder={DEFAULT_CONTACT_EMAIL}
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
               />
+              {!config?.contactEmail?.trim() && (
+                <p className="text-[10px] text-amber-700 mt-1">
+                  Belum disimpan di database (sementara memakai default).
+                </p>
+              )}
             </div>
           </div>
 
