@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Box, 
@@ -16,13 +16,15 @@ import {
   ChevronDown,
   Package,
   Tag,
-  Layers
+  Layers,
+  Download
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType, auth } from '../../lib/firebase';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { useAppStore } from '../../store/useAppStore';
 import { getLocalDateISO } from '../../lib/dateUtils';
+import { sanitizeCsvCell } from '../../lib/csvUtils';
 
 interface InventoryItem {
   id: string;
@@ -48,6 +50,73 @@ export default function InventoryManager() {
   const items = useAppStore(state => state.inventory);
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
   const [activeTab, setActiveTab] = useState<'inventory' | 'logs'>('inventory');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [onlyBroken, setOnlyBroken] = useState(false);
+
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(items.map((i) => String(i.category || 'Umum'))));
+    return ['all', ...unique];
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (categoryFilter !== 'all' && String(item.category || 'Umum') !== categoryFilter) return false;
+      if (onlyBroken && (Number(item.brokenQuantity) || 0) <= 0) return false;
+      if (needle) {
+        const matchName = String(item.name || '').toLowerCase().includes(needle);
+        const matchCat = String(item.category || '').toLowerCase().includes(needle);
+        if (!matchName && !matchCat) return false;
+      }
+      return true;
+    });
+  }, [items, searchQuery, categoryFilter, onlyBroken]);
+
+  const filteredLogs = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    if (!needle) return logs;
+    return logs.filter(
+      (log) =>
+        String(log.itemName || '').toLowerCase().includes(needle) ||
+        String(log.action || '').toLowerCase().includes(needle) ||
+        String(log.notes || '').toLowerCase().includes(needle) ||
+        String(log.performedBy || '').toLowerCase().includes(needle)
+    );
+  }, [logs, searchQuery]);
+
+  const exportInventoryCsv = () => {
+    const rows =
+      activeTab === 'inventory'
+        ? [
+            ['Nama Aset', 'Kategori', 'Total', 'Kondisi Baik', 'Rusak'],
+            ...filteredItems.map((i) => [
+              i.name || '',
+              i.category || 'Umum',
+              Number(i.totalQuantity) || 0,
+              Number(i.goodQuantity) || 0,
+              Number(i.brokenQuantity) || 0,
+            ]),
+          ]
+        : [
+            ['Tanggal', 'Aset / Item', 'Tindakan', 'Petugas', 'Keterangan'],
+            ...filteredLogs.map((l) => [
+              l.date || '',
+              l.itemName || '',
+              l.action || '',
+              l.performedBy || '',
+              l.notes || '',
+            ]),
+          ];
+    const csv = '\ufeff' + rows.map((r) => r.map(sanitizeCsvCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `GSG-Tondo2_${activeTab === 'inventory' ? 'Inventaris' : 'Log-Maintenance'}_${getLocalDateISO()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
@@ -189,6 +258,15 @@ export default function InventoryManager() {
             </button>
           </div>
           
+          <button
+            type="button"
+            onClick={exportInventoryCsv}
+            className="bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 px-4 py-3 rounded-2xl font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4 text-primary" />
+            EKSPOR CSV
+          </button>
+
           {activeTab === 'inventory' && (
             <button 
               onClick={() => {
@@ -205,6 +283,57 @@ export default function InventoryManager() {
         </div>
       </div>
 
+      {/* Filter & Search Bar */}
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center bg-white p-4 rounded-2xl border border-gray-100 shadow-xs">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={activeTab === 'inventory' ? 'Cari nama aset atau kategori...' : 'Cari item, tindakan, petugas, atau catatan...'}
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-primary outline-none text-xs font-medium"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Hapus pencarian"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+        {activeTab === 'inventory' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              aria-label="Filter kategori aset"
+              className="px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold text-gray-700 outline-none focus:border-primary"
+            >
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat === 'all' ? 'Semua Kategori' : cat}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setOnlyBroken((v) => !v)}
+              className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                onlyBroken
+                  ? 'bg-orange-50 text-orange-700 border-orange-200'
+                  : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+              }`}
+            >
+              Perlu Perbaikan Saja
+            </button>
+          </div>
+        )}
+      </div>
+
       <AnimatePresence mode="wait">
         {activeTab === 'inventory' ? (
           <motion.div 
@@ -214,7 +343,7 @@ export default function InventoryManager() {
             exit={{ opacity: 0, y: -20 }}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
-            {items.map((item) => (
+            {filteredItems.map((item) => (
               <div 
                 key={item.id}
                 className="bg-white rounded-[2.5rem] p-8 border border-gray-100 shadow-sm hover:shadow-md transition-all group"
@@ -299,7 +428,7 @@ export default function InventoryManager() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
-                  {logs.map((log) => (
+                  {filteredLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="px-8 py-6">
                         <div className="flex items-center gap-3">

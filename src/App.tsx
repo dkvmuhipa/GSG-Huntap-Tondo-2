@@ -13,6 +13,7 @@ import FacilitiesGrid from './components/FacilitiesGrid';
 import AnnouncementTicker from './components/AnnouncementTicker';
 import Footer from './components/Footer';
 import PageLoader from './components/ui/PageLoader';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 import PWAUpdateToast from './components/ui/PWAUpdateToast';
 import { PWAInstallButton } from './components/PWAInstallButton';
 
@@ -135,9 +136,10 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <ScrollManager />
-      <PWAUpdateToast />
-      <React.Suspense fallback={<PageLoader />}>
+      <ErrorBoundary>
+        <ScrollManager />
+        <PWAUpdateToast />
+        <React.Suspense fallback={<PageLoader />}>
         <Routes>
           <Route element={<MainLayout />}>
             <Route path="/" element={<LandingPage />} />
@@ -159,7 +161,8 @@ export default function App() {
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
-      </React.Suspense>
+        </React.Suspense>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }
