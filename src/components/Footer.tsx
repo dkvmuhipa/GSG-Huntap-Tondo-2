@@ -1,6 +1,7 @@
 import { Building2, Mail, Phone, MapPin, Instagram, Facebook } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { formatWaNumber } from './ContactSection';
+import { BRAND_NAME, OFFICIAL_LEGAL_NAME } from '../lib/brand';
 
 export default function Footer() {
   const config = useAppStore((state) => state.config);
@@ -20,9 +21,14 @@ export default function Footer() {
               <div className="w-8 h-8 bg-white text-[#1E40AF] rounded-lg flex items-center justify-center shrink-0">
                 <Building2 className="text-[#1E40AF] w-4 h-4" strokeWidth={1.5} />
               </div>
-              <span className="text-base font-bold tracking-tight text-white">
-                Gedung Serbaguna Huntap Tondo 2
-              </span>
+              <div className="flex flex-col">
+                <span className="text-base font-bold tracking-tight text-white leading-tight">
+                  {BRAND_NAME}
+                </span>
+                <span className="text-xs text-blue-200 leading-tight mt-0.5">
+                  {OFFICIAL_LEGAL_NAME}
+                </span>
+              </div>
             </div>
             <p className="text-sm text-blue-100/90 max-w-sm mb-6 leading-relaxed">
               Dikelola secara mandiri dan terbuka oleh pengurus RT 02 Huntap Tondo 2 untuk mendukung kegiatan sosial, pernikahan, dan pertemuan warga Kota Palu.
@@ -91,7 +97,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-white/15 pt-6 sm:pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs text-blue-200">
-          <p>© {new Date().getFullYear()} Gedung Serbaguna Huntap Tondo 2, RT 02 Kota Palu.</p>
+          <p>© {new Date().getFullYear()} {OFFICIAL_LEGAL_NAME}, RT 02 Kota Palu.</p>
           <div className="flex flex-wrap items-center gap-4 sm:gap-6">
             <a href="/login" className="hover:text-white transition-colors">
               Portal pengurus

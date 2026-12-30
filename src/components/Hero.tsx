@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Calendar, ArrowRight } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
+import { BRAND_NAME, OFFICIAL_LEGAL_NAME } from '../lib/brand';
 
 interface HeroProps {
   onOpenBooking: () => void;
@@ -10,8 +11,8 @@ interface HeroProps {
 export default function Hero({ onOpenBooking }: HeroProps) {
   const config = useAppStore(state => state.config);
 
-  const badgeLocation = config?.heroBadgeLocation || 'Kawasan Huntap Tondo 2, Palu';
-  const badgeCategory = config?.heroBadgeCategory || 'Balai warga RT 02';
+  const badgeLocation = config?.heroBadgeLocation || BRAND_NAME;
+  const badgeCategory = config?.heroBadgeCategory || 'Gedung Serbaguna RT 02, Palu';
   const title = config?.heroTitle || 'Ruang warga terpadu,';
   const subtitle = config?.heroSubtitle || 'tercatat rapi dan terbuka.';
   const tagline =
@@ -111,7 +112,7 @@ export default function Hero({ onOpenBooking }: HeroProps) {
               <div className="aspect-[16/10] w-full overflow-hidden bg-[#F1F3F5]">
                 <img
                   src={imageUrl}
-                  alt="Interior Gedung Serbaguna Huntap Tondo 2, Palu"
+                  alt={`${BRAND_NAME} — ${OFFICIAL_LEGAL_NAME}, Palu`}
                   fetchPriority="high"
                   className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"

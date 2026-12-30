@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Gedung Serbaguna Huntap Tondo 2",
-  "short_name": "GSG Tondo",
-  "description": "Pusat kegiatan warga Huntap Tondo 2 yang dikelola modern, transparan, dan akuntabel.",
+  "name": "Huntap Tondo 2 Hall — Gedung Serbaguna Huntap Tondo 2",
+  "short_name": "Tondo 2 Hall",
+  "description": "Portal reservasi dan transparansi kas Huntap Tondo 2 Hall (Gedung Serbaguna Huntap Tondo 2, Kota Palu).",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { PWAInstallButton } from './PWAInstallButton';
+import { BRAND_NAME, BRAND_SUBTITLE } from '../lib/brand';
 
 interface NavbarProps {
   onOpenBooking: () => void;
@@ -136,10 +137,10 @@ export default function Navbar({ onOpenBooking }: NavbarProps) {
             </div>
             <div className="flex flex-col min-w-0 text-left">
               <span className="text-[15px] sm:text-base font-bold tracking-tight text-[#1E293B] truncate leading-none">
-                GSG Huntap Tondo 2
+                {BRAND_NAME}
               </span>
               <span className="text-[11px] sm:text-xs font-normal text-[#6B7280] truncate mt-1 leading-none">
-                RT 02, Kota Palu
+                {BRAND_SUBTITLE}
               </span>
             </div>
           </Link>
