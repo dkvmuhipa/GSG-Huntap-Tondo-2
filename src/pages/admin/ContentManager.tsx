@@ -345,6 +345,83 @@ export default function ContentManager() {
               </div>
             )}
           </div>
+
+          {/* Mode Pengembangan / Pemeliharaan Website */}
+          <div className="mt-6 pt-6 border-t border-[#E4E4E7] space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h4 className="text-sm font-semibold text-[#171717]">Mode Pengembangan Web</h4>
+                <p className="text-[11px] text-[#737373]">
+                  Saat aktif, pengunjung melihat halaman info pengembangan. Admin tetap bisa akses <code className="font-mono">/login</code> &amp; <code className="font-mono">/admin</code>.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(config?.webMaintenanceMode)}
+                aria-label="Aktifkan mode pengembangan web"
+                onClick={() =>
+                  setConfig({ ...config, webMaintenanceMode: !config?.webMaintenanceMode })
+                }
+                className={`w-12 h-7 rounded-full transition-colors relative shrink-0 cursor-pointer ${
+                  config?.webMaintenanceMode ? 'bg-[#D97706]' : 'bg-[#D4D4D8]'
+                }`}
+              >
+                <span
+                  className={`block w-5 h-5 rounded-full bg-white shadow-xs transform transition-transform ${
+                    config?.webMaintenanceMode ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {config?.webMaintenanceMode && (
+              <div className="p-4 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] space-y-3">
+                <div>
+                  <label htmlFor="web-maint-title" className="block text-[11px] font-bold text-[#92400E] mb-1">
+                    Judul Informasi
+                  </label>
+                  <input
+                    id="web-maint-title"
+                    type="text"
+                    value={config?.webMaintenanceTitle ?? ''}
+                    onChange={(e) => setConfig({ ...config, webMaintenanceTitle: e.target.value })}
+                    placeholder="Website Sedang Dalam Pengembangan"
+                    className="w-full bg-white border border-[#FCD34D] rounded-lg px-3 py-2 text-xs font-medium text-[#171717] outline-none focus:border-[#D97706]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="web-maint-msg" className="block text-[11px] font-bold text-[#92400E] mb-1">
+                    Pesan untuk Pengunjung
+                  </label>
+                  <textarea
+                    id="web-maint-msg"
+                    rows={2}
+                    value={config?.webMaintenanceMessage ?? ''}
+                    onChange={(e) => setConfig({ ...config, webMaintenanceMessage: e.target.value })}
+                    placeholder="Portal sedang dalam pembaruan sistem. Hubungi pengurus via WhatsApp untuk info jadwal..."
+                    className="w-full bg-white border border-[#FCD34D] rounded-lg px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#D97706] resize-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="web-maint-eta" className="block text-[11px] font-bold text-[#92400E] mb-1">
+                    Perkiraan Selesai (Opsional)
+                  </label>
+                  <input
+                    id="web-maint-eta"
+                    type="text"
+                    value={config?.webMaintenanceEta ?? ''}
+                    onChange={(e) => setConfig({ ...config, webMaintenanceEta: e.target.value })}
+                    placeholder="Contoh: Hari ini pukul 21.00 WITA"
+                    className="w-full bg-white border border-[#FCD34D] rounded-lg px-3 py-2 text-xs text-[#171717] outline-none focus:border-[#D97706]"
+                  />
+                </div>
+                <p className="text-[11px] text-[#B45309]">
+                  Klik tombol <strong>Update Tampilan Publik</strong> di atas untuk menerapkan perubahan.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Transparency Data */}

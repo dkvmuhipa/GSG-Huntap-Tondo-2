@@ -14,6 +14,7 @@ import AnnouncementTicker from './components/AnnouncementTicker';
 import Footer from './components/Footer';
 import PageLoader from './components/ui/PageLoader';
 import ErrorBoundary from './components/ui/ErrorBoundary';
+import MaintenancePage from './components/ui/MaintenancePage';
 import PWAUpdateToast from './components/ui/PWAUpdateToast';
 import { PWAInstallButton } from './components/PWAInstallButton';
 
@@ -44,9 +45,14 @@ const AuditTrailManager = React.lazy(() => import('./pages/admin/AuditTrailManag
 
 
 function MainLayout() {
+  const config = useAppStore(state => state.config);
   const [isBookingOpen, setIsBookingOpen] = React.useState(false);
   const [selectedPackage, setSelectedPackage] = React.useState<string | undefined>();
   const [selectedDate, setSelectedDate] = React.useState<string | undefined>();
+
+  if (config?.webMaintenanceMode === true) {
+    return <MaintenancePage config={config} />;
+  }
 
   const openBooking = (pkg?: string, date?: string) => {
     setSelectedPackage(pkg);

@@ -119,6 +119,10 @@ export interface GlobalConfig {
   isAvailable?: boolean;
   currentEvent?: string;
   manualStatus?: string;
+  webMaintenanceMode?: boolean;
+  webMaintenanceTitle?: string;
+  webMaintenanceMessage?: string;
+  webMaintenanceEta?: string;
   devFund?: string;
   opsFund?: string;
   devFundRate?: number;
