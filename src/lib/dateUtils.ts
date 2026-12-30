@@ -114,3 +114,23 @@ export function maskPhoneNumber(phone: string | null | undefined): string {
   const suffix = localDigits.slice(-4);
   return `${prefix}-****-${suffix}`;
 }
+
+/**
+ * Checks whether two ISO date ranges ([startA..endA] and [startB..endB]) overlap inclusively.
+ * Missing end dates default to their corresponding start dates.
+ */
+export function isDateRangeOverlap(
+  startA: string | undefined | null,
+  endA: string | undefined | null,
+  startB: string | undefined | null,
+  endB: string | undefined | null
+): boolean {
+  if (!startA || !startB) return false;
+  const a0 = startA.trim().slice(0, 10);
+  const a1Raw = (endA || startA).trim().slice(0, 10);
+  const a1 = a1Raw >= a0 ? a1Raw : a0;
+  const b0 = startB.trim().slice(0, 10);
+  const b1Raw = (endB || startB).trim().slice(0, 10);
+  const b1 = b1Raw >= b0 ? b1Raw : b0;
+  return a0 <= b1 && a1 >= b0;
+}

@@ -243,7 +243,7 @@ service cloud.firestore {
          incoming().signToken == existing().signToken &&
          isValidTenantSignaturePayload(incoming()))
       );
-      allow delete: if hasAnyRole(['owner', 'admin', 'editor', 'bendahara', 'finance']);
+      allow delete: if hasAnyRole(['owner', 'admin', 'bendahara', 'finance']);
     }
 
     // Proyeksi Jadwal Publik Tersanitasi (tanpa nomor HP, bukti bayar, TTD, atau token rahasia)

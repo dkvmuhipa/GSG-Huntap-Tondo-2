@@ -33,7 +33,7 @@ import { useAppStore } from '../../store/useAppStore';
 import HallLayoutCanvas, { HallLayoutData, LayoutTemplate, StagePosition } from './HallLayoutCanvas';
 import { notifyAdminNewBooking } from '../../services/whatsappGatewayService';
 import { DEFAULT_ADMIN_WA_PHONE, formatWaNumber } from '../../lib/whatsapp';
-import { getLocalDateISO } from '../../lib/dateUtils';
+import { getLocalDateISO, isDateRangeOverlap } from '../../lib/dateUtils';
 import { downloadBookingETicketPdf } from '../../services/eTicketPdfService';
 import BookingSuccessView from './BookingSuccessView';
 
@@ -183,7 +183,10 @@ export default function BookingModal({ isOpen, onClose, selectedPackage, initial
     
     // Aggregate reserved quantites across approved, completed, or pending bookings for this specific date
     const reservedQty = bookings
-      .filter(b => b.startDate === formData.startDate && (b.status === 'approved' || b.status === 'completed' || b.status === 'pending'))
+      .filter(b =>
+        (b.status === 'approved' || b.status === 'completed' || b.status === 'pending') &&
+        isDateRangeOverlap(formData.startDate, formData.startDate, b.startDate, b.endDate)
+      )
       .reduce((total, b) => {
         const qtyInBooking = b.selectedInventory?.[id] || 0;
         return total + qtyInBooking;
@@ -253,11 +256,11 @@ export default function BookingModal({ isOpen, onClose, selectedPackage, initial
     }));
   };
 
-  const checkCollision = (date: string, pkg: string) => {
-    return bookings.some(b => 
-      b.startDate === date && 
-      b.packageName === pkg && 
-      (b.status === 'approved' || b.status === 'completed' || b.status === 'pending')
+  const checkCollision = (date: string, _pkg?: string) => {
+    if (!date) return false;
+    return bookings.some(b =>
+      (b.status === 'approved' || b.status === 'completed' || b.status === 'pending') &&
+      isDateRangeOverlap(date, date, b.startDate, b.endDate)
     );
   };
 

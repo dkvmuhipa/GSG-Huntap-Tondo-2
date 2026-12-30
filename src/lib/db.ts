@@ -18,7 +18,7 @@ import {
   deleteField
 } from 'firebase/firestore';
 import { db, auth } from './firebase';
-import { getLocalDateISO } from './dateUtils';
+import { getLocalDateISO, isDateRangeOverlap } from './dateUtils';
 import { getBookingPaymentSummary, MIN_DP_PERCENT, type BookingPaymentStatus } from './paymentUtils';
 import {
   toPublicScheduleDoc,
@@ -440,14 +440,11 @@ export const checkCurrentAvailability = (bookings: any[], config: any, facilityI
 
   const todayStr = getLocalDateISO();
 
-  // 2. Find confirmed bookings for today
+  // 2. Find confirmed bookings covering today (supports multi-day events & blackout dates)
   const activeBooking = bookings.find(b => {
     if (b.status !== 'approved' && b.status !== 'completed') return false;
-    
-    const bookingDate = b.startDate;
-    const facilityMatch = facilityId === 'all' || b.facilityId === facilityId;
-    
-    return bookingDate === todayStr && facilityMatch;
+    const facilityMatch = facilityId === 'all' || b.isBlackout || b.facilityId === facilityId;
+    return isDateRangeOverlap(todayStr, todayStr, b.startDate, b.endDate) && facilityMatch;
   });
 
   if (activeBooking) {
@@ -903,9 +900,9 @@ export const cancelBookingWithRefund = async (
         source: `Refund Batal: ${booking.purpose} (${booking.customerName})`,
         notes: reason.trim() || 'Pengembalian dana pembatalan sewa (Pasal 3)',
         type: 'expense',
-        amount: safeRefund,
-        devFund,
-        ops,
+        amount: -safeRefund,
+        devFund: -devFund,
+        ops: -ops,
         category: 'sewa',
         allocationMode: 'auto',
         expenseSource: 'ops',
@@ -918,6 +915,24 @@ export const cancelBookingWithRefund = async (
         addedByRole: authorInfo?.role || 'system',
         createdAt: serverTimestamp(),
       });
+    }
+
+    // Deactivate any active e-sign links tied to the cancelled booking
+    try {
+      const signLinksSnap = await getDocs(
+        query(collection(db, 'contract_sign_links'), where('bookingId', '==', booking.id))
+      );
+      signLinksSnap.forEach((linkDoc) => {
+        if (linkDoc.data()?.active !== false) {
+          batch.update(linkDoc.ref, {
+            active: false,
+            deactivatedReason: 'booking_cancelled',
+            updatedAt: serverTimestamp(),
+          });
+        }
+      });
+    } catch (linkErr) {
+      console.warn('Gagal menonaktifkan contract_sign_links saat pembatalan:', linkErr);
     }
 
     batch.update(doc(db, 'bookings', booking.id), {
@@ -967,11 +982,11 @@ export const approveBookingSafe = async (
       throw new Error('Data pemesanan tidak ditemukan');
     }
 
-    // Check if another approved/completed booking exists on the exact same date
-    const conflict = allBookings.find(b => 
+    // Check if another approved/completed booking overlaps the date range (handles multi-day & blackout)
+    const conflict = allBookings.find(b =>
       b.id !== bookingId &&
-      b.startDate === targetBooking.startDate &&
-      (b.status === 'approved' || b.status === 'completed')
+      (b.status === 'approved' || b.status === 'completed') &&
+      isDateRangeOverlap(targetBooking.startDate, targetBooking.endDate, b.startDate, b.endDate)
     );
 
     if (conflict) {
@@ -1025,9 +1040,7 @@ export const rescheduleBookingSafe = async (
   const conflict = allBookings.find((b) => {
     if (b.id === booking.id) return false;
     if (b.status !== 'approved' && b.status !== 'completed') return false;
-    const bStart = b.startDate || '';
-    const bEnd = b.endDate || b.startDate || '';
-    return newStartDate <= bEnd && safeEnd >= bStart;
+    return isDateRangeOverlap(newStartDate, safeEnd, b.startDate, b.endDate);
   });
 
   if (conflict) {
@@ -1084,9 +1097,7 @@ export const createBlackoutDate = async (
   const safeEnd = endDate && endDate >= startDate ? endDate : startDate;
   const conflict = allBookings.find((b) => {
     if (b.status !== 'approved' && b.status !== 'completed') return false;
-    const bStart = b.startDate || '';
-    const bEnd = b.endDate || b.startDate || '';
-    return startDate <= bEnd && safeEnd >= bStart;
+    return isDateRangeOverlap(startDate, safeEnd, b.startDate, b.endDate);
   });
 
   if (conflict) {

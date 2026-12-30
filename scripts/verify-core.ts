@@ -5,6 +5,7 @@ import {
   parseLocalDate,
   formatWitaDate,
   formatWitaDateTime,
+  isDateRangeOverlap,
 } from '../src/lib/dateUtils';
 import { PROFESSIONAL_SIGN_CODE_REGEX, generateSignToken } from '../src/lib/db';
 import { resolveKwitansiDetails } from '../src/services/financePdfService';
@@ -205,6 +206,13 @@ const overdue = getOverdueDpBookings(
 assert.equal(overdue.length, 1);
 assert.equal(overdue[0].booking.id, 'od1');
 assert.equal(overdue[0].daysSinceApproved, 10);
+
+// 8c. Multi-day date range overlap checks
+assert.equal(isDateRangeOverlap('2026-12-20', '2026-12-22', '2026-12-21', '2026-12-21'), true);
+assert.equal(isDateRangeOverlap('2026-12-20', '2026-12-22', '2026-12-22', '2026-12-25'), true);
+assert.equal(isDateRangeOverlap('2026-12-20', '2026-12-22', '2026-12-23', '2026-12-24'), false);
+assert.equal(isDateRangeOverlap('2026-12-20', undefined, '2026-12-20', undefined), true);
+assert.equal(isDateRangeOverlap('2026-12-20', undefined, '2026-12-21', undefined), false);
 
 // 9. Finance helpers: recurring expense matching & pending receivables
 const matchedRec = findRecurringMatchInMonth(

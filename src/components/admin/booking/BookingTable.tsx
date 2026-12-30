@@ -165,8 +165,14 @@ export default function BookingTable({
                   </td>
                   <td className="px-6 py-5 text-center">
                     <div className="flex flex-col items-center justify-center gap-1">
-                      {getStatusBadge(booking.status)}
-                      {renderSignatureBadge(booking)}
+                      {booking.isBlackout ? (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#F4F4F5] text-[#404040] border border-[#D4D4D8] text-[11px] font-semibold">
+                          Diblokir
+                        </span>
+                      ) : (
+                        getStatusBadge(booking.status)
+                      )}
+                      {!booking.isBlackout && renderSignatureBadge(booking)}
                     </div>
                   </td>
                   <td className="px-6 py-5">
@@ -257,15 +263,6 @@ export default function BookingTable({
                           <PenTool className="w-4 h-4" />
                         </button>
                       )}
-                      {onReschedule && !booking.isBlackout && booking.status === 'approved' && (
-                  <button
-                    type="button"
-                    onClick={() => onReschedule(booking)}
-                    className="flex-1 flex items-center justify-center gap-2 bg-[#EFF6FF] text-[#1E40AF] py-2.5 rounded-lg font-medium text-xs border border-[#BFDBFE] hover:bg-[#DBEAFE] transition-colors cursor-pointer"
-                  >
-                    <CalendarClock className="w-4 h-4" /> Reschedule
-                  </button>
-                )}
                 {onOpenHandover && !booking.isBlackout && (booking.status === 'approved' || booking.status === 'completed') && (
                         <button
                           type="button"
@@ -317,7 +314,7 @@ export default function BookingTable({
                           <CalendarClock className="w-4 h-4" />
                         </button>
                       )}
-                      {onCancelWithRefund && !booking.isBlackout && (booking.status === 'approved' || booking.paymentStatus === 'dp_paid' || booking.paymentStatus === 'paid') && (
+                      {onCancelWithRefund && !booking.isBlackout && booking.status !== 'rejected' && !booking.cancelledAt && (booking.status === 'approved' || booking.paymentStatus === 'dp_paid' || booking.paymentStatus === 'paid') && (
                         <button
                           type="button"
                           onClick={() => onCancelWithRefund(booking)}
@@ -381,8 +378,14 @@ export default function BookingTable({
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1 shrink-0">
-                  {getStatusBadge(booking.status)}
-                  {renderSignatureBadge(booking)}
+                  {booking.isBlackout ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F4F4F5] text-[#404040] border border-[#D4D4D8] text-[11px] font-semibold">
+                      Diblokir
+                    </span>
+                  ) : (
+                    getStatusBadge(booking.status)
+                  )}
+                  {!booking.isBlackout && renderSignatureBadge(booking)}
                 </div>
               </div>
 
