@@ -273,6 +273,73 @@ export default function ContentManager() {
         </button>
       </div>
 
+      {/* Checklist Kelengkapan Portal Publik */}
+      {(() => {
+        const checklist = [
+          {
+            label: 'Kontak WA & Email Resmi',
+            ok: Boolean(config?.contactPhone?.trim() && config?.contactEmail?.trim()),
+          },
+          {
+            label: 'Rekening Resmi Transfer Sewa',
+            ok: Boolean(config?.bankAccountNumber?.trim()),
+          },
+          {
+            label: 'Daftar Paket & Tarif',
+            ok: facilities.length > 0,
+          },
+          {
+            label: 'Foto Asli Galeri',
+            ok: Array.isArray(config?.galleryImages) && config.galleryImages.length > 0,
+          },
+          {
+            label: 'Target Pembangunan',
+            ok: Boolean(config?.devGoalTitle?.trim() && Number(config?.devGoalTargetAmount) > 0),
+          },
+        ];
+        const doneCount = checklist.filter((c) => c.ok).length;
+        return (
+          <div className="bg-white p-5 rounded-xl border border-[#E4E4E7]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+              <div>
+                <h3 className="text-sm font-semibold text-[#171717]">Checklist Kelengkapan Portal</h3>
+                <p className="text-xs text-[#737373]">
+                  Bagian yang belum diisi akan otomatis disembunyikan dari halaman publik (tanpa data dummy).
+                </p>
+              </div>
+              <span
+                className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold border ${
+                  doneCount === checklist.length
+                    ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]'
+                    : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                }`}
+              >
+                {doneCount}/{checklist.length} lengkap
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              {checklist.map((item) => (
+                <div
+                  key={item.label}
+                  className={`px-3 py-2 rounded-lg border text-xs font-medium flex items-center gap-2 ${
+                    item.ok
+                      ? 'bg-[#F0FDF4] text-[#15803D] border-[#BBF7D0]'
+                      : 'bg-[#FAFAFA] text-[#737373] border-[#E4E4E7]'
+                  }`}
+                >
+                  {item.ok ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
+                  )}
+                  <span className="truncate">{item.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
       <div className="grid lg:grid-cols-2 gap-6">
         {/* PENGATURAN HERO SECTION (BANNER BERANDA) */}
         <HeroSettingsCard

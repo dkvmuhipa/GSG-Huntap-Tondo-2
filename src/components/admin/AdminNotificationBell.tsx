@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, CalendarCheck, CreditCard, MessageSquare, Store, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Bell, CalendarCheck, CreditCard, MessageSquare, Store, CheckCircle2, ArrowRight, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore';
 import { subscribeToAllFeedback, FeedbackItem } from '../../lib/db';
+import { getOverdueDpBookings } from '../../lib/paymentUtils';
 
 interface AdminNotificationBellProps {
   userRole: string | null;
@@ -49,8 +50,9 @@ export default function AdminNotificationBell({ userRole }: AdminNotificationBel
     };
   }, [isOpen]);
 
-  const pendingBookings = canManageBookings ? bookings.filter((b) => b.status === 'pending').length : 0;
-  const verifyingPayments = canVerifyFinance ? bookings.filter((b) => b.paymentStatus === 'verifying').length : 0;
+  const pendingBookings = canManageBookings ? bookings.filter((b) => !b.isBlackout && b.status === 'pending').length : 0;
+  const verifyingPayments = canVerifyFinance ? bookings.filter((b) => !b.isBlackout && b.paymentStatus === 'verifying').length : 0;
+  const overdueDpCount = canVerifyFinance ? getOverdueDpBookings(bookings).length : 0;
   const pendingFeedback = canModerateContent ? feedbacks.filter((f) => f.status === 'pending').length : 0;
   const pendingVendors = canModerateContent ? vendors.filter((v) => v.status === 'pending').length : 0;
 
@@ -86,6 +88,16 @@ export default function AdminNotificationBell({ userRole }: AdminNotificationBel
       iconBg: 'bg-emerald-50 text-emerald-600',
     },
     {
+      id: 'overdue-dp',
+      count: overdueDpCount,
+      title: 'DP Lewat 3 Hari (Pasal 3)',
+      description: `${overdueDpCount} booking disetujui belum DP melewati batas 3 hari`,
+      to: '/admin/bookings',
+      icon: AlertTriangle,
+      badgeColor: 'bg-rose-100 text-rose-700',
+      iconBg: 'bg-rose-50 text-rose-600',
+    },
+    {
       id: 'pending-vendors',
       count: pendingVendors,
       title: 'Pendaftaran Mitra UMKM',
@@ -97,7 +109,7 @@ export default function AdminNotificationBell({ userRole }: AdminNotificationBel
     },
   ].filter((item) => item.count > 0);
 
-  const totalCount = pendingBookings + verifyingPayments + pendingFeedback + pendingVendors;
+  const totalCount = pendingBookings + verifyingPayments + overdueDpCount + pendingFeedback + pendingVendors;
 
   return (
     <div className="relative" ref={containerRef}>

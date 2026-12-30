@@ -1,5 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { useAppStore } from '../../store/useAppStore';
+import { getOverdueDpBookings } from '../../lib/paymentUtils';
 import { 
   LayoutDashboard, 
   CalendarCheck, 
@@ -22,6 +24,22 @@ interface AdminSidebarProps {
 }
 
 export default function AdminSidebar({ userRole = 'admin', onLogout, onClose }: AdminSidebarProps) {
+  const bookings = useAppStore((state) => state.bookings);
+  const vendors = useAppStore((state) => state.vendors);
+  const inventory = useAppStore((state) => state.inventory);
+
+  const bookingQueueCount =
+    bookings.filter((b) => !b.isBlackout && (b.status === 'pending' || b.paymentStatus === 'verifying')).length +
+    getOverdueDpBookings(bookings).length;
+  const pendingVendorsCount = vendors.filter((v) => v.status === 'pending').length;
+  const brokenAssetsCount = inventory.filter((item) => (Number(item.brokenQuantity) || 0) > 0).length;
+
+  const badgeByPath: Record<string, { count: number; cls: string }> = {
+    '/admin/bookings': { count: bookingQueueCount, cls: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+    '/admin/vendors': { count: pendingVendorsCount, cls: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
+    '/admin/inventory': { count: brokenAssetsCount, cls: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
+  };
+
   const menuItems = [
     { name: 'Ringkasan', icon: LayoutDashboard, path: '/admin', roles: ['owner', 'admin', 'editor', 'finance', 'bendahara'] },
     { name: 'Kelola Booking', icon: CalendarCheck, path: '/admin/bookings', roles: ['owner', 'admin', 'editor', 'bendahara', 'finance'] },
@@ -57,24 +75,34 @@ export default function AdminSidebar({ userRole = 'admin', onLogout, onClose }: 
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {filteredMenu.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === '/admin'}
-            onClick={() => onClose && onClose()}
-            className={({ isActive }) => 
-              `h-9 flex items-center gap-3 px-3 rounded-lg transition-colors text-[13px] ${
-                isActive 
-                ? 'bg-[#232325] text-white font-medium' 
-                : 'text-[#A1A1AA] hover:bg-[#1A1A1C] hover:text-white font-normal'
-              }`
-            }
-          >
-            <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-            <span className="truncate">{item.name}</span>
-          </NavLink>
-        ))}
+        {filteredMenu.map((item) => {
+          const badge = badgeByPath[item.path];
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.path === '/admin'}
+              onClick={() => onClose && onClose()}
+              className={({ isActive }) => 
+                `h-9 flex items-center justify-between gap-2 px-3 rounded-lg transition-colors text-[13px] ${
+                  isActive 
+                  ? 'bg-[#232325] text-white font-medium' 
+                  : 'text-[#A1A1AA] hover:bg-[#1A1A1C] hover:text-white font-normal'
+                }`
+              }
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span className="truncate">{item.name}</span>
+              </span>
+              {badge && badge.count > 0 && (
+                <span className={`min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono font-bold border flex items-center justify-center shrink-0 ${badge.cls}`}>
+                  {badge.count > 99 ? '99+' : badge.count}
+                </span>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
 
       <div className="p-3 border-t border-white/10 space-y-1">
