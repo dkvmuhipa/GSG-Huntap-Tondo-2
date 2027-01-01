@@ -203,11 +203,12 @@ export default function AnnualClosingModal({
                   </p>
                 </div>
 
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-purple-50/60 border border-purple-100 min-w-0">
-                  <p className="text-[10px] font-black text-purple-600 uppercase tracking-wider">Akumulasi Saving {devFundPct}%</p>
-                  <p className="text-sm sm:text-lg font-black text-purple-700 mt-1 tabular-nums break-words">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-100 min-w-0">
+                  <p className="text-[10px] font-black text-primary uppercase tracking-wider">Termasuk Saving {devFundPct}%</p>
+                  <p className="text-sm sm:text-lg font-black text-primary mt-1 tabular-nums break-words">
                     Rp {Math.round(yearSummary.savingGrowth).toLocaleString('id-ID')}
                   </p>
+                  <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">Bagian dari Surplus (bukan tambahan)</p>
                 </div>
               </div>
             </div>
