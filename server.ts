@@ -1,10 +1,10 @@
-import './src/lib/sanitize-env.ts';
+import './src/lib/sanitize-env.js';
 import express from 'express';
 import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { isAllowedOrigin } from './src/lib/apiSecurity.ts';
+import { isAllowedOrigin } from './src/lib/apiSecurity.js';
 
 async function startServer() {
   const app = express();

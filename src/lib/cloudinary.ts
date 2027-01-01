@@ -125,12 +125,19 @@ export async function uploadToCloudinary(file: File): Promise<{ url: string; pub
     });
 
     const contentType = response.headers.get('content-type');
-    if (response.ok && contentType && contentType.includes('application/json')) {
-      return await response.json();
+    if (contentType && contentType.includes('application/json')) {
+      const payload = await response.json();
+      if (response.ok) {
+        return payload;
+      }
+      throw new Error(payload?.error || 'Gagal mengunggah file.');
     }
     // If /api/upload returns 404/HTML (e.g. running vite dev server), fallback to direct upload
     return await uploadDirect();
-  } catch (err) {
+  } catch (err: any) {
+    if (err instanceof Error && err.message && !/fetch|network|failed to fetch/i.test(err.message)) {
+      throw err;
+    }
     console.warn('[Upload] /api/upload failed, falling back to direct Cloudinary upload:', err);
     return await uploadDirect();
   }

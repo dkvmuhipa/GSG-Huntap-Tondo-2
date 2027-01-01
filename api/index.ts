@@ -1,4 +1,4 @@
-import appPromise from '../server';
+import appPromise from '../server.js';
 
 export const config = {
   api: {
