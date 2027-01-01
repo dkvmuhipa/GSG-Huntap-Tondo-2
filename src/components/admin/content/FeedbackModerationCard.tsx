@@ -45,8 +45,11 @@ export default function FeedbackModerationCard() {
             <MessageSquare className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-[#171717] leading-tight">Moderasi Ulasan & Testimoni Penyewa</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-semibold text-[#171717] leading-tight">Moderasi Ulasan &amp; Testimoni Penyewa</h3>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                Tersimpan otomatis
+              </span>
               {pendingCount > 0 && (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono tabular-nums font-medium bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
                   {pendingCount} Menunggu

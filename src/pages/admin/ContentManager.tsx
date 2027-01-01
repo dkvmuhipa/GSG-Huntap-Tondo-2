@@ -75,6 +75,25 @@ export default function ContentManager() {
     }
   }, [storeConfig]);
 
+  const hasUnsavedChanges = React.useMemo(() => {
+    if (!config || !storeConfig) return false;
+    try {
+      return JSON.stringify(config) !== JSON.stringify(storeConfig);
+    } catch {
+      return false;
+    }
+  }, [config, storeConfig]);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
   const handleDeleteFacility = (id: string, title: string) => {
     setConfirmModal({
       isOpen: true,
@@ -697,9 +716,12 @@ export default function ContentManager() {
         {/* Facilities Editor */}
         <div className="lg:col-span-2 bg-white p-5 sm:p-6 rounded-xl border border-[#E4E4E7]">
           <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Settings2 className="w-6 h-6 text-primary" />
-              <h3 className="font-bold text-gray-900">Kelola Fasilitas & Tarif</h3>
+              <h3 className="font-bold text-gray-900">Kelola Fasilitas &amp; Tarif</h3>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                Tersimpan otomatis
+              </span>
             </div>
             <button 
               onClick={handleAddFacility}
@@ -841,6 +863,60 @@ export default function ContentManager() {
         type={confirmConfig.type}
         isAlert={confirmConfig.isAlert}
       />
+
+      {/* Sticky Floating Save Bar — always visible whenever config has unsaved changes */}
+      <AnimatePresence>
+        {(hasUnsavedChanges || saveStatus === 'saving' || saveStatus === 'success') && (
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed left-3 right-3 lg:left-72 lg:right-8 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 z-40"
+          >
+            <div className="max-w-3xl mx-auto bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+                {saveStatus === 'success' ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Semua perubahan berhasil disimpan ke website.</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 animate-pulse" />
+                    <span>Ada perubahan pengaturan yang belum disimpan</span>
+                  </>
+                )}
+              </div>
+              {saveStatus !== 'success' && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => storeConfig && setConfig(storeConfig)}
+                    disabled={saveStatus === 'saving'}
+                    className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSave}
+                    disabled={saveStatus === 'saving'}
+                    className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-[#1E40AF] hover:bg-blue-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    {saveStatus === 'saving' ? (
+                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <Save className="w-3.5 h-3.5" />
+                    )}
+                    <span>{saveStatus === 'saving' ? 'Menyimpan...' : 'Simpan Semua'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <ConfirmModal 
         isOpen={confirmModal.isOpen}
