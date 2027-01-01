@@ -749,7 +749,7 @@ export default function BookingManager() {
     doc.text(currentRole || 'Administrator', leftSigX, sigY + 36, { align: 'center' });
 
     const filename = buildPdfFilename(['Laporan-Booking', getLocalDateISO()]);
-    applyPdfMetadata(doc, filename, `Laporan Data Booking GSG ${getLocalDateISO()}`);
+    applyPdfMetadata(doc, filename, `Laporan Data Booking Gedung Serbaguna Huntap Tondo 2 (${getLocalDateISO()})`);
     doc.save(filename);
   };
 

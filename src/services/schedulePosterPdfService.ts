@@ -151,6 +151,6 @@ export async function buildMonthlySchedulePosterDoc(
   );
 
   const filename = buildPdfFilename(['Poster-Jadwal', monthPrefix]);
-  applyPdfMetadata(doc, filename, `Poster Jadwal Kegiatan GSG ${monthTitle}`);
+  applyPdfMetadata(doc, filename, `Poster Jadwal Kegiatan Gedung Serbaguna Huntap Tondo 2 - ${monthTitle}`);
   return { doc, filename };
 }

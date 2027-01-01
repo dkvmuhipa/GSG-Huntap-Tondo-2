@@ -1,4 +1,5 @@
 import type jsPDF from 'jspdf';
+import { OFFICIAL_LEGAL_NAME } from './brand';
 
 /**
  * Sanitizes a segment for use in PDF filenames:
@@ -45,8 +46,8 @@ export function applyPdfMetadata(doc: jsPDF, filename: string, title?: string): 
   const cleanTitle = title?.trim() || filename.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
   doc.setProperties({
     title: cleanTitle,
-    subject: 'Dokumen Resmi GSG Huntap Tondo 2',
-    author: 'Pengelola GSG Huntap Tondo 2',
-    creator: 'Sistem Informasi GSG Huntap Tondo 2',
+    subject: `Dokumen Resmi ${OFFICIAL_LEGAL_NAME}`,
+    author: `Pengelola ${OFFICIAL_LEGAL_NAME}`,
+    creator: `Sistem Informasi ${OFFICIAL_LEGAL_NAME}`,
   });
 }

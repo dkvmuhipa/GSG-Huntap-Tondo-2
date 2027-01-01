@@ -920,6 +920,6 @@ export const buildFinanceReportDoc = async (
 
   const suffix = sortedTransactions.length === 0 ? 'Nihil' : '';
   const filename = buildPdfFilename(['Laporan-Keuangan', periodLabel, suffix, getLocalDateISO()]);
-  applyPdfMetadata(doc, filename, `Laporan Keuangan GSG (${periodLabel.replace(/[_-]+/g, ' ')})`);
+  applyPdfMetadata(doc, filename, `Laporan Keuangan Gedung Serbaguna Huntap Tondo 2 (${periodLabel.replace(/[_-]+/g, ' ')})`);
   return { doc, filename };
 };
