@@ -63,10 +63,12 @@ export default function AnnualClosingModal({
   // Quick summary for selected year
   const yearSummary = useMemo(() => {
     const yearTxs = transactions.filter(t => t.date && t.date.startsWith(selectedYear));
-    const yearBookings = bookings.filter(b => 
-      b.startDate && 
-      b.startDate.startsWith(selectedYear) && 
-      (b.status === 'approved' || b.status === 'completed')
+    const validStatuses = ['approved', 'dp_paid', 'confirmed', 'completed'];
+    const yearBookings = bookings.filter(b =>
+      !b.isBlackout &&
+      b.startDate &&
+      b.startDate.startsWith(selectedYear) &&
+      validStatuses.includes(b.status)
     );
 
     const income = yearTxs

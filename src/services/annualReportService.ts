@@ -4,6 +4,7 @@ import { getTransparentPNG } from '../lib/cloudinary';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
 import { terbilang } from './contractService';
 import { getLocalDateISO } from '../lib/dateUtils';
+import { displayCategory } from '../lib/financeUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export interface AnnualReportOptions {
@@ -45,11 +46,13 @@ export async function buildAnnualReportDoc({
   const borderLight: [number, number, number] = [226, 232, 240]; // Slate 200
 
   // --- DATA CALCULATIONS ---
+  const VALID_EVENT_STATUSES = ['approved', 'dp_paid', 'confirmed', 'completed'];
   const yearTxs = transactions.filter(t => t.date && t.date.startsWith(year));
-  const yearBookings = bookings.filter(b => 
-    b.startDate && 
-    b.startDate.startsWith(year) && 
-    (b.status === 'approved' || b.status === 'completed')
+  const yearBookings = bookings.filter(b =>
+    !b.isBlackout &&
+    b.startDate &&
+    b.startDate.startsWith(year) &&
+    VALID_EVENT_STATUSES.includes(b.status)
   );
 
   // Initial balance before 1st January of `year`
@@ -99,6 +102,9 @@ export async function buildAnnualReportDoc({
     const mIncome = yearTxs
       .filter(t => t.date.startsWith(monthKey) && t.type === 'income')
       .reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+    const mRentIncomeCount = yearTxs.filter(
+      t => t.date.startsWith(monthKey) && t.type === 'income' && (t.category === 'sewa' || /sewa/i.test(String(t.source || '')))
+    ).length;
     const mExpense = yearTxs
       .filter(t => t.date.startsWith(monthKey) && t.type === 'expense')
       .reduce((acc, c) => acc + Math.abs(Number(c.amount) || 0), 0);
@@ -114,6 +120,7 @@ export async function buildAnnualReportDoc({
       monthNumber: idx + 1,
       monthName: mName,
       eventsCount: mEvents,
+      hasUnlinkedRentIncome: mEvents === 0 && mRentIncomeCount > 0,
       income: mIncome,
       expense: mExpense,
       net: mNet,
@@ -121,29 +128,28 @@ export async function buildAnnualReportDoc({
     };
   });
 
+  const unlinkedRentMonthsCount = monthlyBreakdown.filter(m => m.hasUnlinkedRentIncome).length;
+
   if (maxMonthEvents <= 0 && yearBookings.length > 0) {
     busiestMonthName = `${yearBookings.length} Total Acara`;
   }
 
-  // Expense Categories
-  const categoryLabels: Record<string, string> = {
-    listrik: 'Listrik, Air & Utilitas (PLN/PDAM)',
-    kebersihan: 'Kebersihan & Keamanan Gedung',
-    perbaikan: 'Perbaikan & Pemeliharaan Fasilitas',
-    peralatan: 'Pengadaan & Servis Peralatan/Sound',
-    sewa: 'Biaya Pengembalian / Operasional Sewa',
-    iuran: 'Bantuan Sosial / Warga',
-    umum: 'Operasional Rutin & Administrasi Lainnya'
-  };
-
-  const categoryTotals: Record<string, number> = {};
+  // Expense Categories — single source of truth via displayCategory() + real transaction notes
+  const categoryGroups: Record<string, { label: string; total: number; count: number; items: string[] }> = {};
   yearTxs.filter(t => t.type === 'expense').forEach(t => {
-    const cat = t.category || 'umum';
-    categoryTotals[cat] = (categoryTotals[cat] || 0) + Math.abs(Number(t.amount) || 0);
+    const label = displayCategory(t.category || 'umum');
+    if (!categoryGroups[label]) {
+      categoryGroups[label] = { label, total: 0, count: 0, items: [] };
+    }
+    categoryGroups[label].total += Math.abs(Number(t.amount) || 0);
+    categoryGroups[label].count += 1;
+    const itemName = String(t.source || t.note || '').trim();
+    if (itemName && !categoryGroups[label].items.some(existing => existing.toLowerCase() === itemName.toLowerCase())) {
+      categoryGroups[label].items.push(itemName);
+    }
   });
 
-  const sortedCategories = Object.entries(categoryTotals)
-    .sort((a, b) => b[1] - a[1]);
+  const sortedCategories = Object.values(categoryGroups).sort((a, b) => b.total - a.total);
 
   const generationDate = new Date().toLocaleString('id-ID', {
     day: 'numeric',
@@ -290,7 +296,7 @@ export async function buildAnnualReportDoc({
   const tableBody = monthlyBreakdown.map(item => [
     item.monthNumber,
     item.monthName,
-    item.eventsCount > 0 ? `${item.eventsCount} Acara` : '-',
+    item.eventsCount > 0 ? `${item.eventsCount} Acara` : (item.hasUnlinkedRentIncome ? 'Manual*' : '-'),
     `Rp ${Math.round(item.income).toLocaleString('id-ID')}`,
     `Rp ${Math.round(item.expense).toLocaleString('id-ID')}`,
     {
@@ -345,6 +351,19 @@ export async function buildAnnualReportDoc({
     theme: 'grid'
   });
 
+  if (unlinkedRentMonthsCount > 0) {
+    const noteY = (doc as any).lastAutoTable.finalY + 5;
+    doc.setFontSize(6.6);
+    doc.setFont('helvetica', 'italic');
+    doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+    doc.text(
+      `* Manual: ada uang masuk sewa yang dicatat langsung di buku kas (bukan dari data booking / atau acara berlangsung di bulan berbeda).`,
+      margin,
+      noteY,
+      { maxWidth: contentWidth }
+    );
+  }
+
   // Footer on Page 1
   doc.setFontSize(7);
   doc.setTextColor(150);
@@ -378,20 +397,19 @@ export async function buildAnnualReportDoc({
   doc.text('II. RINCIAN PENGELUARAN GEDUNG', margin, expStartY);
 
   const expTableRows = sortedCategories.length > 0
-    ? sortedCategories.map((item, idx) => {
-        const catKey = item[0];
-        const nominal = item[1];
-        const pct = totalExpense > 0 ? (nominal / totalExpense) * 100 : 0;
+    ? sortedCategories.map((group, idx) => {
+        const pct = totalExpense > 0 ? (group.total / totalExpense) * 100 : 0;
+        const previewItems = group.items.slice(0, 3).join(', ');
+        const extraCount = group.items.length - 3;
+        const realDescription = previewItems
+          ? `${previewItems}${extraCount > 0 ? `, +${extraCount} lainnya` : ''} (${group.count} transaksi)`
+          : `${group.count} transaksi tercatat`;
         return [
           idx + 1,
-          categoryLabels[catKey] || catKey.toUpperCase(),
-          `Rp ${Math.round(nominal).toLocaleString('id-ID')}`,
+          group.label,
+          `Rp ${Math.round(group.total).toLocaleString('id-ID')}`,
           `${pct.toFixed(1)}%`,
-          catKey === 'listrik' ? 'Biaya rutin bulanan daya listrik & pompa air' :
-          catKey === 'kebersihan' ? 'Honor kebersihan berkala & keamanan warga' :
-          catKey === 'perbaikan' ? 'Perawatan fisik gedung, atap, cat, dan pintu' :
-          catKey === 'peralatan' ? 'Pemeliharaan sound system, mic, kipas, lampu' :
-          'Kebutuhan operasional umum penunjang acara'
+          realDescription
         ];
       })
     : [
