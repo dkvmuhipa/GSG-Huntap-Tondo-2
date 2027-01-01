@@ -4,6 +4,7 @@ import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../li
 import { getLocalDateISO } from '../lib/dateUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 import { DEFAULT_ADMIN_WA_PHONE } from '../lib/whatsapp';
+import { drawOfficialLetterhead } from './pdfLetterhead';
 
 export interface ETicketPdfParams {
   bookingRefCode: string;
@@ -50,33 +51,19 @@ export async function downloadBookingETicketPdf(params: ETicketPdfParams): Promi
   const pageWidth = doc.internal.pageSize.width;
   const margin = 15;
 
-  doc.setFillColor(30, 64, 175);
-  doc.rect(0, 0, pageWidth, 42, 'F');
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.text('BUKTI PENGAJUAN SEWA GEDUNG (E-TICKET)', margin, 18);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(226, 232, 240);
-  doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2 - KOTA PALU', margin, 25);
-  doc.setFontSize(8);
-  doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`, margin, 33);
-
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(pageWidth - margin - 52, 10, 52, 22, 3, 3, 'F');
-  doc.setTextColor(100, 116, 139);
-  doc.setFontSize(7);
-  doc.setFont('helvetica', 'bold');
-  doc.text('KODE REFERENSI', pageWidth - margin - 26, 16, { align: 'center' });
-  doc.setTextColor(30, 64, 175);
-  doc.setFontSize(11);
-  doc.text(`#${bookingRefCode}`, pageWidth - margin - 26, 26, { align: 'center' });
+  const letterheadBottomY = drawOfficialLetterhead(doc, {
+    margin,
+    config: { contactPhone },
+    docTitle: 'BUKTI PENGAJUAN SEWA GEDUNG (E-TICKET)',
+    docSubtitle: `Dicetak: ${new Date().toLocaleString('id-ID')}`,
+    rightBadge: {
+      label: 'KODE REFERENSI',
+      value: `#${bookingRefCode}`,
+    },
+  });
 
   autoTable(doc, {
-    startY: 52,
+    startY: Math.max(52, letterheadBottomY + 4),
     margin: { left: margin, right: margin },
     head: [['Informasi Permohonan Sewa', 'Detail Tercatat']],
     body: [

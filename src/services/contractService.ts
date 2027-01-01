@@ -8,6 +8,7 @@ import { getBookingPaymentSummary, MIN_DP_PERCENT } from '../lib/paymentUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 import { DEFAULT_ADMIN_WA_PHONE } from '../lib/whatsapp';
 import { DEFAULT_CONTACT_EMAIL } from '../lib/brand';
+import { drawOfficialLetterhead } from './pdfLetterhead';
 
 export interface ReceiptInventoryItemConfig {
   label: string;
@@ -289,49 +290,23 @@ export const buildContractDoc = async (booking: BookingData): Promise<{ doc: jsP
   const pageWidth = doc.internal.pageSize.width;
   const margin = 20;
 
-  // --- HEADER AREA ---
-  doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-  doc.rect(0, 0, pageWidth, 45, 'F');
-  
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  const titleLines = doc.splitTextToSize('SURAT PERJANJIAN SEWA-MENYEWA FASILITAS GEDUNG', 110);
-  doc.text(titleLines, margin, 14);
-  
-  const contactAddress =
-    config?.contactAddress?.trim() ||
-    'Komp. Huntap Tondo 2, Kel. Tondo, Kec. Mantikulore, Kota Palu';
-  const contactEmail = config?.contactEmail?.trim() || DEFAULT_CONTACT_EMAIL;
-  const contactPhone = config?.contactPhone?.trim() || DEFAULT_ADMIN_WA_PHONE;
-
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(226, 232, 240);
-  const subTitle1 = doc.splitTextToSize('GEDUNG SERBAGUNA HUNTAP TONDO 2 - KOTA PALU', 110);
-  doc.text(subTitle1, margin, 24);
-  const subTitle2 = doc.splitTextToSize(contactAddress, 110);
-  doc.text(subTitle2, margin, 29);
-  const subTitle3 = doc.splitTextToSize(`Email: ${contactEmail} | WhatsApp: ${contactPhone}`, 110);
-  doc.text(subTitle3, margin, 34);
-
-  // Digital Validation Box
-  doc.setDrawColor(255, 255, 255, 0.4);
-  doc.setFillColor(255, 255, 255, 0.1);
-  doc.roundedRect(pageWidth - margin - 52, 11, 52, 24, 2, 2, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(8.5);
-  doc.text('VERIFIKASI INTEGRITAS', pageWidth - margin - 47, 16);
-  doc.setFontSize(7);
-  doc.text(`REG-ID: ${booking.id.substring(0, 8).toUpperCase()}`, pageWidth - margin - 47, 21);
-  doc.text(`TGL: ${formatWitaDate(booking.startDate, { day: 'numeric', month: 'numeric', year: 'numeric' })}`, pageWidth - margin - 47, 25);
-  doc.text(`STATUS: ${booking.status.toUpperCase()}`, pageWidth - margin - 47, 29);
+  // --- OFFICIAL LETTERHEAD (KOP SURAT) ---
+  const letterheadBottomY = drawOfficialLetterhead(doc, {
+    margin,
+    config,
+    docTitle: 'SURAT PERJANJIAN SEWA-MENYEWA FASILITAS GEDUNG',
+    docSubtitle: `REG-ID: ${booking.id.substring(0, 8).toUpperCase()}  |  STATUS: ${booking.status.toUpperCase()}`,
+    rightBadge: {
+      label: 'TANGGAL ACARA',
+      value: formatWitaDate(booking.startDate, { day: 'numeric', month: 'short', year: 'numeric' }),
+    },
+  });
 
   // --- DOCUMENT BODY ---
   doc.setTextColor(darkSlate[0], darkSlate[1], darkSlate[2]);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text('SURAT KESEPAKATAN & PERJANJIAN KERJASAMA SEWA', pageWidth / 2, 57, { align: 'center' });
+  doc.text('SURAT KESEPAKATAN & PERJANJIAN KERJASAMA SEWA', pageWidth / 2, Math.max(57, letterheadBottomY + 4), { align: 'center' });
   
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');

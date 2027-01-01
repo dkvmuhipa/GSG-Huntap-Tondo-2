@@ -4,6 +4,7 @@ import { getTransparentPNG } from '../lib/cloudinary';
 import { getLocalDateISO, formatWitaDate, formatWitaDateTime, formatWitaTodayLong } from '../lib/dateUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 import type { HandoverReport } from '../components/admin/booking/HandoverChecklistModal';
+import { drawOfficialLetterhead } from './pdfLetterhead';
 
 async function loadPhotoAsDataUrl(url: string): Promise<{ dataUrl: string; format: 'JPEG' | 'PNG' } | null> {
   try {
@@ -43,25 +44,21 @@ export async function buildHandoverReportDoc(
   const muted: [number, number, number] = [71, 85, 105];
   const border: [number, number, number] = [203, 213, 225];
 
-  // Header bar
-  doc.setFillColor(primary[0], primary[1], primary[2]);
-  doc.rect(0, 0, pageWidth, 34, 'F');
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text('BERITA ACARA SERAH TERIMA & CEK GEDUNG (H+1)', margin, 14);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(219, 234, 254);
-  doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2 — KOTA PALU, SULAWESI TENGAH', margin, 21);
-  doc.setFontSize(8);
+  // Official Letterhead (Kop Surat)
   const refCode = booking.bookingCode || (booking.id ? String(booking.id).slice(0, 8).toUpperCase() : 'H1');
-  doc.text(`No. Registrasi: #${refCode}  |  Dicetak: ${formatWitaDateTime(new Date(), 'long')}`, margin, 28);
+  const letterheadBottomY = drawOfficialLetterhead(doc, {
+    margin,
+    config,
+    docTitle: 'BERITA ACARA SERAH TERIMA & CEK GEDUNG (H+1)',
+    docSubtitle: `Dicetak: ${formatWitaDateTime(new Date(), 'long')}`,
+    rightBadge: {
+      label: 'NO. REGISTRASI',
+      value: `#${refCode}`,
+    },
+  });
 
   // Booking info summary
-  let curY = 42;
+  let curY = Math.max(46, letterheadBottomY + 4);
   doc.setTextColor(ink[0], ink[1], ink[2]);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);

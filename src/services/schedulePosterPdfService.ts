@@ -4,6 +4,7 @@ import { getLocalDateISO, parseLocalDate } from '../lib/dateUtils';
 import { generateVerificationQRDataURL } from '../lib/qrcode';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 import { DEFAULT_ADMIN_WA_PHONE } from '../lib/whatsapp';
+import { drawOfficialLetterhead } from './pdfLetterhead';
 
 export async function buildMonthlySchedulePosterDoc(
   monthDate: Date,
@@ -31,53 +32,38 @@ export async function buildMonthlySchedulePosterDoc(
   const pageHeight = doc.internal.pageSize.height;
   const margin = 15;
 
-  // Navy Header Banner
-  doc.setFillColor(30, 64, 175);
-  doc.rect(0, 0, pageWidth, 46, 'F');
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.text('JADWAL KEGIATAN RESMI', margin, 17);
-
-  doc.setFontSize(11);
-  doc.setTextColor(226, 232, 240);
-  doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2 — KOTA PALU', margin, 25);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.text(`Dicetak untuk Papan Pengumuman Warga • ${getLocalDateISO()}`, margin, 36);
-
-  // Month Badge on Right
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(pageWidth - margin - 54, 10, 54, 24, 3, 3, 'F');
-  doc.setTextColor(100, 116, 139);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('PERIODE JADWAL', pageWidth - margin - 27, 17, { align: 'center' });
-  doc.setTextColor(30, 64, 175);
-  doc.setFontSize(11);
-  doc.text(monthTitle, pageWidth - margin - 27, 27, { align: 'center' });
+  // Official Letterhead (Kop Surat)
+  const letterheadBottomY = drawOfficialLetterhead(doc, {
+    margin,
+    config,
+    docTitle: 'JADWAL KEGIATAN RESMI BULANAN',
+    docSubtitle: `Papan Pengumuman Warga | Dicetak: ${getLocalDateISO()}`,
+    rightBadge: {
+      label: 'PERIODE JADWAL',
+      value: monthTitle,
+    },
+  });
 
   // Summary Info Strip
   const adminPhone = config?.contactPhone || DEFAULT_ADMIN_WA_PHONE;
   const contactHours = config?.contactHours || 'Setiap Hari, 08:00 - 22:00 WITA';
 
+  const summaryStripY = Math.max(53, letterheadBottomY + 2);
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(margin, 53, pageWidth - margin * 2, 16, 2.5, 2.5, 'FD');
+  doc.roundedRect(margin, summaryStripY, pageWidth - margin * 2, 16, 2.5, 2.5, 'FD');
 
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.text(`Total Agenda Terjadwal: ${confirmedEvents.length} Kegiatan`, margin + 4, 60);
+  doc.text(`Total Agenda Terjadwal: ${confirmedEvents.length} Kegiatan`, margin + 4, summaryStripY + 7);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
   doc.text(
     `Layanan Informasi & Reservasi: WhatsApp Admin ${adminPhone} (${contactHours})`,
     margin + 4,
-    65.5
+    summaryStripY + 12.5
   );
 
   // Events Table
@@ -118,7 +104,7 @@ export async function buildMonthlySchedulePosterDoc(
         ];
 
   autoTable(doc, {
-    startY: 75,
+    startY: summaryStripY + 22,
     margin: { left: margin, right: margin, bottom: 52 },
     head: [['No', 'Hari & Tanggal', 'Jam (WITA)', 'Nama Acara / Kegiatan', 'Penyelenggara / Paket']],
     body: tableRows,

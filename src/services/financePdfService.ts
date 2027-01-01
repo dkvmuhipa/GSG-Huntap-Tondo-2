@@ -8,6 +8,7 @@ import { getLocalDateISO, formatWitaDate, formatWitaDateTime, formatWitaTodayLon
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 import { displayCategory } from '../lib/financeUtils';
 import { DEFAULT_CONTACT_EMAIL } from '../lib/brand';
+import { drawOfficialLetterhead, drawRunningLetterhead } from './pdfLetterhead';
 export { displayCategory };
 
 export interface BuildFinanceReportParams {
@@ -480,77 +481,52 @@ export const buildFinanceReportDoc = async (
   const pageHeight = doc.internal.pageSize.height;
 
   // --- PDF GENERATION CORE ---
+  let page1ContentStartY = 62;
   const drawHeader = (pageNumber: number) => {
     const isFirst = pageNumber === 1;
-    const headerHeight = isFirst ? 45 : 25;
 
-    // Header background
-    doc.setFillColor(30, 64, 175); // primary blue
-    doc.rect(0, 0, pageWidth, headerHeight, 'F');
-    
-    doc.setTextColor(255, 255, 255);
-    
     if (isFirst) {
-      // Full Header (Page 1)
-      doc.setFontSize(14);
-      doc.setFont('helvetica', 'bold');
-      doc.text('LAPORAN MANAJEMEN KEUANGAN', margin, 18);
-      doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2', margin, 26);
-      
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(226, 232, 240);
-      doc.text('KOTA PALU, SULAWESI TENGAH', margin, 33);
-
+      let periodSubtitle = 'SEMUA PERIODE TERCATAT';
       if (filterMode === 'monthly' && activeMonth !== 'all') {
         const [year, month] = activeMonth.split('-');
         const mDate = new Date(parseInt(year), parseInt(month) - 1);
         const monthName = mDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(255, 255, 255);
-        doc.text(`PERIODE: ${monthName.toUpperCase()}`, margin, 40);
+        periodSubtitle = `PERIODE: ${monthName.toUpperCase()}`;
       } else if (filterMode === 'annual') {
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(255, 255, 255);
-        doc.text(`PERIODE: TAHUN ${activeYear}`, margin, 40);
+        periodSubtitle = `PERIODE: TAHUN ${activeYear}`;
       } else if (filterMode === 'custom') {
         const startLabel = customStartDate ? formatWitaDate(customStartDate, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Awal';
         const endLabel = customEndDate ? formatWitaDate(customEndDate, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sekarang';
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(255, 255, 255);
-        doc.text(`PERIODE: ${startLabel.toUpperCase()} S.D. ${endLabel.toUpperCase()}`, margin, 40);
+        periodSubtitle = `PERIODE: ${startLabel.toUpperCase()} S.D. ${endLabel.toUpperCase()}`;
       }
 
-      // Metadata Right (Page 1 Only)
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(8);
-      doc.text('INFORMASI LAPORAN:', pageWidth - margin, 18, { align: 'right' });
-      doc.setFontSize(7);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(226, 232, 240);
-      doc.text(`Waktu Cetak: ${generationDate}`, pageWidth - margin, 24, { align: 'right' });
-      
       const roleMap: Record<string, string> = {
         owner: 'Pengelola', admin: 'Administrator', editor: 'Editor', bendahara: 'Bendahara', finance: 'Admin Keuangan'
       };
       const currentRole = adminProfile?.role ? (roleMap[adminProfile.role] || adminProfile.role) : '';
-      const authorName = config?.reportAuthorName || 
-                        (adminProfile?.displayName ? `${adminProfile.displayName}${currentRole ? ` (${currentRole})` : ''}` : null) || 
+      const authorName = config?.reportAuthorName ||
+                        (adminProfile?.displayName ? `${adminProfile.displayName}${currentRole ? ` (${currentRole})` : ''}` : null) ||
                         auth.currentUser?.displayName || 'Administrator';
-      doc.text(`Oleh: ${authorName}`, pageWidth - margin, 32, { align: 'right' });
+
+      const bottomY = drawOfficialLetterhead(doc, {
+        margin,
+        config,
+        docTitle: 'LAPORAN MANAJEMEN KEUANGAN',
+        docSubtitle: periodSubtitle,
+        metaLines: [
+          'Dokumen Internal Pengurus',
+          `Waktu Cetak: ${generationDate}`,
+          `Oleh: ${authorName}`,
+        ],
+      });
+      page1ContentStartY = bottomY + 5;
     } else {
-      // Minimal Header (Page 2+)
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'bold');
-      doc.text('LAPORAN KEUANGAN - GEDUNG SERBAGUNA HUNTAP TONDO 2', margin, 12);
-      
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(226, 232, 240);
-      doc.text(`Halaman ${pageNumber} | Dicetak: ${generationDate}`, margin, 18);
+      drawRunningLetterhead(doc, {
+        margin,
+        title: 'LAPORAN MANAJEMEN KEUANGAN',
+        subtitle: 'Gedung Serbaguna Huntap Tondo 2 - Kota Palu',
+        rightText: `Halaman ${pageNumber} | ${generationDate}`,
+      });
     }
   };
 
@@ -614,7 +590,7 @@ export const buildFinanceReportDoc = async (
   doc.setTextColor(30, 64, 175);
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');
-  doc.text(section1Title, margin, 62);
+  doc.text(section1Title, margin, page1ContentStartY);
 
   // Actual share of the remaining balance (not initial allocation rate, since expenses deduct from Operasional)
   const canShowShare = periodTotalBalance > 0 && periodOps >= 0 && periodDevFund >= 0;
@@ -622,7 +598,7 @@ export const buildFinanceReportDoc = async (
   const devSharePct = canShowShare && opsSharePct !== null ? 100 - opsSharePct : null;
 
   autoTable(doc, {
-    startY: 68,
+    startY: page1ContentStartY + 5,
     margin: { left: margin, right: margin, bottom: 20 },
     head: [['Pembagian dari Total Uang Gedung', 'Porsi Aktual', 'Jumlah Saldo']],
     body: [

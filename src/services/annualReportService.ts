@@ -6,6 +6,7 @@ import { terbilang } from './contractService';
 import { getLocalDateISO } from '../lib/dateUtils';
 import { displayCategory, countAnnualEvents } from '../lib/financeUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
+import { drawOfficialLetterhead, drawRunningLetterhead } from './pdfLetterhead';
 
 export interface AnnualReportOptions {
   year: string;
@@ -155,52 +156,25 @@ export async function buildAnnualReportDoc({
   // PAGE 1: EXECUTIVE DASHBOARD & 12-MONTH TABLE
   // ==========================================
 
-  // --- HEADER BANNER ---
-  doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.rect(0, 0, pageWidth, 45, 'F');
-
-  // Decorative Accent Bar
-  doc.setFillColor(245, 158, 11); // Amber gold accent
-  doc.rect(0, 44, pageWidth, 1.2, 'F');
-
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.text('LAPORAN TUTUP BUKU TAHUNAN', margin, 15);
-
-  doc.setFontSize(9);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(226, 232, 240);
-  doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2', margin, 22);
-  
-  doc.setFontSize(8.2);
-  doc.setTextColor(254, 240, 138); // Yellow 200
-  doc.setFont('helvetica', 'bold');
-  doc.text(`TAHUN ANGGARAN: ${year} (1 JANUARI - 31 DESEMBER ${year})`, margin, 30);
-
-  doc.setFontSize(7.2);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(226, 232, 240);
-  doc.text('Kota Palu, Sulawesi Tengah | Dokumen Resmi Terverifikasi Sistem', margin, 37);
-
-  // Right Header Metadata (clearly separated from left column)
-  doc.setTextColor(255, 255, 255);
-  doc.setFontSize(7.2);
-  doc.setFont('helvetica', 'bold');
-  doc.text('INFORMASI TUTUP BUKU', pageWidth - margin, 15, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.8);
-  doc.setTextColor(226, 232, 240);
-  doc.text(`Diterbitkan: ${generationDate}`, pageWidth - margin, 21.5, { align: 'right' });
-  
-  const authorName = config?.reportAuthorName || 
-                    (adminProfile?.displayName ? `${adminProfile.displayName}` : null) || 
+  // --- OFFICIAL LETTERHEAD (KOP SURAT) ---
+  const authorName = config?.reportAuthorName ||
+                    (adminProfile?.displayName ? `${adminProfile.displayName}` : null) ||
                     'Pengurus & Bendahara GSG';
-  doc.text(`Disusun Oleh: ${authorName}`, pageWidth - margin, 27.5, { align: 'right' });
-  doc.text(`Ref: TB-${year}-${new Date().getTime().toString().slice(-6)}`, pageWidth - margin, 33.5, { align: 'right' });
+  const refCode = `TB-${year}-${new Date().getTime().toString().slice(-6)}`;
+  const letterheadBottomY = drawOfficialLetterhead(doc, {
+    margin,
+    config,
+    docTitle: 'LAPORAN TUTUP BUKU TAHUNAN',
+    docSubtitle: `TAHUN ANGGARAN ${year}  (1 JANUARI - 31 DESEMBER ${year})`,
+    metaLines: [
+      `No. Ref: ${refCode}`,
+      `Diterbitkan: ${generationDate}`,
+      `Disusun Oleh: ${authorName}`,
+    ],
+  });
 
   // --- SECTION 1: VISUAL MATH EQUATION (3 MAIN CARDS: MASUK - KELUAR = SISA) ---
-  const startCardY = 51;
+  const startCardY = Math.max(50, letterheadBottomY + 1);
   const opGap = 7; // room for "−" and "=" operators between cards
   const cardWidth = (contentWidth - (2 * opGap)) / 3; // 3 equal cards (~56mm each)
   const cardHeight = 22;
@@ -410,22 +384,16 @@ export async function buildAnnualReportDoc({
   // ==========================================
   doc.addPage();
 
-  // Minimal Page 2 Header
-  doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.rect(0, 0, pageWidth, 20, 'F');
-  
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.text(`LAPORAN PERTANGGUNGJAWABAN TUTUP BUKU TAHUN ${year} (BAGIAN II)`, margin, 11);
-  doc.setFontSize(7.5);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(226, 232, 240);
-  doc.text('Rincian Pengeluaran, Sisa Uang Akhir Tahun & Tanda Tangan Pengurus', margin, 16);
-  doc.text(`Halaman 2 dari 2`, pageWidth - margin, 14, { align: 'right' });
+  // Running Header on Page 2
+  const page2HeaderBottomY = drawRunningLetterhead(doc, {
+    margin,
+    title: `LAPORAN TUTUP BUKU TAHUN ${year}  (BAGIAN II)`,
+    subtitle: 'Rincian Pengeluaran, Sisa Uang Akhir Tahun & Pengesahan Pengurus',
+    rightText: 'Halaman 2 dari 2',
+  });
 
   // --- SECTION 4: EXPENSE CATEGORY COMPOSITION ---
-  const expStartY = 28;
+  const expStartY = Math.max(27, page2HeaderBottomY + 4);
   doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);

@@ -25,6 +25,7 @@ import { getLocalDateISO, getLocalMonthKey, formatWitaDate } from '../lib/dateUt
 import { displayCategory } from '../lib/financeUtils';
 import { sanitizeCsvCell } from '../lib/csvUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
+import { drawOfficialLetterhead, drawRunningLetterhead } from '../services/pdfLetterhead';
 
 export default function TransparencyDashboard() {
 
@@ -130,66 +131,41 @@ export default function TransparencyDashboard() {
     const pageWidth = doc.internal.pageSize.width;
 
     // --- PDF GENERATION CORE ---
+    let page1ContentStartY = 62;
     const drawHeader = (pageNumber: number) => {
       const isFirst = pageNumber === 1;
-      const headerHeight = isFirst ? 45 : 25;
 
-      // Header background
-      doc.setFillColor(30, 64, 175); // primary blue
-      doc.rect(0, 0, pageWidth, headerHeight, 'F');
-      
-      doc.setTextColor(255, 255, 255);
-      
       if (isFirst) {
-        // Full Header (Page 1)
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'normal');
-        doc.text('LAPORAN TRANSPARANSI KEUANGAN', margin, 18);
-        
-        doc.setFontSize(14);
-        doc.setFont('helvetica', 'bold');
-        doc.text('GEDUNG SERBAGUNA HUNTAP TONDO 2', margin, 26);
-        
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(226, 232, 240); // slate-200 color
-        doc.text('KOTA PALU, SULAWESI TENGAH', margin, 33);
-
+        let periodSubtitle = 'SEMUA PERIODE TERCATAT';
         if (filterMode === 'monthly' && activeMonth !== 'all') {
           const [year, month] = activeMonth.split('-');
           const mDate = new Date(parseInt(year), parseInt(month) - 1);
           const monthName = mDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-          doc.setFontSize(10);
-          doc.setFont('helvetica', 'bold');
-          doc.setTextColor(255, 255, 255);
-          doc.text(`PERIODE: ${monthName.toUpperCase()}`, margin, 40);
+          periodSubtitle = `PERIODE: ${monthName.toUpperCase()}`;
         } else if (filterMode === 'annual') {
-          doc.setFontSize(10);
-          doc.setFont('helvetica', 'bold');
-          doc.setTextColor(255, 255, 255);
-          doc.text(`PERIODE: TAHUN ${activeYear}`, margin, 40);
+          periodSubtitle = `PERIODE: TAHUN ${activeYear}`;
         }
-
-        // Metadata Right (Page 1)
-        doc.setFontSize(8);
-        doc.setTextColor(255, 255, 255);
-        doc.text('DATA TRANSPARANSI PUBLIK', pageWidth - margin, 18, { align: 'right' });
-        doc.setFontSize(8);
-        doc.setTextColor(226, 232, 240);
-        doc.text(`Waktu Cetak: ${generationDate}`, pageWidth - margin, 24, { align: 'right' });
-        
         const currentAuthor = config?.reportAuthorName || auth.currentUser?.displayName || 'Administrator Keuangan';
-        doc.text(`Oleh: ${currentAuthor}`, pageWidth - margin, 30, { align: 'right' });
+
+        const bottomY = drawOfficialLetterhead(doc, {
+          margin,
+          config,
+          docTitle: 'LAPORAN TRANSPARANSI KEUANGAN WARGA',
+          docSubtitle: periodSubtitle,
+          metaLines: [
+            'Data Transparansi Publik',
+            `Waktu Cetak: ${generationDate}`,
+            `Oleh: ${currentAuthor}`,
+          ],
+        });
+        page1ContentStartY = bottomY + 5;
       } else {
-        // Minimal Header (Page 2+)
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'bold');
-        doc.text('LAPORAN TRANSPARANSI - GEDUNG SERBAGUNA HUNTAP TONDO 2', margin, 12);
-        
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(226, 232, 240);
-        doc.text(`Halaman ${pageNumber} | Dicetak: ${generationDate}`, margin, 18);
+        drawRunningLetterhead(doc, {
+          margin,
+          title: 'LAPORAN TRANSPARANSI KEUANGAN',
+          subtitle: 'Gedung Serbaguna Huntap Tondo 2 - Kota Palu',
+          rightText: `Halaman ${pageNumber} | ${generationDate}`,
+        });
       }
     };
 
@@ -247,10 +223,10 @@ export default function TransparencyDashboard() {
       section1Title = `I. RINGKASAN POSISI KEUANGAN (PER AKHIR TAHUN ${activeYear})`;
       totalLabel = `TOTAL UANG PER AKHIR TAHUN ${activeYear}`;
     }
-    doc.text(section1Title, margin, 62);
+    doc.text(section1Title, margin, page1ContentStartY);
 
     autoTable(doc, {
-      startY: 65,
+      startY: page1ContentStartY + 4,
       margin: { left: margin, right: margin, bottom: 20 },
       head: [['Pembagian dari Total Uang Gedung', 'Jumlah Saldo']],
       body: [
