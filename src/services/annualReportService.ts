@@ -313,17 +313,30 @@ export async function buildAnnualReportDoc({
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
   doc.text('I. CATATAN UANG MASUK & KELUAR PER BULAN', margin, tableTitleY);
 
+  const formatSignedRp = (val: number): string => {
+    const rounded = Math.round(val);
+    if (rounded === 0) return '-';
+    return rounded > 0
+      ? `+ Rp ${rounded.toLocaleString('id-ID')}`
+      : `- Rp ${Math.abs(rounded).toLocaleString('id-ID')}`;
+  };
+
+  const formatMaybeZeroRp = (val: number): string => {
+    const rounded = Math.round(val);
+    return rounded === 0 ? '-' : `Rp ${rounded.toLocaleString('id-ID')}`;
+  };
+
   const tableBody = monthlyBreakdown.map(item => [
     item.monthNumber,
     item.monthName,
     item.eventsCount > 0 ? `${item.eventsCount} Acara` : '-',
-    `Rp ${Math.round(item.income).toLocaleString('id-ID')}`,
-    `Rp ${Math.round(item.expense).toLocaleString('id-ID')}`,
+    formatMaybeZeroRp(item.income),
+    formatMaybeZeroRp(item.expense),
     {
-      content: `Rp ${Math.round(item.net).toLocaleString('id-ID')}`,
+      content: formatSignedRp(item.net),
       styles: {
         textColor: item.net > 0 ? emeraldGreen : item.net < 0 ? roseRed : slateMuted,
-        fontStyle: 'bold'
+        fontStyle: item.net === 0 ? 'normal' : 'bold'
       }
     },
     `Rp ${Math.round(item.balance).toLocaleString('id-ID')}`
@@ -335,14 +348,14 @@ export async function buildAnnualReportDoc({
     { content: `${totalYearEvents} Acara`, styles: { fontStyle: 'bold', halign: 'center', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
     { content: `Rp ${Math.round(totalIncome).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
     { content: `Rp ${Math.round(totalExpense).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
-    { content: `Rp ${Math.round(netCashflow).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
+    { content: formatSignedRp(netCashflow), styles: { fontStyle: 'bold', halign: 'right', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
     { content: `Rp ${Math.round(endingBalance).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [30, 64, 175], textColor: [255, 255, 255] } }
   ] as any);
 
   autoTable(doc, {
     startY: tableTitleY + 4,
     margin: { left: margin, right: margin },
-    head: [['No', 'Bulan', 'Jumlah Acara', 'Uang Masuk (Rp)', 'Uang Keluar (Rp)', 'Selisih', 'Total Sisa Uang']],
+    head: [['No', 'Bulan', 'Jumlah Acara', 'Uang Masuk (Rp)', 'Uang Keluar (Rp)', 'Masuk - Keluar', 'Total Sisa Uang']],
     body: tableBody as any,
     headStyles: {
       fillColor: [15, 23, 42],
