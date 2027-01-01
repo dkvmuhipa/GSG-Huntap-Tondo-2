@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import { DEFAULT_CONTACT_EMAIL, OFFICIAL_LEGAL_NAME } from '../lib/brand';
+import { BRAND_NAME, DEFAULT_CONTACT_EMAIL, OFFICIAL_LEGAL_NAME } from '../lib/brand';
 import { DEFAULT_ADMIN_WA_PHONE } from '../lib/whatsapp';
 
 export const DEFAULT_OFFICIAL_ADDRESS =
@@ -58,9 +58,10 @@ export interface OfficialLetterheadOptions {
 }
 
 /**
- * Renders a crisp, ink-friendly official Indonesian letterhead (Kop Surat) with
- * brand emblem, dynamic contact info from `config`, double-rule divider, and
- * an optional document title band. Returns the Y coordinate directly below it.
+ * Renders a crisp, modern split 2-column official letterhead (Kop Surat):
+ * full-width brand top bar, left emblem + legal identity + values line,
+ * right-aligned contact block from `config`, clean horizontal rule, and an
+ * optional document title strip. Returns the Y coordinate directly below it.
  */
 export function drawOfficialLetterhead(
   doc: jsPDF,
@@ -74,60 +75,83 @@ export function drawOfficialLetterhead(
   const address = String(config?.contactAddress || '').trim() || DEFAULT_OFFICIAL_ADDRESS;
   const phone = String(config?.contactPhone || '').trim() || DEFAULT_ADMIN_WA_PHONE;
   const email = String(config?.contactEmail || '').trim() || DEFAULT_CONTACT_EMAIL;
-  const tagline = options.tagline || 'PENGELOLA FASILITAS BERSAMA WARGA HUNTAP TONDO 2';
+  const tagline = options.tagline || 'TERBUKA   |   AMANAH   |   BERSAMA';
 
-  // Subtle top page bar (thin royal blue + gold sliver)
+  // Full-width crisp top accent bar (matches modern editorial letterhead)
   doc.setFillColor(ROYAL_BLUE[0], ROYAL_BLUE[1], ROYAL_BLUE[2]);
   doc.rect(0, 0, pageWidth, 2.2, 'F');
-  doc.setFillColor(AMBER_ACCENT[0], AMBER_ACCENT[1], AMBER_ACCENT[2]);
-  doc.rect(0, 2.2, pageWidth, 0.5, 'F');
 
-  // Logo mark
-  const logoSize = 16;
-  const logoY = 8.2;
+  // --- LEFT COLUMN: Emblem + Official Wordmark + Values + Services ---
+  const logoSize = 11;
+  const logoY = 8.4;
   drawBrandLogoMark(doc, margin, logoY, logoSize);
 
-  // Institution text block beside logo
-  const textX = margin + logoSize + 4.5;
-  const textMaxW = contentWidth - logoSize - 4.5;
+  const wordX = margin + logoSize + 3.2;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.8);
+  doc.setTextColor(NAVY_DARK[0], NAVY_DARK[1], NAVY_DARK[2]);
+  doc.text('GEDUNG SERBAGUNA', wordX, 12.6);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.8);
-  doc.setTextColor(SLATE_MUTED[0], SLATE_MUTED[1], SLATE_MUTED[2]);
-  doc.text(tagline.toUpperCase(), textX, 11.4, { maxWidth: textMaxW });
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13.2);
+  doc.setFontSize(10.8);
   doc.setTextColor(ROYAL_BLUE[0], ROYAL_BLUE[1], ROYAL_BLUE[2]);
-  doc.text(OFFICIAL_LEGAL_NAME.toUpperCase(), textX, 17.0, { maxWidth: textMaxW });
+  doc.text('HUNTAP TONDO 2', wordX, 17.0);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  doc.setFontSize(5.9);
   doc.setTextColor(SLATE_MUTED[0], SLATE_MUTED[1], SLATE_MUTED[2]);
-  const addrLines = doc.splitTextToSize(address, textMaxW) as string[];
-  const addrToShow = addrLines.slice(0, 2);
-  doc.text(addrToShow, textX, 21.3);
+  doc.text('FASILITAS BERSAMA WARGA  -  KOTA PALU', wordX, 20.1);
 
-  const contactY = 21.3 + addrToShow.length * 3.4 + 0.5;
-  doc.setFontSize(7.2);
+  // Values line in brand accent color
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.6);
+  doc.setTextColor(ROYAL_BLUE[0], ROYAL_BLUE[1], ROYAL_BLUE[2]);
+  doc.text(tagline.toUpperCase(), margin, 24.4);
+
+  // Quiet services line
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.4);
+  doc.setTextColor(SLATE_MUTED[0], SLATE_MUTED[1], SLATE_MUTED[2]);
+  doc.text('Jadwal  |  Reservasi  |  Transparansi Kas  |  Fasilitas Warga', margin, 27.9);
+
+  // --- RIGHT COLUMN: Right-aligned Contact Block ---
+  const rightX = pageWidth - margin;
+  const rightMaxW = 76;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
   doc.setTextColor(NAVY_DARK[0], NAVY_DARK[1], NAVY_DARK[2]);
-  doc.text(
-    `Telp/WA: ${phone}   |   Email: ${email}   |   Web: ${DEFAULT_PORTAL_HOST}`,
-    textX,
-    contactY,
-    { maxWidth: textMaxW }
-  );
+  doc.text(BRAND_NAME.toUpperCase(), rightX, 11.4, { align: 'right', maxWidth: rightMaxW });
 
-  // Classic double-rule official divider
-  const ruleY = Math.max(logoY + logoSize + 2.8, contactY + 3.0);
-  doc.setDrawColor(ROYAL_BLUE[0], ROYAL_BLUE[1], ROYAL_BLUE[2]);
-  doc.setLineWidth(0.85);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.9);
+  doc.setTextColor(SLATE_MUTED[0], SLATE_MUTED[1], SLATE_MUTED[2]);
+  const addrLines = (doc.splitTextToSize(address, rightMaxW) as string[]).slice(0, 2);
+  let rY = 15.2;
+  addrLines.forEach((line) => {
+    doc.text(line, rightX, rY, { align: 'right' });
+    rY += 3.3;
+  });
+
+  doc.setFontSize(6.7);
+  doc.setTextColor(SLATE_MUTED[0], SLATE_MUTED[1], SLATE_MUTED[2]);
+  doc.text(`WA: ${phone}  |  ${email}`, rightX, rY + 0.1, { align: 'right', maxWidth: rightMaxW });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.1);
+  doc.setTextColor(ROYAL_BLUE[0], ROYAL_BLUE[1], ROYAL_BLUE[2]);
+  doc.text(DEFAULT_PORTAL_HOST, rightX, rY + 3.6, { align: 'right' });
+
+  // Clean horizontal divider rule (sleek dark bar with royal-blue accent start)
+  const ruleY = Math.max(30.8, rY + 6.4);
+  doc.setDrawColor(NAVY_DARK[0], NAVY_DARK[1], NAVY_DARK[2]);
+  doc.setLineWidth(0.65);
   doc.line(margin, ruleY, pageWidth - margin, ruleY);
-  doc.setDrawColor(SLATE_LIGHT[0], SLATE_LIGHT[1], SLATE_LIGHT[2]);
-  doc.setLineWidth(0.25);
-  doc.line(margin, ruleY + 1.15, pageWidth - margin, ruleY + 1.15);
+  doc.setDrawColor(ROYAL_BLUE[0], ROYAL_BLUE[1], ROYAL_BLUE[2]);
+  doc.setLineWidth(0.65);
+  doc.line(margin, ruleY, margin + contentWidth * 0.28, ruleY);
 
-  let bottomY = ruleY + 4.0;
+  let bottomY = ruleY + 3.5;
 
   // Optional crisp document title strip below the official letterhead
   const hasStrip =
