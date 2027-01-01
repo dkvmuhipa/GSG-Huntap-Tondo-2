@@ -23,9 +23,12 @@ export async function generateVerificationQRDataURL(text: string): Promise<strin
 /**
  * Builds the absolute verification URL that the QR Code points to.
  */
-export function getDocumentVerificationUrl(id: string, type: 'receipt' | 'booking' | 'contract' = 'receipt'): string {
+export function getDocumentVerificationUrl(
+  id: string,
+  type: 'receipt' | 'booking' | 'contract' | 'annual_report' = 'receipt'
+): string {
   const origin = typeof window !== 'undefined' && window.location.origin
     ? window.location.origin
-    : 'https://gsg-huntap-tondo-2.web.app';
+    : 'https://gsght2.vercel.app';
   return `${origin}/verifikasi?id=${encodeURIComponent(id)}&type=${encodeURIComponent(type)}`;
 }

@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { formatWitaDateTime } from '../lib/dateUtils';
+import { BRAND_NAME, OFFICIAL_LEGAL_NAME } from '../lib/brand';
 import { 
   ShieldCheck, 
   ShieldAlert, 
@@ -43,6 +44,53 @@ export default function DocumentVerification() {
     const cleanId = targetId.trim();
 
     try {
+      // 0. Handle Annual Closing Report QR codes (works for both new & already-printed QR codes)
+      const annualMatch = cleanId.match(/^TUTUP_BUKU_(\d{4})$/i);
+      const isAnnualLookup = Boolean(annualMatch) || (preferredType === 'annual_report' && /^\d{4}$/.test(cleanId));
+      if (isAnnualLookup) {
+        const year = annualMatch ? annualMatch[1] : cleanId;
+        const txSnap = await getDocs(collection(db, 'transactions'));
+        const allTxs = txSnap.docs.map(d => ({ id: d.id, ...d.data() })) as any[];
+        const yearTxs = allTxs.filter(t => t.date && String(t.date).startsWith(year));
+        const upToYearEnd = allTxs.filter(t => t.date && String(t.date) <= `${year}-12-31`);
+
+        if (yearTxs.length > 0 || upToYearEnd.length > 0) {
+          const initialBalance = allTxs
+            .filter(t => t.date && String(t.date) < `${year}-01-01`)
+            .reduce((acc, curr) => {
+              if (curr.type === 'income') return acc + (Number(curr.amount) || 0);
+              if (curr.type === 'expense') return acc - Math.abs(Number(curr.amount) || 0);
+              return acc;
+            }, 0);
+          const totalIncome = yearTxs
+            .filter(t => t.type === 'income')
+            .reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+          const totalExpense = yearTxs
+            .filter(t => t.type === 'expense')
+            .reduce((acc, curr) => acc + Math.abs(Number(curr.amount) || 0), 0);
+          const netCashflow = totalIncome - totalExpense;
+          const endingBalance = initialBalance + netCashflow;
+          const devFund = upToYearEnd.reduce((acc, curr) => acc + (Number(curr.devFund) || 0), 0);
+          const opsFund = upToYearEnd.reduce((acc, curr) => acc + (Number(curr.ops) || 0), 0);
+
+          setDocData({
+            id: `TUTUP_BUKU_${year}`,
+            year,
+            initialBalance,
+            totalIncome,
+            totalExpense,
+            netCashflow,
+            endingBalance,
+            devFund,
+            opsFund,
+            txCount: yearTxs.length,
+          });
+          setDocType('annual_report');
+          setIsLoading(false);
+          return;
+        }
+      }
+
       // 1. Try checking 'bookings' collection
       if (!preferredType || preferredType === 'booking' || preferredType === 'contract') {
         const bookingRef = doc(db, 'bookings', cleanId);
@@ -141,13 +189,15 @@ export default function DocumentVerification() {
       {/* Top Navbar */}
       <header className="bg-white border-b border-gray-100 py-4 px-6 sm:px-12 sticky top-0 z-30 shadow-sm">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 bg-primary/10 text-primary rounded-2xl flex items-center justify-center font-black group-hover:scale-105 transition-transform">
-              <Building2 className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-base sm:text-lg font-black text-gray-900 leading-tight">GSG Huntap Tondo 2</h1>
-              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Sistem Verifikasi Dokumen Resmi</p>
+          <Link to="/" className="flex items-center gap-3 group min-w-0">
+            <img
+              src="/logo.svg"
+              alt={BRAND_NAME}
+              className="w-10 h-10 rounded-xl shrink-0 group-hover:scale-105 transition-transform"
+            />
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-black text-gray-900 leading-tight truncate">{BRAND_NAME}</h1>
+              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider truncate">Verifikasi Dokumen Resmi</p>
             </div>
           </Link>
 
@@ -168,7 +218,7 @@ export default function DocumentVerification() {
           <div className="bg-white rounded-[2.5rem] p-10 shadow-xl border border-gray-100 text-center space-y-4">
             <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto" />
             <h2 className="text-xl font-black text-gray-900">Memeriksa Keaslian Dokumen...</h2>
-            <p className="text-xs text-gray-400">Menghubungkan ke pangkalan data resmi GSG Huntap Tondo 2</p>
+            <p className="text-xs text-gray-400">Menghubungkan ke pangkalan data resmi {OFFICIAL_LEGAL_NAME}</p>
           </div>
         ) : docData ? (
           <div className="bg-white rounded-[2.5rem] shadow-2xl border border-emerald-100 overflow-hidden relative">
@@ -187,6 +237,102 @@ export default function DocumentVerification() {
             </div>
 
             {/* Document Details Body */}
+            {docType === 'annual_report' ? (
+              <div className="p-6 sm:p-10 space-y-5">
+                <div className="grid grid-cols-2 gap-4 pb-5 border-b border-gray-100 text-left">
+                  <div>
+                    <p className="text-[10px] font-black uppercase text-gray-400 tracking-wider">Jenis Dokumen</p>
+                    <p className="text-sm font-black text-gray-900 mt-0.5">
+                      Laporan Tutup Buku {docData.year}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black uppercase text-gray-400 tracking-wider">Nomor Dokumen</p>
+                    <p className="text-sm font-black text-[#1E40AF] mt-0.5 font-mono">
+                      {docData.id}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Visual Math Summary: Masuk − Keluar = Sisa */}
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5 sm:gap-2">
+                  <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-emerald-700">Uang Masuk</p>
+                    <p className="text-base font-black text-emerald-700 font-mono tabular-nums mt-0.5">
+                      Rp {Math.round(docData.totalIncome).toLocaleString('id-ID')}
+                    </p>
+                  </div>
+                  <span className="text-center text-sm font-black text-slate-400 leading-none">−</span>
+                  <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-rose-700">Uang Keluar</p>
+                    <p className="text-base font-black text-rose-700 font-mono tabular-nums mt-0.5">
+                      Rp {Math.round(docData.totalExpense).toLocaleString('id-ID')}
+                    </p>
+                  </div>
+                  <span className="text-center text-sm font-black text-slate-400 leading-none">=</span>
+                  <div className={`p-3.5 rounded-2xl text-white ${docData.netCashflow >= 0 ? 'bg-[#1E40AF]' : 'bg-rose-600'}`}>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-blue-100">
+                      {docData.netCashflow >= 0 ? 'Sisa Tahun Ini' : 'Kekurangan'}
+                    </p>
+                    <p className="text-base font-black font-mono tabular-nums mt-0.5">
+                      Rp {Math.round(docData.netCashflow).toLocaleString('id-ID')}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Connected 2-pocket breakdown (no percentages) */}
+                {(() => {
+                  const pocketTotal = docData.devFund + docData.opsFund;
+                  const canBar = pocketTotal > 0 && docData.devFund >= 0 && docData.opsFund >= 0;
+                  const devW = canBar ? (docData.devFund / pocketTotal) * 100 : 0;
+                  return (
+                    <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2.5">
+                      <p className="text-xs font-bold text-[#1E40AF]">
+                        Sisa Uang per 31 Des {docData.year}: Rp {Math.round(docData.endingBalance).toLocaleString('id-ID')}
+                      </p>
+                      {canBar && (
+                        <div className="w-full h-3 rounded-full overflow-hidden bg-blue-200 flex">
+                          <div className="h-full bg-[#1E40AF]" style={{ width: `${devW}%` }} />
+                          <div className="h-full bg-[#93C5FD]" style={{ width: `${100 - devW}%` }} />
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold tabular-nums">
+                        <div className="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-blue-100">
+                          <span className="flex items-center gap-1.5 text-slate-700">
+                            <span className="w-2.5 h-2.5 rounded-xs bg-[#1E40AF]" />
+                            Tabungan Gedung
+                          </span>
+                          <span className="font-black text-[#1E40AF]">Rp {Math.round(docData.devFund).toLocaleString('id-ID')}</span>
+                        </div>
+                        <div className="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-blue-100">
+                          <span className="flex items-center gap-1.5 text-slate-700">
+                            <span className="w-2.5 h-2.5 rounded-xs bg-[#93C5FD]" />
+                            Uang Operasional
+                          </span>
+                          <span className="font-black text-slate-800">Rp {Math.round(docData.opsFund).toLocaleString('id-ID')}</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div className="p-4 bg-emerald-50/70 border border-emerald-100 rounded-2xl flex items-start gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-emerald-800 leading-relaxed font-medium">
+                    Angka di atas dihitung langsung secara real-time dari {docData.txCount} transaksi pada buku kas terbuka {OFFICIAL_LEGAL_NAME}.
+                  </p>
+                </div>
+
+                <Link
+                  to="/transparansi"
+                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#1E40AF] hover:bg-[#1D3A8A] text-white text-xs font-bold transition-colors"
+                >
+                  <Receipt className="w-4 h-4" />
+                  <span>Lihat Buku Kas Lengkap</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            ) : (
             <div className="p-6 sm:p-10 space-y-6">
               <div className="grid grid-cols-2 gap-4 pb-6 border-b border-gray-100 text-left">
                 <div>
@@ -212,7 +358,7 @@ export default function DocumentVerification() {
                     <span className="text-xs font-bold text-gray-500">Nama Penerima / Pemesan:</span>
                   </div>
                   <span className="text-xs sm:text-sm font-black text-gray-900 text-right">
-                    {docData.customerName || docData.source || 'Warga GSG'}
+                    {docData.customerName || docData.source || `Warga ${BRAND_NAME}`}
                   </span>
                 </div>
 
@@ -293,6 +439,7 @@ export default function DocumentVerification() {
                 </p>
               </div>
             </div>
+            )}
           </div>
         ) : isSearched ? (
           <div className="bg-white rounded-[2.5rem] p-10 shadow-xl border border-rose-100 text-center space-y-4">
@@ -301,7 +448,7 @@ export default function DocumentVerification() {
             </div>
             <h2 className="text-2xl font-black text-gray-900">Dokumen Tidak Ditemukan</h2>
             <p className="text-xs sm:text-sm text-gray-500 leading-relaxed max-w-md mx-auto">
-              Nomor dokumen atau ID registrasi <span className="font-mono font-bold text-rose-600">{searchId}</span> tidak ditemukan pada pangkalan data resmi GSG Huntap Tondo 2.
+              Nomor dokumen atau ID registrasi <span className="font-mono font-bold text-rose-600">{searchId}</span> tidak ditemukan pada pangkalan data resmi {OFFICIAL_LEGAL_NAME}.
             </p>
             <div className="pt-2">
               <button 

@@ -642,7 +642,7 @@ export async function buildAnnualReportDoc({
 
   // Center QR Code for Verification
   try {
-    const qrUrl = getDocumentVerificationUrl(`TUTUP_BUKU_${year}`, 'receipt');
+    const qrUrl = getDocumentVerificationUrl(`TUTUP_BUKU_${year}`, 'annual_report');
     const qrImg = await generateVerificationQRDataURL(qrUrl);
     const qrX = (pageWidth / 2) - 8;
     const qrY = sigY + 5;

@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, limit, query, where } from 'firebase/
 import { db } from '../lib/firebase';
 import { getGlobalConfig, PROFESSIONAL_SIGN_CODE_REGEX, submitTenantContractSignature } from '../lib/db';
 import { parseLocalDate, formatWitaDateTime } from '../lib/dateUtils';
+import { BRAND_NAME } from '../lib/brand';
 import { generateContract, resolveReceiptTemplate, resolveContractClauses } from '../services/contractService';
 import SignaturePad from '../components/ui/SignaturePad';
 import {
@@ -281,12 +282,14 @@ export default function ContractSignPage() {
       <header className="bg-[#FCFCFD] border-b border-[#E5E7EB]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 bg-[#1E40AF] rounded-lg flex items-center justify-center shrink-0">
-              <Building2 className="w-5 h-5 text-white" strokeWidth={1.75} />
-            </div>
+            <img
+              src="/logo.svg"
+              alt={BRAND_NAME}
+              className="w-9 h-9 rounded-lg shrink-0"
+            />
             <div className="min-w-0">
               <p className="text-sm sm:text-base font-bold text-[#1E293B] truncate leading-tight">
-                GSG Huntap Tondo 2
+                {BRAND_NAME}
               </p>
               <p className="text-[11px] text-[#64748B] truncate">
                 Penandatanganan Elektronik Perjanjian Sewa
