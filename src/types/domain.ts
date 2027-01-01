@@ -29,6 +29,7 @@ export interface TransactionRecord {
   addedByName?: string;
   addedByRole?: string;
   bookingId?: string;
+  countAsEvent?: boolean;
   createdAt?: unknown;
   [key: string]: any;
 }

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { useAppStore } from '../../../store/useAppStore';
+import { countAnnualEvents } from '../../../lib/financeUtils';
 
 interface AnnualClosingModalProps {
   isOpen: boolean;
@@ -63,13 +64,7 @@ export default function AnnualClosingModal({
   // Quick summary for selected year
   const yearSummary = useMemo(() => {
     const yearTxs = transactions.filter(t => t.date && t.date.startsWith(selectedYear));
-    const validStatuses = ['approved', 'dp_paid', 'confirmed', 'completed'];
-    const yearBookings = bookings.filter(b =>
-      !b.isBlackout &&
-      b.startDate &&
-      b.startDate.startsWith(selectedYear) &&
-      validStatuses.includes(b.status)
-    );
+    const { totalEvents: eventsCount } = countAnnualEvents(selectedYear, bookings, transactions);
 
     const income = yearTxs
       .filter(t => t.type === 'income')
@@ -84,7 +79,7 @@ export default function AnnualClosingModal({
     const opsGrowth = yearTxs.reduce((acc, curr) => acc + (Number(curr.ops) || 0), 0);
 
     return {
-      eventsCount: yearBookings.length,
+      eventsCount,
       income,
       expense,
       net,

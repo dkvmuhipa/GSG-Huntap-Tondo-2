@@ -246,3 +246,107 @@ export function buildWhatsAppFinanceSummary(input: WhatsAppFinanceSummaryInput):
   lines.push(``, `_Dikirim dari Dashboard Pengurus GSG Huntap Tondo 2_`);
   return lines.join('\n');
 }
+
+export const VALID_EVENT_STATUSES = ['approved', 'dp_paid', 'confirmed', 'completed'] as const;
+
+export interface AnnualEventCounts {
+  totalEvents: number;
+  byMonth: number[]; // index 0 = Januari, index 11 = Desember
+}
+
+function normalizeEventKeyName(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/\b(dp|uang muka|panjar|pelunasan|lunas|sisa|sewa|gedung|paket|serbaguna|pembayaran|bayar|cicilan|tahap\s*\d+)\b/gi, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function isRentIncomeTx(tx: any): boolean {
+  if (!tx || tx.type !== 'income') return false;
+  const cat = String(tx.category || '').toLowerCase();
+  const src = String(tx.source || '');
+  return cat === 'sewa' || /\bsewa\b/i.test(src);
+}
+
+/**
+ * Counts events for a given year from both valid bookings and unlinked manual
+ * rent income transactions (deduplicating DP/pelunasan & matching bookings).
+ * Prioritizes `tx.eventDate` over `tx.date` for month placement and respects
+ * explicit `tx.countAsEvent === false`.
+ */
+export function countAnnualEvents(
+  year: string,
+  bookings: any[],
+  transactions: any[]
+): AnnualEventCounts {
+  const byMonth = Array(12).fill(0) as number[];
+  const bookingKeys = new Set<string>();
+  const bookingDates = new Set<string>();
+
+  for (const b of bookings || []) {
+    if (b?.isBlackout || !b?.startDate || !VALID_EVENT_STATUSES.includes(b.status)) continue;
+    const startStr = String(b.startDate);
+    if (!startStr.startsWith(year)) continue;
+    const monthIdx = parseInt(startStr.slice(5, 7), 10) - 1;
+    if (monthIdx >= 0 && monthIdx < 12) {
+      byMonth[monthIdx] += 1;
+    }
+    const d = startStr.slice(0, 10);
+    bookingDates.add(d);
+    const normCustomer = normalizeEventKeyName(b.customerName || '');
+    const normPurpose = normalizeEventKeyName(b.purpose || '');
+    if (normCustomer) bookingKeys.add(`${d}|${normCustomer}`);
+    if (normPurpose) bookingKeys.add(`${d}|${normPurpose}`);
+  }
+
+  const seenManualKeys = new Set<string>();
+
+  for (const t of transactions || []) {
+    if (!isRentIncomeTx(t)) continue;
+    if (t.countAsEvent === false) continue;
+    if (t.bookingId && String(t.bookingId).trim() !== '') continue;
+
+    const refDateRaw = String(t.eventDate || t.date || '').trim();
+    if (!refDateRaw.startsWith(year)) continue;
+    const refDate = refDateRaw.slice(0, 10);
+    const monthIdx = parseInt(refDate.slice(5, 7), 10) - 1;
+    if (monthIdx < 0 || monthIdx >= 12) continue;
+
+    const normSrc = normalizeEventKeyName(t.source || '');
+
+    // Explicitly flagged as a separate event by admin
+    if (t.countAsEvent === true) {
+      const explicitKey = `explicit|${t.id || `${refDate}|${normSrc}`}`;
+      if (!seenManualKeys.has(explicitKey)) {
+        seenManualKeys.add(explicitKey);
+        byMonth[monthIdx] += 1;
+      }
+      continue;
+    }
+
+    // Legacy / auto-detected: skip if a valid booking already exists on same date & matching name/purpose
+    if (bookingDates.has(refDate) && normSrc) {
+      let matchesBooking = false;
+      for (const bk of bookingKeys) {
+        if (!bk.startsWith(`${refDate}|`)) continue;
+        const bkName = bk.slice(refDate.length + 1);
+        if (bkName && (normSrc.includes(bkName) || bkName.includes(normSrc))) {
+          matchesBooking = true;
+          break;
+        }
+      }
+      if (matchesBooking) continue;
+    }
+
+    // Deduplicate DP + pelunasan entries sharing same date & normalized source
+    const manualKey = normSrc ? `${refDate}|${normSrc}` : `id|${t.id || refDate}`;
+    if (seenManualKeys.has(manualKey)) continue;
+    seenManualKeys.add(manualKey);
+    byMonth[monthIdx] += 1;
+  }
+
+  const totalEvents = byMonth.reduce((sum, n) => sum + n, 0);
+  return { totalEvents, byMonth };
+}

@@ -344,6 +344,24 @@ export default function TransactionFormModal({
                   ✨ Disarankan: {autoSuggestedFromKeyword.categoryName} <span className="text-slate-400 font-normal font-mono text-[9px]">({autoSuggestedFromKeyword.keyword})</span>
                 </span>
               )}
+              {formData.type === 'income' &&
+                formData.category === 'sewa' &&
+                !(editingId && allTransactions.find((t: any) => t.id === editingId)?.bookingId) && (
+                  <label className="mt-2 flex items-start gap-2 rounded-xl bg-blue-50/70 border border-blue-200/80 px-3 py-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={formData.countAsEvent !== false}
+                      onChange={(e) => setFormData({ ...formData, countAsEvent: e.target.checked })}
+                      className="mt-0.5 w-3.5 h-3.5 rounded accent-[#1E40AF] shrink-0 cursor-pointer"
+                    />
+                    <span className="text-[11px] font-semibold text-slate-700 leading-snug">
+                      Hitung sebagai 1 acara di laporan tahunan
+                      <span className="block text-[10px] font-normal text-slate-500">
+                        Hapus centang jika ini hanya cicilan/pelunasan dari acara yang sudah dicatat.
+                      </span>
+                    </span>
+                  </label>
+                )}
             </div>
             {formData.category === 'umum' && (
               <motion.div

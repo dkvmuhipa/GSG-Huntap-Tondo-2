@@ -30,6 +30,7 @@ import {
   getPendingReceivables,
   parseRupiahInput,
   buildWhatsAppFinanceSummary,
+  countAnnualEvents,
 } from '../src/lib/financeUtils';
 import { buildBackupPayload } from '../src/lib/backupUtils';
 import { buildPdfFilename } from '../src/lib/filenameUtils';
@@ -273,6 +274,37 @@ assert.equal(
   generateUniqueReceiptNo('2026-12-30', [{ id: '1', receiptNo: 'KW/2026/12/001' }], '1'),
   'KW/2026/12/001'
 );
+
+// 11. Annual event counting (bookings + unlinked manual rent, deduplicated)
+const eventCounts = countAnnualEvents(
+  '2026',
+  [
+    { id: 'b1', startDate: '2026-05-10', status: 'completed', customerName: 'Pak Budi', purpose: 'Akikah' },
+    { id: 'b2', startDate: '2026-05-20', status: 'approved', isBlackout: true, customerName: 'Tutup', purpose: 'Renovasi' },
+    { id: 'b3', startDate: '2026-12-05', status: 'confirmed', customerName: 'Ibu Sari', purpose: 'Resepsi' },
+    { id: 'b4', startDate: '2026-07-01', status: 'cancelled', customerName: 'Pak Ali', purpose: 'Rapat' },
+  ],
+  [
+    // Linked booking tx -> must NOT double-count
+    { id: 't1', type: 'income', category: 'sewa', date: '2026-05-02', eventDate: '2026-05-10', bookingId: 'b1', source: 'Sewa: Akikah (Pak Budi)' },
+    // Unlinked manual DP + pelunasan for same eventDate + source -> counts as 1 (April)
+    { id: 't2', type: 'income', category: 'sewa', date: '2026-04-01', eventDate: '2026-04-15', source: 'DP Sewa Ibu Rina' },
+    { id: 't3', type: 'income', category: 'sewa', date: '2026-04-10', eventDate: '2026-04-15', source: 'Pelunasan Sewa Ibu Rina' },
+    // Unlinked manual matching existing booking date + name -> must NOT double-count
+    { id: 't4', type: 'income', category: 'sewa', date: '2026-12-01', eventDate: '2026-12-05', source: 'Sewa Ibu Sari' },
+    // Unlinked manual explicitly excluded -> must NOT count
+    { id: 't5', type: 'income', category: 'sewa', date: '2026-11-05', source: 'Pelunasan Sewa Lain', countAsEvent: false },
+    // Unlinked manual explicitly counted -> counts as 1 (November)
+    { id: 't6', type: 'income', category: 'sewa', date: '2026-11-12', source: 'Sewa Aula Pak Dedi', countAsEvent: true },
+    // Donation / non-rent -> must NOT count
+    { id: 't7', type: 'income', category: 'iuran', date: '2026-06-05', source: 'Donasi Warga' },
+  ]
+);
+assert.equal(eventCounts.byMonth[3], 1); // April (DP+pelunasan collapsed to 1)
+assert.equal(eventCounts.byMonth[4], 1); // May (b1 only, blackout excluded, t1 skipped)
+assert.equal(eventCounts.byMonth[10], 1); // November (t6 only, t5 excluded)
+assert.equal(eventCounts.byMonth[11], 1); // December (b3 only, t4 deduplicated)
+assert.equal(eventCounts.totalEvents, 4);
 
 async function runAsyncChecks() {
   const schedId = await getPublicScheduleDocId('booking-123456');

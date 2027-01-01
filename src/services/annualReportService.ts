@@ -4,7 +4,7 @@ import { getTransparentPNG } from '../lib/cloudinary';
 import { generateVerificationQRDataURL, getDocumentVerificationUrl } from '../lib/qrcode';
 import { terbilang } from './contractService';
 import { getLocalDateISO } from '../lib/dateUtils';
-import { displayCategory } from '../lib/financeUtils';
+import { displayCategory, countAnnualEvents } from '../lib/financeUtils';
 import { buildPdfFilename, applyPdfMetadata } from '../lib/filenameUtils';
 
 export interface AnnualReportOptions {
@@ -46,13 +46,11 @@ export async function buildAnnualReportDoc({
   const borderLight: [number, number, number] = [226, 232, 240]; // Slate 200
 
   // --- DATA CALCULATIONS ---
-  const VALID_EVENT_STATUSES = ['approved', 'dp_paid', 'confirmed', 'completed'];
   const yearTxs = transactions.filter(t => t.date && t.date.startsWith(year));
-  const yearBookings = bookings.filter(b =>
-    !b.isBlackout &&
-    b.startDate &&
-    b.startDate.startsWith(year) &&
-    VALID_EVENT_STATUSES.includes(b.status)
+  const { totalEvents: totalYearEvents, byMonth: eventsByMonth } = countAnnualEvents(
+    year,
+    bookings,
+    transactions
   );
 
   // Initial balance before 1st January of `year`
@@ -98,13 +96,10 @@ export async function buildAnnualReportDoc({
     const monthIndexStr = String(idx + 1).padStart(2, '0');
     const monthKey = `${year}-${monthIndexStr}`;
 
-    const mEvents = yearBookings.filter(b => b.startDate.startsWith(monthKey)).length;
+    const mEvents = eventsByMonth[idx] || 0;
     const mIncome = yearTxs
       .filter(t => t.date.startsWith(monthKey) && t.type === 'income')
       .reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
-    const mRentIncomeCount = yearTxs.filter(
-      t => t.date.startsWith(monthKey) && t.type === 'income' && (t.category === 'sewa' || /sewa/i.test(String(t.source || '')))
-    ).length;
     const mExpense = yearTxs
       .filter(t => t.date.startsWith(monthKey) && t.type === 'expense')
       .reduce((acc, c) => acc + Math.abs(Number(c.amount) || 0), 0);
@@ -120,7 +115,6 @@ export async function buildAnnualReportDoc({
       monthNumber: idx + 1,
       monthName: mName,
       eventsCount: mEvents,
-      hasUnlinkedRentIncome: mEvents === 0 && mRentIncomeCount > 0,
       income: mIncome,
       expense: mExpense,
       net: mNet,
@@ -128,10 +122,8 @@ export async function buildAnnualReportDoc({
     };
   });
 
-  const unlinkedRentMonthsCount = monthlyBreakdown.filter(m => m.hasUnlinkedRentIncome).length;
-
-  if (maxMonthEvents <= 0 && yearBookings.length > 0) {
-    busiestMonthName = `${yearBookings.length} Total Acara`;
+  if (maxMonthEvents <= 0 && totalYearEvents > 0) {
+    busiestMonthName = `${totalYearEvents} Total Acara`;
   }
 
   // Expense Categories — single source of truth via displayCategory() + real transaction notes
@@ -217,7 +209,7 @@ export async function buildAnnualReportDoc({
     {
       title: 'UANG MASUK',
       value: `Rp ${Math.round(totalIncome).toLocaleString('id-ID')}`,
-      subtitle: `${yearBookings.length} acara sewa & donasi`,
+      subtitle: `${totalYearEvents} acara sewa & donasi`,
       color: emeraldGreen
     },
     {
@@ -339,7 +331,7 @@ export async function buildAnnualReportDoc({
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
   const avgMonthlyIncome = Math.round(totalIncome / 12);
-  const highlightText = `Ringkasan ${year}:  ${yearBookings.length} Acara (data booking)   |   Bulan Teramai: ${busiestMonthName}   |   Rata-rata Masuk: Rp ${avgMonthlyIncome.toLocaleString('id-ID')}/bln   |   Uang Awal: Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`;
+  const highlightText = `Ringkasan ${year}:  ${totalYearEvents} Acara   |   Bulan Teramai: ${busiestMonthName}   |   Rata-rata Masuk: Rp ${avgMonthlyIncome.toLocaleString('id-ID')}/bln   |   Uang Awal: Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`;
   doc.text(highlightText, margin + 3.5, cursorY);
 
   // --- SECTION 3: 12-MONTH RECAPITULATION TABLE ---
@@ -352,7 +344,7 @@ export async function buildAnnualReportDoc({
   const tableBody = monthlyBreakdown.map(item => [
     item.monthNumber,
     item.monthName,
-    item.eventsCount > 0 ? `${item.eventsCount} Acara` : (item.hasUnlinkedRentIncome ? 'Manual*' : '-'),
+    item.eventsCount > 0 ? `${item.eventsCount} Acara` : '-',
     `Rp ${Math.round(item.income).toLocaleString('id-ID')}`,
     `Rp ${Math.round(item.expense).toLocaleString('id-ID')}`,
     {
@@ -368,7 +360,7 @@ export async function buildAnnualReportDoc({
   // Total Summary Row (colSpan: 2 prevents vertical wrapping of "TOTAL")
   tableBody.push([
     { content: `TOTAL ${year}`, colSpan: 2, styles: { fontStyle: 'bold', halign: 'left', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
-    { content: `${yearBookings.length} Acara`, styles: { fontStyle: 'bold', halign: 'center', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
+    { content: `${totalYearEvents} Acara`, styles: { fontStyle: 'bold', halign: 'center', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
     { content: `Rp ${Math.round(totalIncome).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
     { content: `Rp ${Math.round(totalExpense).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
     { content: `Rp ${Math.round(netCashflow).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [30, 64, 175], textColor: [255, 255, 255] } },
@@ -406,19 +398,6 @@ export async function buildAnnualReportDoc({
     },
     theme: 'grid'
   });
-
-  if (unlinkedRentMonthsCount > 0) {
-    const noteY = (doc as any).lastAutoTable.finalY + 5;
-    doc.setFontSize(6.6);
-    doc.setFont('helvetica', 'italic');
-    doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-    doc.text(
-      `* Manual: ada uang masuk sewa yang dicatat langsung di buku kas (bukan dari data booking / atau acara berlangsung di bulan berbeda).`,
-      margin,
-      noteY,
-      { maxWidth: contentWidth }
-    );
-  }
 
   // Footer on Page 1
   doc.setFontSize(7);

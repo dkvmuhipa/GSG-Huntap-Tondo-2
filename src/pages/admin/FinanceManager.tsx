@@ -203,7 +203,8 @@ export default function FinanceManager() {
     receiptNo: '',
     organizerType: 'Perorangan / Keluarga',
     organizerName: '',
-    recurringId: ''
+    recurringId: '',
+    countAsEvent: true
   });
 
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -553,7 +554,8 @@ export default function FinanceManager() {
       receiptNo: tx.receiptNo || generateUniqueReceiptNo(tx.date, allTransactions),
       organizerType: tx.organizerType || 'Perorangan / Keluarga',
       organizerName: tx.organizerName || '',
-      recurringId: tx.recurringId || ''
+      recurringId: tx.recurringId || '',
+      countAsEvent: tx.countAsEvent !== false
     });
     setIsReceiptNoManuallyEdited(!!tx.receiptNo);
     setReceiptFile(null);
@@ -827,12 +829,15 @@ export default function FinanceManager() {
       }
 
       if (editingId) {
-        const { category, customCategory, recurringId, ...rest } = formData;
+        const { category, customCategory, recurringId, countAsEvent, ...rest } = formData;
         const finalCategory = category === 'umum' && customCategory.trim() ? customCategory : category;
+        const existingTx = allTransactions.find((t: any) => t.id === editingId);
+        const includeCountAsEvent = formData.type === 'income' && finalCategory === 'sewa' && !existingTx?.bookingId;
 
         await updateTransaction(editingId, {
           ...rest,
           ...(recurringId ? { recurringId } : {}),
+          ...(includeCountAsEvent ? { countAsEvent: countAsEvent !== false } : {}),
           category: finalCategory,
           receiptUrl: finalReceiptUrl,
           amount: finalAmount,
@@ -840,12 +845,14 @@ export default function FinanceManager() {
           ops
         });
       } else {
-        const { category, customCategory, recurringId, ...rest } = formData;
+        const { category, customCategory, recurringId, countAsEvent, ...rest } = formData;
         const finalCategory = category === 'umum' && customCategory.trim() ? customCategory : category;
+        const includeCountAsEvent = formData.type === 'income' && finalCategory === 'sewa';
 
         await addTransaction({
           ...rest,
           ...(recurringId ? { recurringId } : {}),
+          ...(includeCountAsEvent ? { countAsEvent: countAsEvent !== false } : {}),
           category: finalCategory,
           receiptUrl: finalReceiptUrl,
           amount: finalAmount,
@@ -880,7 +887,8 @@ export default function FinanceManager() {
         receiptNo: '',
         organizerType: 'Perorangan / Keluarga',
         organizerName: '',
-        recurringId: ''
+        recurringId: '',
+        countAsEvent: true
       });
       setIsReceiptNoManuallyEdited(false);
       setReceiptFile(null);
@@ -1085,7 +1093,8 @@ export default function FinanceManager() {
                   receiptNo: generateUniqueReceiptNo(initialDate, allTransactions),
                   organizerType: 'Perorangan / Keluarga',
                   organizerName: '',
-                  recurringId: ''
+                  recurringId: '',
+                  countAsEvent: true
                 });
                 setIsReceiptNoManuallyEdited(false);
                 setIsModalOpen(true);
@@ -1384,7 +1393,8 @@ export default function FinanceManager() {
               receiptNo: generateUniqueReceiptNo(initialDate, allTransactions),
               organizerType: 'Perorangan / Keluarga',
               organizerName: '',
-              recurringId: template.id
+              recurringId: template.id,
+              countAsEvent: true
             });
             setIsReceiptNoManuallyEdited(false);
             setReceiptFile(null);
@@ -1465,7 +1475,8 @@ export default function FinanceManager() {
             receiptNo: '',
             organizerType: 'Perorangan / Keluarga',
             organizerName: '',
-            recurringId: ''
+            recurringId: '',
+            countAsEvent: true
           });
           setIsReceiptNoManuallyEdited(false);
           setReceiptFile(null);
@@ -1570,7 +1581,8 @@ export default function FinanceManager() {
             receiptNo: generateUniqueReceiptNo(initialDate, allTransactions),
             organizerType: 'Lainnya',
             organizerName: 'Bank / Rekonsiliasi',
-            recurringId: ''
+            recurringId: '',
+            countAsEvent: true
           });
           setIsReceiptNoManuallyEdited(false);
           setReceiptFile(null);
