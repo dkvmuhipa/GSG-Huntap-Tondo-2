@@ -242,8 +242,6 @@ export async function buildAnnualReportDoc({
   // --- SECTION 2: CONNECTED 2-COLOR PROPORTIONAL BAR (1 UANG = 2 KANTONG) ---
   const stripY = startCardY + cardHeight + 3.5;
   const canDrawPocketBar = pocketSum > 0 && allTimeDevFund >= 0 && allTimeOps >= 0;
-  const devSharePct = canDrawPocketBar ? Math.round((allTimeDevFund / pocketSum) * 100) : 0;
-  const opsSharePct = canDrawPocketBar ? 100 - devSharePct : 0;
   const stripH = canDrawPocketBar ? 26 : 19.5;
 
   doc.setFillColor(239, 246, 255); // Blue-50
@@ -282,11 +280,11 @@ export async function buildAnnualReportDoc({
     doc.setFontSize(7.1);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-    doc.text(`Tabungan Gedung (disimpan, ${devSharePct}%): Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}`, barX + 3.8, cursorY);
+    doc.text(`Tabungan Gedung (disimpan): Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}`, barX + 3.8, cursorY);
 
     doc.setFillColor(147, 197, 253);
     doc.rect(barX + 86, cursorY - 2.3, 2.5, 2.5, 'F');
-    doc.text(`Uang Operasional (dipakai, ${opsSharePct}%): Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`, barX + 89.8, cursorY);
+    doc.text(`Uang Operasional (dipakai): Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`, barX + 89.8, cursorY);
     cursorY += 5.4;
   } else {
     doc.setFontSize(7.3);
@@ -516,14 +514,14 @@ export async function buildAnnualReportDoc({
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(canDrawPocketBar ? `1. Tabungan Gedung (${devSharePct}%)` : `1. Tabungan Gedung (disimpan)`, rightBoxX, cardBoxY + 14);
+  doc.text(`1. Tabungan Gedung (disimpan)`, rightBoxX, cardBoxY + 14);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
   doc.text(`Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}`, rightValX, cardBoxY + 14, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(canDrawPocketBar ? `2. Uang Operasional (${opsSharePct}%)` : `2. Uang Operasional (dipakai)`, rightBoxX, cardBoxY + 20);
+  doc.text(`2. Uang Operasional (dipakai)`, rightBoxX, cardBoxY + 20);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
   doc.text(`Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`, rightValX, cardBoxY + 20, { align: 'right' });

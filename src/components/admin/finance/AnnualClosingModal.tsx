@@ -243,7 +243,7 @@ export default function AnnualClosingModal({
                       <div className="flex items-center justify-between gap-2 bg-white/80 px-2.5 py-1.5 rounded-lg border border-blue-100">
                         <span className="flex items-center gap-1.5 text-slate-700 font-semibold min-w-0">
                           <span className="w-2.5 h-2.5 rounded-xs bg-[#1E40AF] shrink-0" />
-                          <span className="truncate">Tabungan Gedung {canDrawBar ? `(${tabunganPct}%)` : ''}</span>
+                          <span className="truncate">Tabungan Gedung (disimpan)</span>
                         </span>
                         <span className="font-black text-[#1E40AF] shrink-0">
                           Rp {Math.round(yearSummary.savingGrowth).toLocaleString('id-ID')}
@@ -252,7 +252,7 @@ export default function AnnualClosingModal({
                       <div className="flex items-center justify-between gap-2 bg-white/80 px-2.5 py-1.5 rounded-lg border border-blue-100">
                         <span className="flex items-center gap-1.5 text-slate-700 font-semibold min-w-0">
                           <span className="w-2.5 h-2.5 rounded-xs bg-[#93C5FD] shrink-0" />
-                          <span className="truncate">Uang Operasional {canDrawBar ? `(${opsPct}%)` : ''}</span>
+                          <span className="truncate">Uang Operasional (dipakai)</span>
                         </span>
                         <span className={`font-black shrink-0 ${yearSummary.opsGrowth < 0 ? 'text-rose-600' : 'text-slate-800'}`}>
                           Rp {Math.round(yearSummary.opsGrowth).toLocaleString('id-ID')}

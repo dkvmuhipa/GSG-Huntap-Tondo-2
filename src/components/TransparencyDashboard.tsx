@@ -672,11 +672,11 @@ export default function TransparencyDashboard() {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium text-[#374151]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#1E40AF]" />
-                  Tabungan Gedung ({devSharePct}%)
+                  Tabungan Gedung (Disimpan)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#93C5FD]" />
-                  Uang Operasional ({opsSharePct}%)
+                  Uang Operasional (Siap Pakai)
                 </span>
               </div>
             </div>

@@ -592,26 +592,26 @@ export const buildFinanceReportDoc = async (
   doc.setFont('helvetica', 'bold');
   doc.text(section1Title, margin, page1ContentStartY);
 
-  // Actual share of the remaining balance (not initial allocation rate, since expenses deduct from Operasional)
+  // Clean 2-column summary table (no confusing percentage labels next to remaining balances)
   const canShowShare = periodTotalBalance > 0 && periodOps >= 0 && periodDevFund >= 0;
-  const opsSharePct = canShowShare ? Math.round((periodOps / periodTotalBalance) * 100) : null;
-  const devSharePct = canShowShare && opsSharePct !== null ? 100 - opsSharePct : null;
 
   autoTable(doc, {
     startY: page1ContentStartY + 5,
     margin: { left: margin, right: margin, bottom: 20 },
-    head: [['Pembagian dari Total Uang Gedung', 'Porsi Aktual', 'Jumlah Saldo']],
+    head: [['Pembagian dari Total Uang Gedung', 'Jumlah Saldo']],
     body: [
-      ['Tabungan Gedung (Disimpan)', devSharePct !== null ? `${devSharePct}%` : '-', `Rp ${Math.floor(periodDevFund).toLocaleString('id-ID')}`],
-      ['Uang Operasional (Siap Pakai)', opsSharePct !== null ? `${opsSharePct}%` : '-', `Rp ${Math.floor(periodOps).toLocaleString('id-ID')}`],
-      [{ content: totalLabel, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } }, { content: canShowShare ? '100%' : '-', styles: { fontStyle: 'bold', halign: 'center', fillColor: [30, 64, 175], textColor: 255 } }, { content: `Rp ${Math.floor(periodTotalBalance).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } }]
+      ['Tabungan Gedung (Disimpan)', `Rp ${Math.floor(periodDevFund).toLocaleString('id-ID')}`],
+      ['Uang Operasional (Siap Pakai)', `Rp ${Math.floor(periodOps).toLocaleString('id-ID')}`],
+      [
+        { content: totalLabel, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } },
+        { content: `Rp ${Math.floor(periodTotalBalance).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } },
+      ],
     ],
     headStyles: { fillColor: [71, 85, 105], textColor: 255, fontSize: 10, halign: 'center', fontStyle: 'bold' },
-    styles: { fontSize: 10, cellPadding: 5 } ,
+    styles: { fontSize: 10, cellPadding: 5 },
     columnStyles: {
       0: { cellWidth: 'auto' },
-      1: { cellWidth: 30, halign: 'center' },
-      2: { cellWidth: 50, halign: 'right', fontStyle: 'bold' }
+      1: { cellWidth: 55, halign: 'right', fontStyle: 'bold' },
     },
     theme: 'grid',
     didDrawPage: (data) => {
@@ -624,7 +624,7 @@ export const buildFinanceReportDoc = async (
 
   // 2-color proportional bar showing both pockets belong to ONE total pot
   let afterSummaryY = (doc as any).lastAutoTable.finalY + 4;
-  if (canShowShare && devSharePct !== null && opsSharePct !== null) {
+  if (canShowShare) {
     const barW = pageWidth - margin * 2;
     const barH = 4;
     const devW = Math.max(0, Math.min(barW, (periodDevFund / periodTotalBalance) * barW));
@@ -639,11 +639,11 @@ export const buildFinanceReportDoc = async (
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(30, 64, 175);
     doc.rect(margin, afterSummaryY - 2.2, 2.5, 2.5, 'F');
-    doc.text(`Tabungan Gedung (${devSharePct}%)`, margin + 4, afterSummaryY);
+    doc.text('Tabungan Gedung (Disimpan)', margin + 4, afterSummaryY);
     doc.setFillColor(147, 197, 253);
     doc.rect(margin + 52, afterSummaryY - 2.2, 2.5, 2.5, 'F');
     doc.setTextColor(51, 65, 85);
-    doc.text(`Uang Operasional (${opsSharePct}%)  =  100% Total Uang Gedung`, margin + 56, afterSummaryY);
+    doc.text('Uang Operasional (Siap Pakai)', margin + 56, afterSummaryY);
     afterSummaryY += 5;
   }
 

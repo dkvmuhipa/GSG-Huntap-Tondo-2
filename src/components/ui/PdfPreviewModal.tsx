@@ -6,10 +6,8 @@ import {
   Printer, 
   ExternalLink, 
   FileText, 
-  Loader2, 
-  ZoomIn, 
-  ZoomOut,
-  Maximize2
+  Loader2,
+  Share2
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { applyPdfMetadata } from '../../lib/filenameUtils';
@@ -34,9 +32,20 @@ export default function PdfPreviewModal({
 }: PdfPreviewModalProps) {
   const [loading, setLoading] = useState(true);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfMeta, setPdfMeta] = useState<{ pages: number; sizeLabel: string } | null>(null);
   const [pdfData, setPdfData] = useState<PdfDocResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  // Android Chrome/WebView cannot render blob PDFs inside <iframe> (shows raw UUID + "Buka")
+  const isAndroidBrowser =
+    typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '');
+  const canShareFile =
+    typeof navigator !== 'undefined' &&
+    Boolean(pdfFile) &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [pdfFile!] });
 
   useEffect(() => {
     let active = true;
@@ -54,6 +63,11 @@ export default function PdfPreviewModal({
           const rawBlob = result.doc.output('blob');
           const namedFile = new File([rawBlob], result.filename, { type: 'application/pdf' });
           createdUrl = URL.createObjectURL(namedFile);
+          const sizeKB = rawBlob.size / 1024;
+          const sizeLabel =
+            sizeKB >= 1024 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(sizeKB))} KB`;
+          setPdfFile(namedFile);
+          setPdfMeta({ pages: result.doc.getNumberOfPages(), sizeLabel });
           setBlobUrl(createdUrl);
           setLoading(false);
         })
@@ -68,6 +82,8 @@ export default function PdfPreviewModal({
         URL.revokeObjectURL(blobUrl);
       }
       setBlobUrl(null);
+      setPdfFile(null);
+      setPdfMeta(null);
       setPdfData(null);
     }
 
@@ -110,6 +126,18 @@ export default function PdfPreviewModal({
     }
   };
 
+  const handleShare = async () => {
+    if (!pdfFile || !navigator.share) return;
+    try {
+      await navigator.share({
+        title,
+        files: [pdfFile],
+      });
+    } catch {
+      // User cancelled share sheet
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -130,7 +158,7 @@ export default function PdfPreviewModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 15 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
-          className="relative w-full max-w-5xl h-[92vh] flex flex-col bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-gray-100 z-10"
+          className="relative w-full max-w-5xl h-[92dvh] flex flex-col bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-gray-100 z-10"
         >
           {/* Header Bar */}
           <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 bg-white shrink-0 gap-3">
@@ -227,12 +255,69 @@ export default function PdfPreviewModal({
             )}
 
             {!loading && blobUrl && !error && (
-              <iframe
-                ref={iframeRef}
-                src={`${blobUrl}#view=FitH`}
-                className="w-full h-full rounded-2xl bg-white shadow-md border border-gray-200"
-                title="Pratinjau Dokumen PDF"
-              />
+              isAndroidBrowser ? (
+                <div className="w-full max-w-sm bg-white rounded-3xl border border-slate-200 shadow-sm p-6 text-center space-y-5">
+                  <div className="w-16 h-16 mx-auto rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] flex items-center justify-center">
+                    <FileText className="w-8 h-8" strokeWidth={1.75} />
+                  </div>
+
+                  <div className="space-y-1.5 min-w-0">
+                    <p className="text-sm font-black text-slate-900 leading-snug">
+                      Dokumen PDF Siap Dibuka
+                    </p>
+                    <p className="text-xs font-mono text-slate-600 break-all px-2">
+                      {pdfData?.filename}
+                    </p>
+                    {pdfMeta && (
+                      <p className="text-[11px] font-semibold text-slate-400">
+                        {pdfMeta.pages} Halaman • {pdfMeta.sizeLabel}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="text-[11px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-xl px-3.5 py-2.5">
+                    Browser Android tidak mendukung pratinjau PDF di dalam kotak halaman. Unduh atau buka langsung untuk melihat isi lengkapnya.
+                  </p>
+
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={handleDownload}
+                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1E40AF] hover:bg-[#1D3A8A] text-white font-bold text-xs shadow-md shadow-[#1E40AF]/20 active:scale-[0.98] transition-all"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Unduh PDF</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleOpenNewTab}
+                      className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 font-bold text-xs active:scale-[0.98] transition-all"
+                    >
+                      <ExternalLink className="w-4 h-4 text-[#1E40AF]" />
+                      <span>Buka di Aplikasi PDF</span>
+                    </button>
+
+                    {canShareFile && (
+                      <button
+                        type="button"
+                        onClick={handleShare}
+                        className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs active:scale-[0.98] transition-all"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        <span>Bagikan ke WhatsApp / Lainnya</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <iframe
+                  ref={iframeRef}
+                  src={`${blobUrl}#view=FitH`}
+                  className="w-full h-full rounded-2xl bg-white shadow-md border border-gray-200"
+                  title="Pratinjau Dokumen PDF"
+                />
+              )
             )}
           </div>
 
