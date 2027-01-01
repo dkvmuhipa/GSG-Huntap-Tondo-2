@@ -247,7 +247,7 @@ export default function TransactionTable({
                   </div>
                   {t.devFund !== 0 && (
                     <div className="text-right">
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">Saving 20%</p>
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">Tabungan Gedung</p>
                       <p className="text-xs font-black text-accent">{t.devFund > 0 ? '+' : ''}Rp {Math.floor(Math.abs(t.devFund)).toLocaleString('id-ID')}</p>
                     </div>
                   )}

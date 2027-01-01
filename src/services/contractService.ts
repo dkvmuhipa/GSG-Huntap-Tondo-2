@@ -92,7 +92,7 @@ export interface ContractClause {
 export const DEFAULT_CONTRACT_CLAUSES: ContractClause[] = [
   {
     title: 'PASAL 1: PERUNTUKAN, WAKTU, & KETERTIBAN LINGKUNGAN',
-    desc: 'Pihak Kedua dilarang menggunakan Gedung Serbaguna untuk kegiatan politik praktis, perjudian, minuman keras beralkohol, senjata tajam, narkotika, aktivitas amoral, atau tindakan yang melanggar hukum RI. Pihak Kedua wajib mematuhi jadwal pemakaian, menjaga ketenangan lingkungan warga Huntap Tondo 2, serta berkoordinasi maksimal H-2 apabila menggunakan daya listrik besar atau sound system panggung eksternal.'
+    desc: 'Pihak Kedua dilarang menggunakan Gedung Serbaguna untuk kegiatan politik praktis, perjudian, minuman keras beralkohol, senjata tajam, narkotika, aktivitas amoral, atau tindakan yang melanggar hukum RI. Pihak Kedua wajib mematuhi jadwal pemakaian, menjaga ketenangan lingkungan warga Huntap Tondo 2, serta berkoordinasi sebelum hari pelaksanaan apabila menggunakan daya listrik besar atau sound system panggung eksternal.'
   },
   {
     title: 'PASAL 2: KEBERSIHAN, INVENTARIS, & TANGGUNG JAWAB KERUSAKAN',
@@ -821,7 +821,7 @@ export const buildReceiptDoc = async (booking: BookingData): Promise<{ doc: jsPD
   doc.setFontSize(7.5);
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
   doc.text(
-    isDpPaid ? 'SISA PELUNASAN / REMAINING:' : 'TOTAL TAGIHAN / INVOICE BILL:',
+    isDpPaid ? 'SISA PELUNASAN:' : 'TOTAL TAGIHAN:',
     108 + (boxWidth / 2),
     tableY + 5.5,
     { align: 'center' }

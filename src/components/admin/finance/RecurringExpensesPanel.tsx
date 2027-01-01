@@ -124,7 +124,7 @@ export default function RecurringExpensesPanel({
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="Nama tagihan (mis: WiFi RT)"
+                  placeholder="Nama tagihan (mis: WiFi Gedung)"
                   className="bg-white border border-[#E4E4E7] rounded-lg px-3 py-1.5 text-xs outline-none focus:border-[#1E40AF]"
                 />
                 <input

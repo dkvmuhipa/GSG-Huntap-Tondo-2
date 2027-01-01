@@ -214,12 +214,12 @@ export default function ReportSignaturesModal({
                 <span className="text-[10px] bg-emerald-50 text-emerald-700 font-extrabold px-2.5 py-0.5 rounded-md tracking-wider uppercase border border-emerald-150">
                   Pihak 2 (Mengetahui)
                 </span>
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Bendahara / RT</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase">Bendahara / Pengelola</span>
               </div>
 
               <div>
                 <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-1.5">
-                  Nama Bendahara / Ketua RT
+                  Nama Bendahara / Pengelola Gedung
                 </label>
                 <input 
                   type="text"

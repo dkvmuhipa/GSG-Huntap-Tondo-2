@@ -797,15 +797,15 @@ export const buildFinanceReportDoc = async (
   doc.setFontSize(9);
   doc.setTextColor(71, 85, 105);
   doc.setFont('helvetica', 'normal');
-  doc.text('Saldo Awal (Dana dari periode sebelumnya)', margin + 5, finalRecapY + 12);
+  doc.text('Uang Awal (Sisa periode sebelumnya)', margin + 5, finalRecapY + 12);
   doc.text(`Rp ${Math.floor(initialBalance).toLocaleString('id-ID')}`, pageWidth - margin - 5, finalRecapY + 12, { align: 'right' });
 
-  doc.text('(+) Total Pemasukan Periode Ini', margin + 5, finalRecapY + 20);
+  doc.text('(+) Uang Masuk Periode Ini', margin + 5, finalRecapY + 20);
   doc.setTextColor(5, 150, 105);
   doc.text(`Rp ${Math.floor(periodIncome).toLocaleString('id-ID')}`, pageWidth - margin - 5, finalRecapY + 20, { align: 'right' });
 
   doc.setTextColor(71, 85, 105);
-  doc.text('(-) Total Pengeluaran Periode Ini', margin + 5, finalRecapY + 28);
+  doc.text('(-) Uang Keluar Periode Ini', margin + 5, finalRecapY + 28);
   doc.setTextColor(220, 38, 38);
   doc.text(`Rp ${Math.floor(periodExpense).toLocaleString('id-ID')}`, pageWidth - margin - 5, finalRecapY + 28, { align: 'right' });
 
@@ -813,7 +813,7 @@ export const buildFinanceReportDoc = async (
   doc.rect(margin + 2, finalRecapY + 34, pageWidth - (margin * 2) - 4, 10, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.text('TOTAL SALDO AKHIR PERIODE (AVAILABLE)', margin + 5, finalRecapY + 40.5);
+  doc.text('SISA UANG AKHIR PERIODE', margin + 5, finalRecapY + 40.5);
   const finalBalance = isFilteredPeriod ? (initialBalance + periodIncome - periodExpense) : (totalDevFund + totalOps);
   doc.text(`Rp ${Math.floor(finalBalance).toLocaleString('id-ID')}`, pageWidth - margin - 5, finalRecapY + 40.5, { align: 'right' });
 

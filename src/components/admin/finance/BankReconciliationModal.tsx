@@ -103,7 +103,7 @@ export default function BankReconciliationModal({
               Rekonsiliasi Bank
             </span>
             <h3 className="text-xl font-black text-slate-900 tracking-tight">Cocokkan Saldo Rekening</h3>
-            <p className="text-slate-500 text-xs mt-0.5">Bandingkan saldo buku kas aplikasi dengan saldo nyata rekening BSI / bank.</p>
+            <p className="text-slate-500 text-xs mt-0.5">Bandingkan saldo buku kas aplikasi dengan saldo nyata rekening resmi gedung / bank.</p>
           </div>
           <button
             type="button"
@@ -160,7 +160,7 @@ export default function BankReconciliationModal({
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Contoh: Cek m-banking BSI tanggal 28 Des"
+              placeholder="Contoh: Cek mutasi rekening tanggal 28 Des"
               className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5 text-xs font-medium text-slate-800 outline-none focus:bg-white focus:border-primary transition-all"
             />
           </div>

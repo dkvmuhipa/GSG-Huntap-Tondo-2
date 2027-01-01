@@ -712,9 +712,9 @@ export default function AccountRules() {
                 <Database className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-gray-900">Cadangan Arsip Data RT (Backup JSON)</h3>
+                <h3 className="text-base font-bold text-gray-900">Cadangan Arsip Data GSG (Backup JSON)</h3>
                 <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-                  Unduh seluruh snapshot data ({bookings.length} booking, {transactions.length} transaksi kas, {inventory.length} inventaris, konfigurasi, &amp; akun) dalam 1 file JSON untuk arsip Google Drive RT.
+                  Unduh seluruh snapshot data ({bookings.length} booking, {transactions.length} transaksi kas, {inventory.length} inventaris, konfigurasi, &amp; akun) dalam 1 file JSON untuk arsip Google Drive pengurus.
                 </p>
                 {backupNotice && (
                   <p className="text-xs font-medium text-emerald-700 mt-2">{backupNotice}</p>

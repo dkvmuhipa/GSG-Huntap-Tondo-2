@@ -135,9 +135,34 @@ function FacilitiesPage() {
 }
 
 import { useAppStore } from './store/useAppStore';
+import { BRAND_NAME, OFFICIAL_LEGAL_NAME } from './lib/brand';
+
+const ROUTE_TITLES: Record<string, string> = {
+  '/': `${BRAND_NAME} — ${OFFICIAL_LEGAL_NAME}`,
+  '/jadwal': `Jadwal & Agenda — ${BRAND_NAME}`,
+  '/lacak': `Lacak Status Sewa — ${BRAND_NAME}`,
+  '/fasilitas': `Fasilitas & Tarif — ${BRAND_NAME}`,
+  '/transparansi': `Transparansi Kas — ${BRAND_NAME}`,
+  '/galeri': `Galeri & Ulasan — ${BRAND_NAME}`,
+  '/mitra': `Mitra UMKM Warga — ${BRAND_NAME}`,
+  '/rules': `Aturan & Prosedur — ${BRAND_NAME}`,
+  '/verifikasi': `Verifikasi Dokumen — ${OFFICIAL_LEGAL_NAME}`,
+  '/login': `Portal Pengurus — ${BRAND_NAME}`,
+};
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
+
+  React.useEffect(() => {
+    const title =
+      ROUTE_TITLES[pathname] ||
+      (pathname.startsWith('/admin')
+        ? `Admin — ${BRAND_NAME}`
+        : pathname.startsWith('/ttd/') || pathname.startsWith('/sign/')
+          ? `Tanda Tangan Dokumen — ${OFFICIAL_LEGAL_NAME}`
+          : `${BRAND_NAME} — ${OFFICIAL_LEGAL_NAME}`);
+    document.title = title;
+  }, [pathname]);
 
   React.useEffect(() => {
     if (hash) {

@@ -242,15 +242,15 @@ export function exportTransactionsToExcel(
 
   // Row 4: KPI Titles
   cells.push([
-    { v: 'TOTAL PEMASUKAN', t: 's', s: cardTitleStyle('ECFDF5', '065F46') },
+    { v: 'UANG MASUK', t: 's', s: cardTitleStyle('ECFDF5', '065F46') },
     null,
-    { v: 'TOTAL PENGELUARAN', t: 's', s: cardTitleStyle('FFF1F2', '9F1239') },
+    { v: 'UANG KELUAR', t: 's', s: cardTitleStyle('FFF1F2', '9F1239') },
     null,
-    { v: 'SALDO BERSIH KAS', t: 's', s: cardTitleStyle('EFF6FF', '1E40AF') },
+    { v: 'SISA UANG', t: 's', s: cardTitleStyle('EFF6FF', '1E40AF') },
     null,
-    { v: 'POS OPERASIONAL', t: 's', s: cardTitleStyle('F8FAFC', '334155') },
+    { v: 'UANG OPERASIONAL', t: 's', s: cardTitleStyle('F8FAFC', '334155') },
     null,
-    { v: 'POS PENGEMBANGAN', t: 's', s: cardTitleStyle('F8FAFC', '334155') },
+    { v: 'TABUNGAN GEDUNG', t: 's', s: cardTitleStyle('F8FAFC', '334155') },
     null
   ]);
 

@@ -502,7 +502,9 @@ export default function ContentManager() {
           
           <div className="grid gap-6">
             <div className={!canEditFinancials ? 'opacity-60 cursor-not-allowed' : ''}>
-              <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Dana Pengembangan (20%)</label>
+              <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+                Tabungan Gedung ({Math.round((config?.devFundRate ?? 0.2) * 100)}%)
+              </label>
               <div className="relative">
                 <input 
                   type="text" 

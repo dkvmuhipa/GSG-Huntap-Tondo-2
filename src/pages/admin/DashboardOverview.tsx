@@ -309,7 +309,7 @@ export default function DashboardOverview() {
               }`}
             >
               {waCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{waCopied ? 'Ringkasan WA Tersalin' : 'Salin Ringkasan WA RT'}</span>
+              <span>{waCopied ? 'Ringkasan WA Tersalin' : 'Salin Ringkasan WA Pengurus'}</span>
             </button>
           )}
         </div>

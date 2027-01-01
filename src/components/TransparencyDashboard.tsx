@@ -515,8 +515,8 @@ export default function TransparencyDashboard() {
       'Metode Pembayaran', 
       'Jenis Transaksi', 
       'Nominal (Rp)', 
-      'Dana Saving (20%)', 
-      'Dana Operasional (80%)',
+      `Tabungan Gedung (${Math.round((config?.devFundRate ?? 0.2) * 100)}%)`,
+      'Dana Operasional',
       'Catatan'
     ];
 
