@@ -189,11 +189,16 @@ export default function ContactAndGoalSettingsCard({
             </label>
             <input
               type="text"
-              value={config?.devGoalTitle ?? 'Pengadaan 2 Unit AC Standing 3PK & Peningkatan Akustik Aula'}
+              value={config?.devGoalTitle ?? ''}
               onChange={(e) => setConfig({ ...config, devGoalTitle: e.target.value })}
               placeholder="Contoh: Pengadaan 2 Unit AC Standing & Renovasi Plafon"
               className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
             />
+            {!config?.devGoalTitle?.trim() && (
+              <p className="text-[10px] text-amber-700 mt-1">
+                Belum diisi — wajib diisi bersama Target Dana agar tampil di web &amp; checklist lengkap.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -203,12 +208,17 @@ export default function ContactAndGoalSettingsCard({
               </label>
               <input
                 type="number"
-                value={config?.devGoalTargetAmount ?? 15000000}
-                onChange={(e) => canEditFinancials && setConfig({ ...config, devGoalTargetAmount: Number(e.target.value) })}
+                value={Number(config?.devGoalTargetAmount) > 0 ? config.devGoalTargetAmount : ''}
+                onChange={(e) => canEditFinancials && setConfig({ ...config, devGoalTargetAmount: e.target.value === '' ? 0 : Number(e.target.value) })}
                 readOnly={!canEditFinancials}
-                placeholder="15000000"
+                placeholder="Contoh: 15000000"
                 className={`w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-mono font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all ${!canEditFinancials ? 'opacity-60 cursor-not-allowed' : ''}`}
               />
+              {!(Number(config?.devGoalTargetAmount) > 0) && canEditFinancials && (
+                <p className="text-[10px] text-amber-700 mt-1">
+                  Belum diisi — masukkan nominal lebih dari 0 lalu klik Simpan Semua.
+                </p>
+              )}
               {!canEditFinancials && (
                 <p className="text-[10px] text-red-400 font-bold mt-1">Hanya Owner/Admin/Bendahara yang dapat mengubah nominal target</p>
               )}
@@ -220,9 +230,9 @@ export default function ContactAndGoalSettingsCard({
               </label>
               <input
                 type="text"
-                value={config?.devGoalBadge ?? 'Prioritas Musyawarah Warga Huntap Tondo 2'}
+                value={config?.devGoalBadge ?? ''}
                 onChange={(e) => setConfig({ ...config, devGoalBadge: e.target.value })}
-                placeholder="Prioritas Musyawarah Warga Huntap Tondo 2"
+                placeholder="Contoh: Prioritas Musyawarah Warga Huntap Tondo 2"
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-gray-800 focus:bg-white focus:border-primary outline-none transition-all"
               />
             </div>
@@ -234,12 +244,9 @@ export default function ContactAndGoalSettingsCard({
             </label>
             <textarea
               rows={3}
-              value={
-                config?.devGoalDescription ??
-                `Tabungan Gedung (${Math.round((config?.devFundRate ?? 0.2) * 100)}% dari setiap sewa gedung & partisipasi warga) disimpan khusus untuk peningkatan fasilitas fisik aula agar semakin nyaman.`
-              }
+              value={config?.devGoalDescription ?? ''}
               onChange={(e) => setConfig({ ...config, devGoalDescription: e.target.value })}
-              placeholder="Jelaskan manfaat target pembangunan ini..."
+              placeholder={`Contoh: Tabungan Gedung (${Math.round((config?.devFundRate ?? 0.2) * 100)}% dari setiap sewa gedung) disimpan khusus untuk peningkatan fasilitas aula.`}
               className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs font-medium text-gray-700 focus:bg-white focus:border-primary outline-none transition-all resize-none"
             />
           </div>
