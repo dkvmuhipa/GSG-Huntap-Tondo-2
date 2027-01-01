@@ -37,7 +37,7 @@ export default function FinanceSummaryCards({
           <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center mb-5">
             <Wallet className="w-5 h-5 text-[#93C5FD]" strokeWidth={1.75} />
           </div>
-          <p className="text-xs font-medium text-[#A1A1AA] mb-1">Total akumulasi seluruh dana gedung</p>
+          <p className="text-xs font-medium text-[#A1A1AA] mb-1">Total uang gedung sekarang</p>
           <h3 className="text-3xl sm:text-4xl font-mono tabular-nums font-semibold tracking-tight text-white">
             Rp {(totalDevFund + totalOps).toLocaleString('id-ID')}
           </h3>
@@ -64,13 +64,13 @@ export default function FinanceSummaryCards({
         </div>
       </div>
 
-      {/* Dana Operasional (Likuid) */}
+      {/* Uang Operasional (Siap Pakai) */}
       <div className="bg-white p-6 rounded-xl border border-[#E4E4E7] hover:border-[#1E40AF]/40 transition-colors flex flex-col justify-between">
         <div>
           <div className="w-10 h-10 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-lg flex items-center justify-center mb-4">
             <Receipt className="w-5 h-5" strokeWidth={1.75} />
           </div>
-          <p className="text-xs font-medium text-[#737373] mb-1">Dana Operasional (Likuid)</p>
+          <p className="text-xs font-medium text-[#737373] mb-1">Uang Operasional (Siap Pakai)</p>
           <h3 className="text-2xl font-mono tabular-nums font-semibold text-[#171717]">
             Rp {Math.floor(totalOps).toLocaleString('id-ID')}
           </h3>
@@ -109,13 +109,13 @@ export default function FinanceSummaryCards({
         </div>
       </div>
 
-      {/* Dana Cadangan (Pengembangan) */}
+      {/* Tabungan Gedung (Disimpan) */}
       <div className="bg-white p-6 rounded-xl border border-[#E4E4E7] hover:border-[#1E40AF]/40 transition-colors flex flex-col justify-between">
         <div>
           <div className="w-10 h-10 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-lg flex items-center justify-center mb-4">
             <TrendingUp className="w-5 h-5" strokeWidth={1.75} />
           </div>
-          <p className="text-xs font-medium text-[#737373] mb-1">Dana Cadangan (Pengembangan)</p>
+          <p className="text-xs font-medium text-[#737373] mb-1">Tabungan Gedung (Disimpan)</p>
           <h3 className="text-2xl font-mono tabular-nums font-semibold text-[#171717]">
             Rp {Math.floor(totalDevFund).toLocaleString('id-ID')}
           </h3>

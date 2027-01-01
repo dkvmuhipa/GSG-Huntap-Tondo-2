@@ -593,21 +593,21 @@ export const buildFinanceReportDoc = async (
   const periodTotalBalance = periodOps + periodDevFund;
 
   // Title and label for Section 1
-  let section1Title = 'I. RINGKASAN SALDO KAS TERSEDIA (REAL-TIME)';
-  let totalLabel = 'TOTAL AKUMULASI SELURUH DANA';
+  let section1Title = 'I. RINGKASAN SISA UANG GEDUNG SEKARANG';
+  let totalLabel = 'TOTAL UANG GEDUNG SEKARANG';
 
   if (filterMode === 'monthly' && activeMonth !== 'all') {
     const [year, month] = activeMonth.split('-');
     const monthName = new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-    section1Title = `I. RINGKASAN SALDO KAS (PER AKHIR ${monthName.toUpperCase()})`;
-    totalLabel = `TOTAL SALDO PER AKHIR ${monthName.toUpperCase()}`;
+    section1Title = `I. RINGKASAN SISA UANG (PER AKHIR ${monthName.toUpperCase()})`;
+    totalLabel = `TOTAL UANG PER AKHIR ${monthName.toUpperCase()}`;
   } else if (filterMode === 'annual') {
-    section1Title = `I. RINGKASAN SALDO KAS (PER AKHIR TAHUN ${activeYear})`;
-    totalLabel = `TOTAL SALDO PER AKHIR TAHUN ${activeYear}`;
+    section1Title = `I. RINGKASAN SISA UANG (PER AKHIR TAHUN ${activeYear})`;
+    totalLabel = `TOTAL UANG PER AKHIR TAHUN ${activeYear}`;
   } else if (filterMode === 'custom' && customEndDate) {
     const endLabel = formatWitaDate(customEndDate, { day: 'numeric', month: 'short', year: 'numeric' });
-    section1Title = `I. RINGKASAN SALDO KAS (PER ${endLabel.toUpperCase()})`;
-    totalLabel = `TOTAL SALDO PER ${endLabel.toUpperCase()}`;
+    section1Title = `I. RINGKASAN SISA UANG (PER ${endLabel.toUpperCase()})`;
+    totalLabel = `TOTAL UANG PER ${endLabel.toUpperCase()}`;
   }
 
   // Section 1: Ringkasan Saldo
@@ -616,16 +616,19 @@ export const buildFinanceReportDoc = async (
   doc.setFont('helvetica', 'bold');
   doc.text(section1Title, margin, 62);
 
-  const currentRate = (config?.devFundRate ?? 0.2) * 100;
-  
+  // Actual share of the remaining balance (not initial allocation rate, since expenses deduct from Operasional)
+  const canShowShare = periodTotalBalance > 0 && periodOps >= 0 && periodDevFund >= 0;
+  const opsSharePct = canShowShare ? Math.round((periodOps / periodTotalBalance) * 100) : null;
+  const devSharePct = canShowShare && opsSharePct !== null ? 100 - opsSharePct : null;
+
   autoTable(doc, {
     startY: 68,
     margin: { left: margin, right: margin, bottom: 20 },
-    head: [['Keterangan Klasifikasi Dana', 'Porsi (%)', 'Jumlah Saldo']],
+    head: [['Pembagian dari Total Uang Gedung', 'Porsi Aktual', 'Jumlah Saldo']],
     body: [
-      ['Dana Operasional', `${100 - currentRate}%`, `Rp ${Math.floor(periodOps).toLocaleString('id-ID')}`],
-      ['Dana Cadangan', `${currentRate}%`, `Rp ${Math.floor(periodDevFund).toLocaleString('id-ID')}`],
-      [{ content: totalLabel, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } }, '', { content: `Rp ${Math.floor(periodTotalBalance).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } }]
+      ['Tabungan Gedung (Disimpan)', devSharePct !== null ? `${devSharePct}%` : '-', `Rp ${Math.floor(periodDevFund).toLocaleString('id-ID')}`],
+      ['Uang Operasional (Siap Pakai)', opsSharePct !== null ? `${opsSharePct}%` : '-', `Rp ${Math.floor(periodOps).toLocaleString('id-ID')}`],
+      [{ content: totalLabel, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } }, { content: canShowShare ? '100%' : '-', styles: { fontStyle: 'bold', halign: 'center', fillColor: [30, 64, 175], textColor: 255 } }, { content: `Rp ${Math.floor(periodTotalBalance).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } }]
     ],
     headStyles: { fillColor: [71, 85, 105], textColor: 255, fontSize: 10, halign: 'center', fontStyle: 'bold' },
     styles: { fontSize: 10, cellPadding: 5 } ,
@@ -643,17 +646,42 @@ export const buildFinanceReportDoc = async (
     }
   });
 
-  const noteY = (doc as any).lastAutoTable.finalY + 8;
+  // 2-color proportional bar showing both pockets belong to ONE total pot
+  let afterSummaryY = (doc as any).lastAutoTable.finalY + 4;
+  if (canShowShare && devSharePct !== null && opsSharePct !== null) {
+    const barW = pageWidth - margin * 2;
+    const barH = 4;
+    const devW = Math.max(0, Math.min(barW, (periodDevFund / periodTotalBalance) * barW));
+    doc.setFillColor(191, 219, 254); // Blue-200 (Uang Operasional)
+    doc.rect(margin, afterSummaryY, barW, barH, 'F');
+    if (devW > 0) {
+      doc.setFillColor(30, 64, 175); // Primary blue (Tabungan Gedung)
+      doc.rect(margin, afterSummaryY, devW, barH, 'F');
+    }
+    afterSummaryY += 7;
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(30, 64, 175);
+    doc.rect(margin, afterSummaryY - 2.2, 2.5, 2.5, 'F');
+    doc.text(`Tabungan Gedung (${devSharePct}%)`, margin + 4, afterSummaryY);
+    doc.setFillColor(147, 197, 253);
+    doc.rect(margin + 52, afterSummaryY - 2.2, 2.5, 2.5, 'F');
+    doc.setTextColor(51, 65, 85);
+    doc.text(`Uang Operasional (${opsSharePct}%)  =  100% Total Uang Gedung`, margin + 56, afterSummaryY);
+    afterSummaryY += 5;
+  }
+
+  const noteY = afterSummaryY + 1;
   doc.setFontSize(8);
   doc.setFont('helvetica', 'italic');
   doc.setTextColor(100);
   const noteText = isFilteredPeriod
-    ? '* Menampilkan posisi saldo kas kumulatif pada akhir periode yang dipilih. Dana Operasional siap pakai harian, Dana Cadangan dialokasikan untuk pembangunan fisik/darurat.'
-    : '* Dana Operasional: Siap digunakan untuk kebutuhan rutin harian. Dana Cadangan: Dialokasikan khusus untuk pengembangan fisik atau dana darurat.';
-  doc.text(noteText, margin, noteY);
+    ? '* Menampilkan sisa uang gabungan per akhir periode. Tabungan Gedung disimpan untuk renovasi; Uang Operasional dipakai untuk listrik, air, dan kebersihan.'
+    : '* Tabungan Gedung disimpan untuk renovasi; Uang Operasional dipakai untuk listrik, air, dan kebersihan. Keduanya bagian dari Total Uang di atas.';
+  doc.text(noteText, margin, noteY, { maxWidth: pageWidth - margin * 2 });
 
   // Section 2: Rincian Transaksi
-  const txStartY = (doc as any).lastAutoTable.finalY + 18; 
+  const txStartY = noteY + 11; 
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(14);
   doc.setFont('helvetica', 'bold');

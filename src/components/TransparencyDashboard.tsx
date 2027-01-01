@@ -74,7 +74,7 @@ export default function TransparencyDashboard() {
   const devGoalBadge = config?.devGoalBadge || 'TARGET PEMBANGUNAN';
   const devGoalDescription =
     config?.devGoalDescription ||
-    `Akumulasi Dana Pengembangan (${Math.round((config?.devFundRate ?? 0.2) * 100)}% dari setiap sewa gedung) untuk peningkatan fasilitas warga Huntap Tondo 2.`;
+    `Kumpulan Tabungan Gedung (${Math.round((config?.devFundRate ?? 0.2) * 100)}% dari setiap sewa gedung) untuk peningkatan fasilitas warga Huntap Tondo 2.`;
   const devGoalProgress = devGoalTarget > 0 ? Math.min(100, Math.max(0, (Math.max(0, totalDevFund) / devGoalTarget) * 100)) : 0;
   const devGoalRemaining = Math.max(0, devGoalTarget - Math.max(0, totalDevFund));
 
@@ -237,25 +237,25 @@ export default function TransparencyDashboard() {
     doc.setFont('helvetica', 'bold');
     
     let section1Title = 'I. RINGKASAN POSISI KEUANGAN';
-    let totalLabel = 'TOTAL AKUMULASI SELURUH DANA GEDUNG';
+    let totalLabel = 'TOTAL UANG GEDUNG SEKARANG';
     if (filterMode === 'monthly' && activeMonth !== 'all') {
       const [year, month] = activeMonth.split('-');
       const monthName = new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
       section1Title = `I. RINGKASAN POSISI KEUANGAN (PER AKHIR ${monthName.toUpperCase()})`;
-      totalLabel = `TOTAL SALDO PER AKHIR ${monthName.toUpperCase()}`;
+      totalLabel = `TOTAL UANG PER AKHIR ${monthName.toUpperCase()}`;
     } else if (filterMode === 'annual') {
       section1Title = `I. RINGKASAN POSISI KEUANGAN (PER AKHIR TAHUN ${activeYear})`;
-      totalLabel = `TOTAL SALDO PER AKHIR TAHUN ${activeYear}`;
+      totalLabel = `TOTAL UANG PER AKHIR TAHUN ${activeYear}`;
     }
     doc.text(section1Title, margin, 62);
 
     autoTable(doc, {
       startY: 65,
       margin: { left: margin, right: margin, bottom: 20 },
-      head: [['Keterangan Alokasi Dana', 'Jumlah Saldo']],
+      head: [['Pembagian dari Total Uang Gedung', 'Jumlah Saldo']],
       body: [
-        ['Dana Operasional (Likuid / Rutin)', `Rp ${Math.floor(docOps).toLocaleString('id-ID')}`],
-        ['Dana Saving (Cadangan / Strategis)', `Rp ${Math.floor(docDevFund).toLocaleString('id-ID')}`],
+        ['Tabungan Gedung (Disimpan untuk renovasi)', `Rp ${Math.floor(docDevFund).toLocaleString('id-ID')}`],
+        ['Uang Operasional (Siap pakai harian)', `Rp ${Math.floor(docOps).toLocaleString('id-ID')}`],
         [{ content: totalLabel, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } }, { content: `Rp ${Math.floor(docTotal).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } }]
       ],
       theme: 'grid',
@@ -559,21 +559,26 @@ export default function TransparencyDashboard() {
   };
 
 
+  const totalCash = totalDevFund + totalOps;
+  const canShowShareBar = totalCash > 0 && totalDevFund >= 0 && totalOps >= 0;
+  const devSharePct = canShowShareBar ? Math.round((totalDevFund / totalCash) * 100) : 0;
+  const opsSharePct = canShowShareBar ? 100 - devSharePct : 0;
+
   const stats = [
     {
       id: 'saving-dev',
-      title: 'Dana Saving',
+      title: 'Tabungan Gedung (Disimpan)',
       numericValue: totalDevFund,
-      description: 'Alokasi khusus untuk renovasi & pemeliharaan fasilitas.',
+      description: 'Disimpan khusus untuk renovasi & perawatan besar, tidak dipakai rutin.',
       icon: PiggyBank,
       accent: 'bg-accent',
       color: 'text-white'
     },
     {
       id: 'saving-ops',
-      title: 'Dana Operasional',
+      title: 'Uang Operasional (Siap Pakai)',
       numericValue: totalOps,
-      description: 'Laporan biaya listrik, air, dan kebersihan bulan ini.',
+      description: 'Dipakai untuk biaya listrik, air, kebersihan, dan kebutuhan rutin.',
       icon: Receipt,
       accent: 'bg-white',
       color: 'text-primary'
@@ -661,6 +666,47 @@ export default function TransparencyDashboard() {
           </div>
         </div>
 
+        {/* Unified Total Uang Gedung + 2-Color Split Bar */}
+        <div className="mb-4 sm:mb-5 p-4 sm:p-6 rounded-2xl bg-[#FCFCFD] border border-[#E5E7EB]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3">
+            <div>
+              <p className="text-xs font-medium text-[#4B5563]">Total Uang Gedung Sekarang</p>
+              <div className="text-2xl sm:text-4xl font-mono tabular-nums font-bold text-[#111827] tracking-tight">
+                <AnimatedRupiah value={totalCash} />
+              </div>
+            </div>
+            <p className="text-xs text-[#6B7280]">
+              Satu uang bersama — dibagi menjadi 2 kantong di bawah (jangan dijumlahkan dua kali):
+            </p>
+          </div>
+          {canShowShareBar && (
+            <div className="space-y-2">
+              <div className="w-full h-3 rounded-full overflow-hidden bg-[#BFDBFE] flex">
+                <div
+                  className="h-full bg-[#1E40AF] transition-all duration-500"
+                  style={{ width: `${devSharePct}%` }}
+                  title={`Tabungan Gedung ${devSharePct}%`}
+                />
+                <div
+                  className="h-full bg-[#93C5FD] transition-all duration-500"
+                  style={{ width: `${opsSharePct}%` }}
+                  title={`Uang Operasional ${opsSharePct}%`}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium text-[#374151]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#1E40AF]" />
+                  Tabungan Gedung ({devSharePct}%)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#93C5FD]" />
+                  Uang Operasional ({opsSharePct}%)
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Two Primary Kas Summary Cards */}
         <div className="grid md:grid-cols-2 gap-5 sm:gap-6 mb-8 sm:mb-10">
           {stats.map((stat, index) => {
@@ -742,7 +788,7 @@ export default function TransparencyDashboard() {
               <div className="lg:col-span-5 bg-[#F8F9FA] border border-[#E5E7EB] rounded-xl p-4 sm:p-6 min-w-0">
                 <div className="flex justify-between items-end mb-4 gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#4B5563] mb-1">Dana Saving Terkumpul</p>
+                    <p className="text-xs font-medium text-[#4B5563] mb-1">Tabungan Gedung Terkumpul</p>
                     <p className="text-xl sm:text-2xl font-mono tabular-nums font-semibold text-[#111827] truncate">
                       Rp {Math.floor(Math.max(0, totalDevFund)).toLocaleString('id-ID')}
                     </p>
@@ -917,7 +963,7 @@ export default function TransparencyDashboard() {
                 <span className="text-xs font-medium text-[#15803D]">Efisiensi anggaran operasional</span>
               </div>
               <h3 className="font-display text-xl sm:text-2xl font-semibold text-[#111827] mb-2">
-                Penggunaan Dana Operasional {activeMonth === 'all' ? 'Bulan Ini' : formatWitaDate(`${activeMonth}-01`, { month: 'long', year: 'numeric' })}
+                Penggunaan Uang Operasional {activeMonth === 'all' ? 'Bulan Ini' : formatWitaDate(`${activeMonth}-01`, { month: 'long', year: 'numeric' })}
               </h3>
               <p className="text-[#4B5563] text-xs sm:text-sm leading-relaxed">
                 Pengurus menjaga pengeluaran operasional (listrik, air, kebersihan, staf) agar tetap di bawah pagu anggaran bulanan untuk memaksimalkan saldo kas warga.

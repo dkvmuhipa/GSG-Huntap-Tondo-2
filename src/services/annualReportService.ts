@@ -273,43 +273,77 @@ export async function buildAnnualReportDoc({
     }
   });
 
-  // --- SECTION 2: CONNECTED BREAKDOWN BAR (SAVING + OPERASIONAL = SISA UANG) ---
+  // --- SECTION 2: CONNECTED 2-COLOR PROPORTIONAL BAR (1 UANG = 2 KANTONG) ---
   const stripY = startCardY + cardHeight + 3.5;
+  const canDrawPocketBar = pocketSum > 0 && allTimeDevFund >= 0 && allTimeOps >= 0;
+  const devSharePct = canDrawPocketBar ? Math.round((allTimeDevFund / pocketSum) * 100) : 0;
+  const opsSharePct = canDrawPocketBar ? 100 - devSharePct : 0;
+  const stripH = canDrawPocketBar ? 26 : 19.5;
+
   doc.setFillColor(239, 246, 255); // Blue-50
   doc.setDrawColor(191, 219, 254); // Blue-200
-  doc.roundedRect(margin, stripY, contentWidth, 18.5, 2, 2, 'FD');
+  doc.roundedRect(margin, stripY, contentWidth, stripH, 2, 2, 'FD');
 
-  // Top line: explain the 2 pockets of the SAME ending cash
+  // Top line: explain clearly that both pockets sit inside the SAME total cash
   doc.setFontSize(6.8);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
   const pocketHeader = initialBalance !== 0
-    ? `Uang Awal Rp ${Math.round(initialBalance).toLocaleString('id-ID')} + hasil ${year} = Sisa Akhir Rp ${Math.round(endingBalance).toLocaleString('id-ID')}, dibagi 2 kantong (bukan tambahan):`
+    ? `Uang Awal Rp ${Math.round(initialBalance).toLocaleString('id-ID')} + hasil ${year} = Total Uang Sekarang Rp ${Math.round(endingBalance).toLocaleString('id-ID')} (dibagi 2 kantong):`
     : endingBalance >= 0
-      ? `Sisa Uang Rp ${Math.round(endingBalance).toLocaleString('id-ID')} di atas dibagi menjadi 2 kantong (bukan tambahan uang baru):`
-      : `Kekurangan Uang Rp ${Math.round(endingBalance).toLocaleString('id-ID')} di atas terdiri dari 2 kantong (bukan tambahan uang baru):`;
-  doc.text(pocketHeader, margin + 3.5, stripY + 5.2, { maxWidth: contentWidth - 7 });
+      ? `Isi dari Sisa Uang Rp ${Math.round(endingBalance).toLocaleString('id-ID')} di atas (1 uang dibagi 2 kantong, bukan tambahan):`
+      : `Kekurangan Uang Rp ${Math.round(endingBalance).toLocaleString('id-ID')} di atas terdiri dari 2 kantong:`;
+  doc.text(pocketHeader, margin + 3.5, stripY + 5.0, { maxWidth: contentWidth - 7 });
 
-  // Middle line: visual equation of the 2 pockets
-  doc.setFontSize(7.6);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-  doc.text(
-    `Tabungan Gedung: Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}   +   Uang Operasional: Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}   =   Rp ${Math.round(pocketSum).toLocaleString('id-ID')}`,
-    margin + 3.5,
-    stripY + 10.6
-  );
+  let cursorY = stripY + 8.0;
+  if (canDrawPocketBar) {
+    const barX = margin + 3.5;
+    const barW = contentWidth - 7;
+    const barH = 3.6;
+    const devW = Math.max(0, Math.min(barW, (allTimeDevFund / pocketSum) * barW));
+
+    doc.setFillColor(147, 197, 253); // Blue-300 (Uang Operasional)
+    doc.rect(barX, cursorY, barW, barH, 'F');
+    if (devW > 0) {
+      doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]); // Blue-800 (Tabungan Gedung)
+      doc.rect(barX, cursorY, devW, barH, 'F');
+    }
+    cursorY += 8.0;
+
+    // Color-keyed pocket legend (left: Tabungan, right: Operasional)
+    doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+    doc.rect(barX, cursorY - 2.3, 2.5, 2.5, 'F');
+    doc.setFontSize(7.1);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+    doc.text(`Tabungan Gedung (disimpan, ${devSharePct}%): Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}`, barX + 3.8, cursorY);
+
+    doc.setFillColor(147, 197, 253);
+    doc.rect(barX + 86, cursorY - 2.3, 2.5, 2.5, 'F');
+    doc.text(`Uang Operasional (dipakai, ${opsSharePct}%): Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`, barX + 89.8, cursorY);
+    cursorY += 5.4;
+  } else {
+    doc.setFontSize(7.3);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(allTimeOps < 0 || allTimeDevFund < 0 ? roseRed[0] : slateDark[0], allTimeOps < 0 || allTimeDevFund < 0 ? roseRed[1] : slateDark[1], allTimeOps < 0 || allTimeDevFund < 0 ? roseRed[2] : slateDark[2]);
+    doc.text(
+      `Tabungan Gedung (disimpan): Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}   |   Uang Operasional (dipakai): Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`,
+      margin + 3.5,
+      stripY + 10.6
+    );
+    cursorY = stripY + 15.8;
+  }
 
   // Bottom line: concise building utilization summary
-  doc.setFontSize(6.4);
+  doc.setFontSize(6.3);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
   const avgMonthlyIncome = Math.round(totalIncome / 12);
   const highlightText = `Ringkasan ${year}:  ${yearBookings.length} Acara (data booking)   |   Bulan Teramai: ${busiestMonthName}   |   Rata-rata Masuk: Rp ${avgMonthlyIncome.toLocaleString('id-ID')}/bln   |   Uang Awal: Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`;
-  doc.text(highlightText, margin + 3.5, stripY + 15.6);
+  doc.text(highlightText, margin + 3.5, cursorY);
 
   // --- SECTION 3: 12-MONTH RECAPITULATION TABLE ---
-  const tableTitleY = stripY + 25;
+  const tableTitleY = stripY + stripH + 6.5;
   doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
@@ -535,22 +569,33 @@ export async function buildAnnualReportDoc({
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`1. Tabungan Gedung`, rightBoxX, cardBoxY + 14);
+  doc.text(canDrawPocketBar ? `1. Tabungan Gedung (${devSharePct}%)` : `1. Tabungan Gedung (disimpan)`, rightBoxX, cardBoxY + 14);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
   doc.text(`Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}`, rightValX, cardBoxY + 14, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`2. Uang Operasional`, rightBoxX, cardBoxY + 20);
+  doc.text(canDrawPocketBar ? `2. Uang Operasional (${opsSharePct}%)` : `2. Uang Operasional (dipakai)`, rightBoxX, cardBoxY + 20);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
   doc.text(`Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`, rightValX, cardBoxY + 20, { align: 'right' });
 
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(6.2);
-  doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`(${Math.round(devFundRate * 100)}% sewa masuk Tabungan; biaya diambil dr Operasional)`, rightBoxX, cardBoxY + 25.5);
+  if (canDrawPocketBar) {
+    const miniW = rightValX - rightBoxX;
+    const miniDevW = Math.max(0, Math.min(miniW, (allTimeDevFund / pocketSum) * miniW));
+    doc.setFillColor(147, 197, 253); // Blue-300
+    doc.rect(rightBoxX, cardBoxY + 23.2, miniW, 2.5, 'F');
+    if (miniDevW > 0) {
+      doc.setFillColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
+      doc.rect(rightBoxX, cardBoxY + 23.2, miniDevW, 2.5, 'F');
+    }
+  } else {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(6.2);
+    doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+    doc.text(`(${Math.round(devFundRate * 100)}% sewa masuk Tabungan; biaya diambil dr Operasional)`, rightBoxX, cardBoxY + 25.5);
+  }
 
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.line(rightBoxX, cardBoxY + 29.5, rightValX, cardBoxY + 29.5);

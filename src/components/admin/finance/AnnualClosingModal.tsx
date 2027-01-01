@@ -215,27 +215,58 @@ export default function AnnualClosingModal({
                 </div>
               </div>
 
-              {/* Row 2: Connected 2-pocket breakdown (impossible to double-count!) */}
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2">
-                <p className="text-[11px] font-bold text-primary">
-                  {yearSummary.net >= 0 ? 'Sisa Uang' : 'Kekurangan Uang'} Rp {Math.round(yearSummary.net).toLocaleString('id-ID')} di atas dibagi menjadi 2 kantong (bukan tambahan):
-                </p>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold text-slate-800 tabular-nums">
-                  <span>
-                    Tabungan Gedung ({devFundPct}%):{' '}
-                    <span className="text-primary">Rp {Math.round(yearSummary.savingGrowth).toLocaleString('id-ID')}</span>
-                  </span>
-                  <span className="text-slate-400">+</span>
-                  <span>
-                    Uang Operasional:{' '}
-                    <span>Rp {Math.round(yearSummary.opsGrowth).toLocaleString('id-ID')}</span>
-                  </span>
-                  <span className="text-slate-400">=</span>
-                  <span className="text-primary">
-                    Rp {Math.round(yearSummary.savingGrowth + yearSummary.opsGrowth).toLocaleString('id-ID')}
-                  </span>
-                </div>
-              </div>
+              {/* Row 2: Connected 2-color proportional bar (impossible to double-count!) */}
+              {(() => {
+                const pocketTotal = yearSummary.savingGrowth + yearSummary.opsGrowth;
+                const canDrawBar = pocketTotal > 0 && yearSummary.savingGrowth >= 0 && yearSummary.opsGrowth >= 0;
+                const tabunganPct = canDrawBar ? Math.round((yearSummary.savingGrowth / pocketTotal) * 100) : 0;
+                const opsPct = canDrawBar ? 100 - tabunganPct : 0;
+                return (
+                  <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2.5">
+                    <p className="text-[11px] font-bold text-primary">
+                      {yearSummary.net >= 0
+                        ? `Isi dari Sisa Uang Rp ${Math.round(yearSummary.net).toLocaleString('id-ID')} di atas (1 uang dibagi 2 kantong, bukan tambahan):`
+                        : `Kekurangan Uang Rp ${Math.round(yearSummary.net).toLocaleString('id-ID')} terdiri dari 2 kantong:`}
+                    </p>
+
+                    {canDrawBar && (
+                      <div className="w-full h-3 rounded-full overflow-hidden bg-blue-200 flex">
+                        <div
+                          className="h-full bg-[#1E40AF] transition-all duration-300"
+                          style={{ width: `${tabunganPct}%` }}
+                          title={`Tabungan Gedung ${tabunganPct}%`}
+                        />
+                        <div
+                          className="h-full bg-[#93C5FD] transition-all duration-300"
+                          style={{ width: `${opsPct}%` }}
+                          title={`Uang Operasional ${opsPct}%`}
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs tabular-nums">
+                      <div className="flex items-center justify-between gap-2 bg-white/80 px-2.5 py-1.5 rounded-lg border border-blue-100">
+                        <span className="flex items-center gap-1.5 text-slate-700 font-semibold min-w-0">
+                          <span className="w-2.5 h-2.5 rounded-xs bg-[#1E40AF] shrink-0" />
+                          <span className="truncate">Tabungan Gedung {canDrawBar ? `(${tabunganPct}%)` : ''}</span>
+                        </span>
+                        <span className="font-black text-[#1E40AF] shrink-0">
+                          Rp {Math.round(yearSummary.savingGrowth).toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 bg-white/80 px-2.5 py-1.5 rounded-lg border border-blue-100">
+                        <span className="flex items-center gap-1.5 text-slate-700 font-semibold min-w-0">
+                          <span className="w-2.5 h-2.5 rounded-xs bg-[#93C5FD] shrink-0" />
+                          <span className="truncate">Uang Operasional {canDrawBar ? `(${opsPct}%)` : ''}</span>
+                        </span>
+                        <span className={`font-black shrink-0 ${yearSummary.opsGrowth < 0 ? 'text-rose-600' : 'text-slate-800'}`}>
+                          Rp {Math.round(yearSummary.opsGrowth).toLocaleString('id-ID')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Infographic Features List */}

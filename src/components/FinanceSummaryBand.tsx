@@ -22,6 +22,10 @@ export default function FinanceSummaryBand() {
 
   const totalDevFund = transactions.reduce((acc, curr) => acc + (Number(curr.devFund) || 0), 0);
   const totalOps = transactions.reduce((acc, curr) => acc + (Number(curr.ops) || 0), 0);
+  const totalCash = totalDevFund + totalOps;
+  const canShowShareBar = totalCash > 0 && totalDevFund >= 0 && totalOps >= 0;
+  const devSharePct = canShowShareBar ? Math.round((totalDevFund / totalCash) * 100) : 0;
+  const opsSharePct = canShowShareBar ? 100 - devSharePct : 0;
   const devFundPct = Math.round((config?.devFundRate ?? 0.2) * 100);
   const availability = checkCurrentAvailability(bookings, config, 'all');
 
@@ -121,7 +125,7 @@ export default function FinanceSummaryBand() {
               Ringkasan Buku Kas Warga
             </h2>
             <p className="text-[#4B5563] text-sm sm:text-base leading-relaxed">
-              Setiap biaya sewa tercatat terbuka. Sebesar <span className="font-mono tabular-nums font-semibold text-[#1E40AF]">{devFundPct}%</span> dialokasikan otomatis ke Dana Saving untuk pemeliharaan gedung bersama.
+              Setiap biaya sewa tercatat terbuka. Sebesar <span className="font-mono tabular-nums font-semibold text-[#1E40AF]">{devFundPct}%</span> masuk ke <strong>Tabungan Gedung</strong> (disimpan untuk renovasi), sisanya untuk <strong>Uang Operasional</strong> harian.
             </p>
           </div>
 
@@ -132,6 +136,47 @@ export default function FinanceSummaryBand() {
             <span>Buka Laporan Kas Lengkap</span>
             <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
           </Link>
+        </div>
+
+        {/* Unified Total Uang + 2-Color Split Bar */}
+        <div className="mb-4 sm:mb-5 p-4 sm:p-5 rounded-2xl bg-[#FCFCFD] border border-[#E5E7EB]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3">
+            <div>
+              <p className="text-xs font-medium text-[#4B5563]">Total Uang Gedung Sekarang</p>
+              <div className="text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#111827] tracking-tight">
+                <AnimatedRupiah value={totalCash} />
+              </div>
+            </div>
+            <p className="text-xs text-[#6B7280]">
+              Satu uang bersama, dibagi menjadi 2 kantong di bawah:
+            </p>
+          </div>
+          {canShowShareBar && (
+            <div className="space-y-2">
+              <div className="w-full h-3 rounded-full overflow-hidden bg-[#BFDBFE] flex">
+                <div
+                  className="h-full bg-[#1E40AF] transition-all duration-500"
+                  style={{ width: `${devSharePct}%` }}
+                  title={`Tabungan Gedung ${devSharePct}%`}
+                />
+                <div
+                  className="h-full bg-[#93C5FD] transition-all duration-500"
+                  style={{ width: `${opsSharePct}%` }}
+                  title={`Uang Operasional ${opsSharePct}%`}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium text-[#374151]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#1E40AF]" />
+                  Tabungan Gedung ({devSharePct}%)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#93C5FD]" />
+                  Uang Operasional ({opsSharePct}%)
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid md:grid-cols-2 gap-5 sm:gap-6">
@@ -146,13 +191,13 @@ export default function FinanceSummaryBand() {
               <div className="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center mb-4">
                 <PiggyBank className="w-5 h-5" strokeWidth={1.75} />
               </div>
-              <h3 className="text-sm font-medium text-blue-100 mb-1.5">Dana Saving</h3>
+              <h3 className="text-sm font-medium text-blue-100 mb-1.5">Tabungan Gedung (Disimpan)</h3>
               <div className="text-2xl sm:text-4xl font-mono tabular-nums font-bold tracking-tight">
                 <AnimatedRupiah value={totalDevFund} />
               </div>
             </div>
             <p className="text-xs sm:text-sm text-blue-100/90 leading-relaxed">
-              Alokasi khusus renovasi &amp; pengembangan fasilitas gedung.
+              Disimpan khusus untuk renovasi &amp; perawatan besar, tidak dipakai rutin.
             </p>
           </motion.div>
 
@@ -167,13 +212,13 @@ export default function FinanceSummaryBand() {
               <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] flex items-center justify-center mb-4">
                 <Receipt className="w-5 h-5" strokeWidth={1.75} />
               </div>
-              <h3 className="text-sm font-medium text-[#4B5563] mb-1.5">Dana Operasional</h3>
+              <h3 className="text-sm font-medium text-[#4B5563] mb-1.5">Uang Operasional (Siap Pakai)</h3>
               <div className="text-2xl sm:text-4xl font-mono tabular-nums font-semibold tracking-tight">
                 <AnimatedRupiah value={totalOps} />
               </div>
             </div>
             <p className="text-xs sm:text-sm text-[#4B5563] leading-relaxed">
-              Dana listrik, air, kebersihan, dan kebutuhan operasional bulanan.
+              Dipakai untuk listrik, air, kebersihan, dan kebutuhan rutin bulanan.
             </p>
           </motion.div>
         </div>

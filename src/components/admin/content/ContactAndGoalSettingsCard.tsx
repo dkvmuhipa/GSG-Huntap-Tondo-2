@@ -236,7 +236,7 @@ export default function ContactAndGoalSettingsCard({
               rows={3}
               value={
                 config?.devGoalDescription ??
-                'Dana cadangan (20% dari setiap sewa gedung & partisipasi warga) dialokasikan khusus untuk peningkatan kenyamanan fasilitas fisik aula agar semakin representatif.'
+                `Tabungan Gedung (${Math.round((config?.devFundRate ?? 0.2) * 100)}% dari setiap sewa gedung & partisipasi warga) disimpan khusus untuk peningkatan fasilitas fisik aula agar semakin nyaman.`
               }
               onChange={(e) => setConfig({ ...config, devGoalDescription: e.target.value })}
               placeholder="Jelaskan manfaat target pembangunan ini..."

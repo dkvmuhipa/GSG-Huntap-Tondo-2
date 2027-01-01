@@ -451,13 +451,13 @@ export default function TransactionFormModal({
                   </>
                 ) : formData.type === 'reallocation' ? (
                   <>
-                    <option value="ops_to_dev">Operasional ➔ Pengembangan</option>
-                    <option value="dev_to_ops">Pengembangan ➔ Operasional</option>
+                    <option value="ops_to_dev">Operasional ➔ Tabungan Gedung</option>
+                    <option value="dev_to_ops">Tabungan Gedung ➔ Operasional</option>
                   </>
                 ) : (
                   <>
-                    <option value="ops">Dana Operasional</option>
-                    <option value="dev">Dana Pengembangan</option>
+                    <option value="ops">Uang Operasional</option>
+                    <option value="dev">Tabungan Gedung</option>
                   </>
                 )}
               </select>
@@ -633,7 +633,7 @@ export default function TransactionFormModal({
                       <div className="flex justify-between items-center">
                         <span className="text-slate-600 font-medium">Asal Saldo:</span>
                         <span className="font-black text-slate-800">
-                          {formData.transferDirection === 'ops_to_dev' ? 'Dana Operasional' : 'Dana Pengembangan'}
+                          {formData.transferDirection === 'ops_to_dev' ? 'Uang Operasional' : 'Tabungan Gedung'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
@@ -645,7 +645,7 @@ export default function TransactionFormModal({
                       <div className="flex justify-between items-center border-t border-amber-200/60 pt-1.5">
                         <span className="text-slate-600 font-medium">Tujuan Pemindahan:</span>
                         <span className="font-black text-emerald-700">
-                          {formData.transferDirection === 'ops_to_dev' ? 'Dana Pengembangan' : 'Dana Operasional'}
+                          {formData.transferDirection === 'ops_to_dev' ? 'Tabungan Gedung' : 'Uang Operasional'}
                         </span>
                       </div>
                     </div>
@@ -654,7 +654,7 @@ export default function TransactionFormModal({
                       <div className="flex justify-between items-center">
                         <span className="text-slate-600 font-medium">Diambil Dari:</span>
                         <span className={`font-black ${formData.expenseSource === 'dev' ? 'text-accent' : 'text-primary'}`}>
-                          {formData.expenseSource === 'dev' ? 'Dana Pengembangan' : 'Dana Operasional'}
+                          {formData.expenseSource === 'dev' ? 'Tabungan Gedung' : 'Uang Operasional'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">

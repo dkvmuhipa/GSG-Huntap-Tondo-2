@@ -648,8 +648,8 @@ export default function FinanceManager() {
       'Metode Pembayaran', 
       'Jenis Transaksi', 
       'Nominal (Rp)', 
-      `Dana Cadangan (${Math.round((config?.devFundRate ?? 0.2) * 100)}%)`, 
-      `Dana Operasional (${100 - Math.round((config?.devFundRate ?? 0.2) * 100)}%)`,
+      `Tabungan Gedung (${Math.round((config?.devFundRate ?? 0.2) * 100)}%)`, 
+      `Uang Operasional (${100 - Math.round((config?.devFundRate ?? 0.2) * 100)}%)`,
       'User Input',
       'Status',
       'Catatan'

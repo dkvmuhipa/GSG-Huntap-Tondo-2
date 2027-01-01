@@ -69,7 +69,7 @@ export default function RateSettingsModal({
               Kebijakan Kas GSG
             </span>
             <h3 className="text-xl font-black text-slate-900 tracking-tight">Atur Persentase Dana</h3>
-            <p className="text-slate-500 text-xs mt-0.5">Persentase alokasi otomatis untuk Dana Pengembangan / Renovasi.</p>
+            <p className="text-slate-500 text-xs mt-0.5">Persentase otomatis yang masuk ke Tabungan Gedung / Renovasi.</p>
           </div>
           <button 
             onClick={onClose} 
@@ -82,7 +82,7 @@ export default function RateSettingsModal({
         <div className="space-y-5">
           <div>
             <label className="block text-[11px] font-black text-slate-600 uppercase tracking-wider mb-1.5 pl-1">
-              Porsi Dana Pengembangan (%)
+              Porsi Tabungan Gedung (%)
             </label>
             <div className="relative">
               <input 

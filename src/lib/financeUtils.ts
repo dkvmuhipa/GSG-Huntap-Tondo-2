@@ -212,9 +212,9 @@ export function buildWhatsAppFinanceSummary(input: WhatsAppFinanceSummaryInput):
     `*RINGKASAN KAS GSG HUNTAP TONDO 2*`,
     `Per ${dateLabel} (WITA)`,
     ``,
-    `• *Total Saldo Buku*: ${fmt(totalCash)}`,
-    `  - Dana Operasional: ${fmt(input.totalOps)}`,
-    `  - Dana Cadangan: ${fmt(input.totalDevFund)}`,
+    `• *Total Uang Gedung Sekarang*: ${fmt(totalCash)}`,
+    `  - Tabungan Gedung (disimpan): ${fmt(input.totalDevFund)}`,
+    `  - Uang Operasional (siap pakai): ${fmt(input.totalOps)}`,
     `• *Piutang Sewa Belum Lunas*: ${fmt(input.receivablesTotal)} (${input.receivablesCount} booking)`,
     `• *Tagihan Rutin Bulan Ini*: ${input.recurringPaidCount}/${input.recurringTotalCount} terbayar`,
   ];
