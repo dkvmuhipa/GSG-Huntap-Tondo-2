@@ -81,13 +81,15 @@ export default function AnnualClosingModal({
 
     const net = income - expense;
     const savingGrowth = yearTxs.reduce((acc, curr) => acc + (Number(curr.devFund) || 0), 0);
+    const opsGrowth = yearTxs.reduce((acc, curr) => acc + (Number(curr.ops) || 0), 0);
 
     return {
       eventsCount: yearBookings.length,
       income,
       expense,
       net,
-      savingGrowth
+      savingGrowth,
+      opsGrowth
     };
   }, [transactions, bookings, selectedYear]);
 
@@ -183,37 +185,55 @@ export default function AnnualClosingModal({
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 min-w-0">
+              {/* Row 1: Visual equation Uang Masuk − Uang Keluar = Sisa Uang */}
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5 sm:gap-2">
+                <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 min-w-0">
                   <p className="text-[10px] font-black text-emerald-600 uppercase tracking-wider">Uang Masuk</p>
-                  <p className="text-sm sm:text-lg font-black text-emerald-700 mt-1 tabular-nums break-words">
+                  <p className="text-base font-black text-emerald-700 mt-0.5 tabular-nums break-words">
                     Rp {Math.round(yearSummary.income).toLocaleString('id-ID')}
                   </p>
                 </div>
 
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-rose-50/60 border border-rose-100 min-w-0">
+                <span className="text-center text-sm sm:text-base font-black text-slate-400 leading-none">−</span>
+
+                <div className="p-3.5 rounded-2xl bg-rose-50/60 border border-rose-100 min-w-0">
                   <p className="text-[10px] font-black text-rose-600 uppercase tracking-wider">Uang Keluar</p>
-                  <p className="text-sm sm:text-lg font-black text-rose-700 mt-1 tabular-nums break-words">
+                  <p className="text-base font-black text-rose-700 mt-0.5 tabular-nums break-words">
                     Rp {Math.round(yearSummary.expense).toLocaleString('id-ID')}
                   </p>
                 </div>
 
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-100 min-w-0">
-                  <p className="text-[10px] font-black text-primary uppercase tracking-wider">
+                <span className="text-center text-sm sm:text-base font-black text-slate-400 leading-none">=</span>
+
+                <div className={`p-3.5 rounded-2xl text-white min-w-0 ${yearSummary.net >= 0 ? 'bg-blue-600' : 'bg-rose-600'}`}>
+                  <p className={`text-[10px] font-black uppercase tracking-wider ${yearSummary.net >= 0 ? 'text-blue-100' : 'text-rose-100'}`}>
                     {yearSummary.net >= 0 ? 'Sisa Uang' : 'Kekurangan Uang'}
                   </p>
-                  <p className={`text-sm sm:text-lg font-black mt-1 tabular-nums break-words ${yearSummary.net >= 0 ? 'text-primary' : 'text-rose-600'}`}>
+                  <p className="text-base font-black mt-0.5 tabular-nums break-words">
                     Rp {Math.round(yearSummary.net).toLocaleString('id-ID')}
                   </p>
-                  <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">Uang masuk dikurangi keluar</p>
                 </div>
+              </div>
 
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-100 min-w-0">
-                  <p className="text-[10px] font-black text-primary uppercase tracking-wider">Tabungan Gedung {devFundPct}%</p>
-                  <p className="text-sm sm:text-lg font-black text-primary mt-1 tabular-nums break-words">
-                    Rp {Math.round(yearSummary.savingGrowth).toLocaleString('id-ID')}
-                  </p>
-                  <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">Sudah termasuk di Sisa Uang</p>
+              {/* Row 2: Connected 2-pocket breakdown (impossible to double-count!) */}
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-2">
+                <p className="text-[11px] font-bold text-primary">
+                  {yearSummary.net >= 0 ? 'Sisa Uang' : 'Kekurangan Uang'} Rp {Math.round(yearSummary.net).toLocaleString('id-ID')} di atas dibagi menjadi 2 kantong (bukan tambahan):
+                </p>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold text-slate-800 tabular-nums">
+                  <span>
+                    Tabungan Gedung ({devFundPct}%):{' '}
+                    <span className="text-primary">Rp {Math.round(yearSummary.savingGrowth).toLocaleString('id-ID')}</span>
+                  </span>
+                  <span className="text-slate-400">+</span>
+                  <span>
+                    Uang Operasional:{' '}
+                    <span>Rp {Math.round(yearSummary.opsGrowth).toLocaleString('id-ID')}</span>
+                  </span>
+                  <span className="text-slate-400">=</span>
+                  <span className="text-primary">
+                    Rp {Math.round(yearSummary.savingGrowth + yearSummary.opsGrowth).toLocaleString('id-ID')}
+                  </span>
                 </div>
               </div>
             </div>

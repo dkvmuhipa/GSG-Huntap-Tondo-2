@@ -207,9 +207,10 @@ export async function buildAnnualReportDoc({
   doc.text(`Disusun Oleh: ${authorName}`, pageWidth - margin, 27.5, { align: 'right' });
   doc.text(`Ref: TB-${year}-${new Date().getTime().toString().slice(-6)}`, pageWidth - margin, 33.5, { align: 'right' });
 
-  // --- SECTION 1: 4 EXECUTIVE KPI CARDS ---
+  // --- SECTION 1: VISUAL MATH EQUATION (3 MAIN CARDS: MASUK - KELUAR = SISA) ---
   const startCardY = 51;
-  const cardWidth = (contentWidth - (3 * 3.5)) / 4; // 4 cards across
+  const opGap = 7; // room for "−" and "=" operators between cards
+  const cardWidth = (contentWidth - (2 * opGap)) / 3; // 3 equal cards (~56mm each)
   const cardHeight = 22;
 
   const kpis = [
@@ -228,19 +229,13 @@ export async function buildAnnualReportDoc({
     {
       title: netCashflow >= 0 ? 'SISA UANG' : 'KEKURANGAN UANG',
       value: `Rp ${Math.round(netCashflow).toLocaleString('id-ID')}`,
-      subtitle: 'Uang masuk dikurangi keluar',
-      color: netCashflow >= 0 ? emeraldGreen : roseRed
-    },
-    {
-      title: `TABUNGAN GEDUNG (${Math.round(devFundRate * 100)}%)`,
-      value: `Rp ${Math.round(totalDevFundGrowth).toLocaleString('id-ID')}`,
-      subtitle: 'Sudah termasuk di Sisa Uang',
-      color: primaryBlue
+      subtitle: 'Masuk dikurangi keluar',
+      color: netCashflow >= 0 ? primaryBlue : roseRed
     }
   ];
 
   kpis.forEach((kpi, idx) => {
-    const cx = margin + (idx * (cardWidth + 3.5));
+    const cx = margin + (idx * (cardWidth + opGap));
     doc.setFillColor(bgCardLight[0], bgCardLight[1], bgCardLight[2]);
     doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
     doc.setLineWidth(0.3);
@@ -252,42 +247,69 @@ export async function buildAnnualReportDoc({
 
     // Title
     doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-    doc.setFontSize(6.1);
+    doc.setFontSize(6.6);
     doc.setFont('helvetica', 'bold');
-    doc.text(kpi.title, cx + 3, startCardY + 6.5, { maxWidth: cardWidth - 6 });
+    doc.text(kpi.title, cx + 3.5, startCardY + 6.5, { maxWidth: cardWidth - 7 });
 
     // Value
     doc.setTextColor(kpi.color[0], kpi.color[1], kpi.color[2]);
-    doc.setFontSize(9.5);
+    doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
-    doc.text(kpi.value, cx + 3, startCardY + 13.5, { maxWidth: cardWidth - 6 });
+    doc.text(kpi.value, cx + 3.5, startCardY + 13.8, { maxWidth: cardWidth - 7 });
 
     // Subtitle
     doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-    doc.setFontSize(5.7);
+    doc.setFontSize(6.0);
     doc.setFont('helvetica', 'normal');
-    doc.text(kpi.subtitle, cx + 3, startCardY + 18.5, { maxWidth: cardWidth - 6 });
+    doc.text(kpi.subtitle, cx + 3.5, startCardY + 18.8, { maxWidth: cardWidth - 7 });
+
+    // Visual operator (ASCII '-' and '=' for reliable jsPDF Helvetica rendering)
+    if (idx < 2) {
+      const opX = cx + cardWidth + (opGap / 2);
+      doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text(idx === 0 ? '-' : '=', opX, startCardY + 13.5, { align: 'center' });
+    }
   });
 
-  // --- SECTION 2: RECONCILIATION NOTE + HIGHLIGHT METRICS STRIP ---
-  const stripY = startCardY + cardHeight + 4;
+  // --- SECTION 2: CONNECTED BREAKDOWN BAR (SAVING + OPERASIONAL = SISA UANG) ---
+  const stripY = startCardY + cardHeight + 3.5;
   doc.setFillColor(239, 246, 255); // Blue-50
   doc.setDrawColor(191, 219, 254); // Blue-200
-  doc.roundedRect(margin, stripY, contentWidth, 14, 2, 2, 'FD');
+  doc.roundedRect(margin, stripY, contentWidth, 18.5, 2, 2, 'FD');
 
-  doc.setFontSize(6.9);
+  // Top line: explain the 2 pockets of the SAME ending cash
+  doc.setFontSize(6.8);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.text(`Penting: Tabungan Gedung Rp ${Math.round(totalDevFundGrowth).toLocaleString('id-ID')} sudah termasuk di dalam Sisa Uang — jangan dijumlahkan dua kali.`, margin + 3.5, stripY + 5.2);
+  const pocketHeader = initialBalance !== 0
+    ? `Uang Awal Rp ${Math.round(initialBalance).toLocaleString('id-ID')} + hasil ${year} = Sisa Akhir Rp ${Math.round(endingBalance).toLocaleString('id-ID')}, dibagi 2 kantong (bukan tambahan):`
+    : endingBalance >= 0
+      ? `Sisa Uang Rp ${Math.round(endingBalance).toLocaleString('id-ID')} di atas dibagi menjadi 2 kantong (bukan tambahan uang baru):`
+      : `Kekurangan Uang Rp ${Math.round(endingBalance).toLocaleString('id-ID')} di atas terdiri dari 2 kantong (bukan tambahan uang baru):`;
+  doc.text(pocketHeader, margin + 3.5, stripY + 5.2, { maxWidth: contentWidth - 7 });
 
-  doc.setFont('helvetica', 'normal');
+  // Middle line: visual equation of the 2 pockets
+  doc.setFontSize(7.6);
+  doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
+  doc.text(
+    `Tabungan Gedung: Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}   +   Uang Operasional: Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}   =   Rp ${Math.round(pocketSum).toLocaleString('id-ID')}`,
+    margin + 3.5,
+    stripY + 10.6
+  );
+
+  // Bottom line: concise building utilization summary
+  doc.setFontSize(6.4);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
   const avgMonthlyIncome = Math.round(totalIncome / 12);
-  const highlightText = `Ringkasan ${year}:  Total Acara ${yearBookings.length} Kali   |   Bulan Teramai: ${busiestMonthName}   |   Rata-rata Masuk: Rp ${avgMonthlyIncome.toLocaleString('id-ID')}/bln   |   Uang Awal Tahun: Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`;
-  doc.text(highlightText, margin + 3.5, stripY + 10.6);
+  const highlightText = `Ringkasan ${year}:  ${yearBookings.length} Acara (data booking)   |   Bulan Teramai: ${busiestMonthName}   |   Rata-rata Masuk: Rp ${avgMonthlyIncome.toLocaleString('id-ID')}/bln   |   Uang Awal: Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`;
+  doc.text(highlightText, margin + 3.5, stripY + 15.6);
 
   // --- SECTION 3: 12-MONTH RECAPITULATION TABLE ---
-  const tableTitleY = stripY + 21;
+  const tableTitleY = stripY + 25;
   doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
