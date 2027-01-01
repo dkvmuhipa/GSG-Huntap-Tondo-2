@@ -543,7 +543,7 @@ export default function TransparencyDashboard() {
   const stats = [
     {
       id: 'saving-dev',
-      title: 'Tabungan Gedung (Disimpan)',
+      title: 'Tabungan Gedung',
       numericValue: totalDevFund,
       description: 'Disimpan khusus untuk renovasi & perawatan besar, tidak dipakai rutin.',
       icon: PiggyBank,
@@ -552,7 +552,7 @@ export default function TransparencyDashboard() {
     },
     {
       id: 'saving-ops',
-      title: 'Uang Operasional (Siap Pakai)',
+      title: 'Uang Operasional',
       numericValue: totalOps,
       description: 'Dipakai untuk biaya listrik, air, kebersihan, dan kebutuhan rutin.',
       icon: Receipt,
@@ -672,11 +672,11 @@ export default function TransparencyDashboard() {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium text-[#374151]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#1E40AF]" />
-                  Tabungan Gedung (Disimpan)
+                  Tabungan Gedung
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#93C5FD]" />
-                  Uang Operasional (Siap Pakai)
+                  Uang Operasional
                 </span>
               </div>
             </div>

@@ -600,8 +600,8 @@ export const buildFinanceReportDoc = async (
     margin: { left: margin, right: margin, bottom: 20 },
     head: [['Pembagian dari Total Uang Gedung', 'Jumlah Saldo']],
     body: [
-      ['Tabungan Gedung (Disimpan)', `Rp ${Math.floor(periodDevFund).toLocaleString('id-ID')}`],
-      ['Uang Operasional (Siap Pakai)', `Rp ${Math.floor(periodOps).toLocaleString('id-ID')}`],
+      ['Tabungan Gedung', `Rp ${Math.floor(periodDevFund).toLocaleString('id-ID')}`],
+      ['Uang Operasional', `Rp ${Math.floor(periodOps).toLocaleString('id-ID')}`],
       [
         { content: totalLabel, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } },
         { content: `Rp ${Math.floor(periodTotalBalance).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', fillColor: [30, 64, 175], textColor: 255 } },
@@ -639,11 +639,11 @@ export const buildFinanceReportDoc = async (
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(30, 64, 175);
     doc.rect(margin, afterSummaryY - 2.2, 2.5, 2.5, 'F');
-    doc.text('Tabungan Gedung (Disimpan)', margin + 4, afterSummaryY);
+    doc.text('Tabungan Gedung', margin + 4, afterSummaryY);
     doc.setFillColor(147, 197, 253);
     doc.rect(margin + 52, afterSummaryY - 2.2, 2.5, 2.5, 'F');
     doc.setTextColor(51, 65, 85);
-    doc.text('Uang Operasional (Siap Pakai)', margin + 56, afterSummaryY);
+    doc.text('Uang Operasional', margin + 56, afterSummaryY);
     afterSummaryY += 5;
   }
 

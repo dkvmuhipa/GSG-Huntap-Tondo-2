@@ -213,8 +213,8 @@ export function buildWhatsAppFinanceSummary(input: WhatsAppFinanceSummaryInput):
     `Per ${dateLabel} (WITA)`,
     ``,
     `• *Total Uang Gedung Sekarang*: ${fmt(totalCash)}`,
-    `  - Tabungan Gedung (disimpan): ${fmt(input.totalDevFund)}`,
-    `  - Uang Operasional (siap pakai): ${fmt(input.totalOps)}`,
+    `  - Tabungan Gedung: ${fmt(input.totalDevFund)}`,
+    `  - Uang Operasional: ${fmt(input.totalOps)}`,
     `• *Piutang Sewa Belum Lunas*: ${fmt(input.receivablesTotal)} (${input.receivablesCount} booking)`,
     `• *Tagihan Rutin Bulan Ini*: ${input.recurringPaidCount}/${input.recurringTotalCount} terbayar`,
   ];

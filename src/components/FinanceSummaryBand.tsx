@@ -168,11 +168,11 @@ export default function FinanceSummaryBand() {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-medium text-[#374151]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#1E40AF]" />
-                  Tabungan Gedung (Disimpan)
+                  Tabungan Gedung
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#93C5FD]" />
-                  Uang Operasional (Siap Pakai)
+                  Uang Operasional
                 </span>
               </div>
             </div>
@@ -191,7 +191,7 @@ export default function FinanceSummaryBand() {
               <div className="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center mb-4">
                 <PiggyBank className="w-5 h-5" strokeWidth={1.75} />
               </div>
-              <h3 className="text-sm font-medium text-blue-100 mb-1.5">Tabungan Gedung (Disimpan)</h3>
+              <h3 className="text-sm font-medium text-blue-100 mb-1.5">Tabungan Gedung</h3>
               <div className="text-2xl sm:text-4xl font-mono tabular-nums font-bold tracking-tight">
                 <AnimatedRupiah value={totalDevFund} />
               </div>
@@ -212,7 +212,7 @@ export default function FinanceSummaryBand() {
               <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] flex items-center justify-center mb-4">
                 <Receipt className="w-5 h-5" strokeWidth={1.75} />
               </div>
-              <h3 className="text-sm font-medium text-[#4B5563] mb-1.5">Uang Operasional (Siap Pakai)</h3>
+              <h3 className="text-sm font-medium text-[#4B5563] mb-1.5">Uang Operasional</h3>
               <div className="text-2xl sm:text-4xl font-mono tabular-nums font-semibold tracking-tight">
                 <AnimatedRupiah value={totalOps} />
               </div>
