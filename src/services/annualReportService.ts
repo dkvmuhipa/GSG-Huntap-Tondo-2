@@ -208,27 +208,27 @@ export async function buildAnnualReportDoc({
 
   const kpis = [
     {
-      title: 'TOTAL PEMASUKAN',
+      title: 'UANG MASUK',
       value: `Rp ${Math.round(totalIncome).toLocaleString('id-ID')}`,
-      subtitle: `${yearBookings.length} agenda sewa & donasi`,
+      subtitle: `${yearBookings.length} acara sewa & donasi`,
       color: emeraldGreen
     },
     {
-      title: 'TOTAL PENGELUARAN',
+      title: 'UANG KELUAR',
       value: `Rp ${Math.round(totalExpense).toLocaleString('id-ID')}`,
-      subtitle: 'Biaya operasional & utilitas',
+      subtitle: 'Listrik, air, kebersihan, servis',
       color: roseRed
     },
     {
-      title: netCashflow >= 0 ? 'NET SURPLUS KAS' : 'NET DEFISIT KAS',
+      title: netCashflow >= 0 ? 'SISA UANG' : 'KEKURANGAN UANG',
       value: `Rp ${Math.round(netCashflow).toLocaleString('id-ID')}`,
-      subtitle: 'Pemasukan dikurangi pengeluaran',
+      subtitle: 'Uang masuk dikurangi keluar',
       color: netCashflow >= 0 ? emeraldGreen : roseRed
     },
     {
-      title: `TERMASUK SAVING (${Math.round(devFundRate * 100)}%)`,
+      title: `TABUNGAN GEDUNG (${Math.round(devFundRate * 100)}%)`,
       value: `Rp ${Math.round(totalDevFundGrowth).toLocaleString('id-ID')}`,
-      subtitle: 'Bagian dari surplus (bukan tambahan)',
+      subtitle: 'Sudah termasuk di Sisa Uang',
       color: primaryBlue
     }
   ];
@@ -272,12 +272,12 @@ export async function buildAnnualReportDoc({
   doc.setFontSize(6.9);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.text(`CATATAN PENTING: Saving Rp ${Math.round(totalDevFundGrowth).toLocaleString('id-ID')} sudah termasuk di dalam Surplus/Saldo Akhir (bukan dana tambahan di atas Surplus).`, margin + 3.5, stripY + 5.2);
+  doc.text(`Penting: Tabungan Gedung Rp ${Math.round(totalDevFundGrowth).toLocaleString('id-ID')} sudah termasuk di dalam Sisa Uang — jangan dijumlahkan dua kali.`, margin + 3.5, stripY + 5.2);
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
   const avgMonthlyIncome = Math.round(totalIncome / 12);
-  const highlightText = `Ringkasan ${year}:  Total Acara ${yearBookings.length} Kali   |   Bulan Teramai: ${busiestMonthName}   |   Rata-rata Masuk: Rp ${avgMonthlyIncome.toLocaleString('id-ID')}/bln   |   Saldo Awal: Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`;
+  const highlightText = `Ringkasan ${year}:  Total Acara ${yearBookings.length} Kali   |   Bulan Teramai: ${busiestMonthName}   |   Rata-rata Masuk: Rp ${avgMonthlyIncome.toLocaleString('id-ID')}/bln   |   Uang Awal Tahun: Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`;
   doc.text(highlightText, margin + 3.5, stripY + 10.6);
 
   // --- SECTION 3: 12-MONTH RECAPITULATION TABLE ---
@@ -285,7 +285,7 @@ export async function buildAnnualReportDoc({
   doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.text('I. REKAPITULASI KINERJA KAS PER BULAN (JANUARI - DESEMBER)', margin, tableTitleY);
+  doc.text('I. CATATAN UANG MASUK & KELUAR PER BULAN', margin, tableTitleY);
 
   const tableBody = monthlyBreakdown.map(item => [
     item.monthNumber,
@@ -316,7 +316,7 @@ export async function buildAnnualReportDoc({
   autoTable(doc, {
     startY: tableTitleY + 4,
     margin: { left: margin, right: margin },
-    head: [['No', 'Bulan', 'Pemakaian', 'Pemasukan (Rp)', 'Pengeluaran (Rp)', 'Surplus / (Defisit)', 'Saldo Kas Akumulatif']],
+    head: [['No', 'Bulan', 'Jumlah Acara', 'Uang Masuk (Rp)', 'Uang Keluar (Rp)', 'Selisih', 'Total Sisa Uang']],
     body: tableBody as any,
     headStyles: {
       fillColor: [15, 23, 42],
@@ -367,7 +367,7 @@ export async function buildAnnualReportDoc({
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(226, 232, 240);
-  doc.text('Analisis Komposisi Pengeluaran, Neraca Posisi Dana & Lembar Pengesahan Sah', margin, 16);
+  doc.text('Rincian Pengeluaran, Sisa Uang Akhir Tahun & Tanda Tangan Pengurus', margin, 16);
   doc.text(`Halaman 2 dari 2`, pageWidth - margin, 14, { align: 'right' });
 
   // --- SECTION 4: EXPENSE CATEGORY COMPOSITION ---
@@ -375,7 +375,7 @@ export async function buildAnnualReportDoc({
   doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.text('II. ANALISIS & PROPORSI PENGELUARAN OPERASIONAL GEDUNG', margin, expStartY);
+  doc.text('II. RINCIAN PENGELUARAN GEDUNG', margin, expStartY);
 
   const expTableRows = sortedCategories.length > 0
     ? sortedCategories.map((item, idx) => {
@@ -401,17 +401,17 @@ export async function buildAnnualReportDoc({
   // Add total expense row (colSpan: 2 prevents vertical wrapping of "TOTAL")
   if (sortedCategories.length > 0) {
     expTableRows.push([
-      { content: 'TOTAL REALISASI PENGELUARAN TAHUNAN', colSpan: 2, styles: { fontStyle: 'bold', halign: 'left', fillColor: [241, 245, 249] } },
+      { content: 'TOTAL PENGELUARAN SETAHUN', colSpan: 2, styles: { fontStyle: 'bold', halign: 'left', fillColor: [241, 245, 249] } },
       { content: `Rp ${Math.round(totalExpense).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [241, 245, 249], textColor: roseRed } },
       { content: '100.0%', styles: { fontStyle: 'bold', halign: 'center', fillColor: [241, 245, 249] } },
-      { content: 'Terealisasi 100% dari kas gedung', styles: { fontStyle: 'italic', fillColor: [241, 245, 249], textColor: [100, 116, 139] } }
+      { content: 'Diambil dari uang kas gedung', styles: { fontStyle: 'italic', fillColor: [241, 245, 249], textColor: [100, 116, 139] } }
     ] as any);
   }
 
   autoTable(doc, {
     startY: expStartY + 4,
     margin: { left: margin, right: margin },
-    head: [['No', 'Bidang / Pos Alokasi Pengeluaran', 'Jumlah Realisasi (Rp)', 'Porsi (%)', 'Uraian & Catatan Kebutuhan']],
+    head: [['No', 'Keperluan Pengeluaran', 'Jumlah (Rp)', 'Persen (%)', 'Keterangan']],
     body: expTableRows as any,
     headStyles: {
       fillColor: [71, 85, 105],
@@ -440,7 +440,7 @@ export async function buildAnnualReportDoc({
   doc.setFontSize(10.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.text('III. POSISI SALDO KAS AKHIR TAHUN & PEMBAGIAN DANA', margin, balanceCardY);
+  doc.text('III. SISA UANG AKHIR TAHUN & PEMBAGIANNYA', margin, balanceCardY);
 
   const cardBoxY = balanceCardY + 4;
   doc.setFillColor(bgCardLight[0], bgCardLight[1], bgCardLight[2]);
@@ -452,20 +452,20 @@ export async function buildAnnualReportDoc({
   doc.setFontSize(7.8);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-  doc.text('ARUS KAS TAHUNAN:', margin + 5, cardBoxY + 7);
+  doc.text('RINGKASAN HITUNGAN:', margin + 5, cardBoxY + 7);
 
   doc.setFontSize(7.8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`Saldo Awal Kas (1 Jan ${year})`, margin + 5, cardBoxY + 13.5);
+  doc.text(`Uang Awal Tahun (1 Jan ${year})`, margin + 5, cardBoxY + 13.5);
   doc.text(`Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`, leftValX, cardBoxY + 13.5, { align: 'right' });
 
-  doc.text(`(+) Pemasukan Tahun ${year}`, margin + 5, cardBoxY + 19.5);
+  doc.text(`(+) Uang Masuk Tahun ${year}`, margin + 5, cardBoxY + 19.5);
   doc.setTextColor(emeraldGreen[0], emeraldGreen[1], emeraldGreen[2]);
   doc.text(`+ Rp ${Math.round(totalIncome).toLocaleString('id-ID')}`, leftValX, cardBoxY + 19.5, { align: 'right' });
 
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`(-) Pengeluaran Tahun ${year}`, margin + 5, cardBoxY + 25.5);
+  doc.text(`(-) Uang Keluar Tahun ${year}`, margin + 5, cardBoxY + 25.5);
   doc.setTextColor(roseRed[0], roseRed[1], roseRed[2]);
   doc.text(`- Rp ${Math.round(totalExpense).toLocaleString('id-ID')}`, leftValX, cardBoxY + 25.5, { align: 'right' });
 
@@ -473,11 +473,11 @@ export async function buildAnnualReportDoc({
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.line(margin + 5, cardBoxY + 29, leftValX, cardBoxY + 29);
 
-  // Total Ending Cash (concise label so it never touches the value)
+  // Total Ending Cash
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.2);
-  doc.text(`Saldo Akhir Kas (31 Des ${year})`, margin + 5, cardBoxY + 34.8);
+  doc.text(`Sisa Uang (31 Des ${year})`, margin + 5, cardBoxY + 34.8);
   doc.text(`Rp ${Math.round(endingBalance).toLocaleString('id-ID')}`, leftValX, cardBoxY + 34.8, { align: 'right' });
 
   // Right Side: Breakdown of the SAME ending cash balance (not additive!)
@@ -485,22 +485,22 @@ export async function buildAnnualReportDoc({
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.line(rightBoxX - 5, cardBoxY + 4.5, rightBoxX - 5, cardBoxY + 35.5);
 
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.6);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-  doc.text('PEMBAGIAN SALDO AKHIR (BUKAN TAMBAHAN):', rightBoxX, cardBoxY + 7);
+  doc.text('PEMBAGIAN UANG (BUKAN TAMBAHAN):', rightBoxX, cardBoxY + 7);
 
-  doc.setFontSize(7.6);
+  doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`1. Dana Saving Fisik (${Math.round(devFundRate * 100)}%)`, rightBoxX, cardBoxY + 13.5);
+  doc.text(`1. Tabungan Gedung (${Math.round(devFundRate * 100)}%)`, rightBoxX, cardBoxY + 13.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
   doc.text(`Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}`, pageWidth - margin - 5, cardBoxY + 13.5, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`2. Dana Operasional Rutin (${100 - Math.round(devFundRate * 100)}%)`, rightBoxX, cardBoxY + 19.5);
+  doc.text(`2. Uang Operasional (${100 - Math.round(devFundRate * 100)}%)`, rightBoxX, cardBoxY + 19.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
   doc.text(`Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`, pageWidth - margin - 5, cardBoxY + 19.5, { align: 'right' });
@@ -509,15 +509,15 @@ export async function buildAnnualReportDoc({
   doc.line(rightBoxX, cardBoxY + 23.5, pageWidth - margin - 5, cardBoxY + 23.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFontSize(7.8);
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.text('Total Pembagian (= Saldo Akhir)', rightBoxX, cardBoxY + 29);
+  doc.text('Jumlah (Sama dengan Sisa Uang)', rightBoxX, cardBoxY + 29);
   doc.text(`Rp ${Math.round(pocketSum).toLocaleString('id-ID')}`, pageWidth - margin - 5, cardBoxY + 29, { align: 'right' });
 
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(6.4);
+  doc.setFontSize(6.3);
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text('* Dana Saving sudah termasuk di dalam Total Saldo Akhir Kas.', rightBoxX, cardBoxY + 34.8);
+  doc.text('* Tabungan gedung sudah termasuk di dalam sisa uang di kiri.', rightBoxX, cardBoxY + 34.8);
 
   // Terbilang Banner
   const terbilangY = cardBoxY + 43;
@@ -527,7 +527,7 @@ export async function buildAnnualReportDoc({
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(7.1);
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-  const spText = `TERBILANG SALDO AKHIR: ${terbilang(Math.abs(Math.round(endingBalance))).toUpperCase()} RUPIAH`;
+  const spText = `TERBILANG SISA UANG: ${terbilang(Math.abs(Math.round(endingBalance))).toUpperCase()} RUPIAH`;
   doc.text(spText, margin + 4, terbilangY + 5.0);
 
   // --- SECTION 6: OFFICIAL SIGNATURES & VERIFICATION QR ---

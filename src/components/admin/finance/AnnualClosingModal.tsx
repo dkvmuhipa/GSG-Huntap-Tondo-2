@@ -183,32 +183,35 @@ export default function AnnualClosingModal({
 
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100 min-w-0">
-                  <p className="text-[10px] font-black text-emerald-600 uppercase tracking-wider">Total Pemasukan</p>
+                  <p className="text-[10px] font-black text-emerald-600 uppercase tracking-wider">Uang Masuk</p>
                   <p className="text-sm sm:text-lg font-black text-emerald-700 mt-1 tabular-nums break-words">
                     Rp {Math.round(yearSummary.income).toLocaleString('id-ID')}
                   </p>
                 </div>
 
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-rose-50/60 border border-rose-100 min-w-0">
-                  <p className="text-[10px] font-black text-rose-600 uppercase tracking-wider">Total Pengeluaran</p>
+                  <p className="text-[10px] font-black text-rose-600 uppercase tracking-wider">Uang Keluar</p>
                   <p className="text-sm sm:text-lg font-black text-rose-700 mt-1 tabular-nums break-words">
                     Rp {Math.round(yearSummary.expense).toLocaleString('id-ID')}
                   </p>
                 </div>
 
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-100 min-w-0">
-                  <p className="text-[10px] font-black text-primary uppercase tracking-wider">Surplus / (Defisit)</p>
+                  <p className="text-[10px] font-black text-primary uppercase tracking-wider">
+                    {yearSummary.net >= 0 ? 'Sisa Uang' : 'Kekurangan Uang'}
+                  </p>
                   <p className={`text-sm sm:text-lg font-black mt-1 tabular-nums break-words ${yearSummary.net >= 0 ? 'text-primary' : 'text-rose-600'}`}>
                     Rp {Math.round(yearSummary.net).toLocaleString('id-ID')}
                   </p>
+                  <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">Uang masuk dikurangi keluar</p>
                 </div>
 
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 border border-blue-100 min-w-0">
-                  <p className="text-[10px] font-black text-primary uppercase tracking-wider">Termasuk Saving {devFundPct}%</p>
+                  <p className="text-[10px] font-black text-primary uppercase tracking-wider">Tabungan Gedung {devFundPct}%</p>
                   <p className="text-sm sm:text-lg font-black text-primary mt-1 tabular-nums break-words">
                     Rp {Math.round(yearSummary.savingGrowth).toLocaleString('id-ID')}
                   </p>
-                  <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">Bagian dari Surplus (bukan tambahan)</p>
+                  <p className="text-[10px] text-slate-500 mt-0.5 leading-snug">Sudah termasuk di Sisa Uang</p>
                 </div>
               </div>
             </div>
@@ -217,14 +220,14 @@ export default function AnnualClosingModal({
             <div className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-2">
               <p className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                Isi Dokumen Laporan Tutup Buku:
+                Isi Laporan yang Akan Dicetak:
               </p>
               <ul className="text-[11px] text-gray-600 space-y-1.5 list-disc list-inside leading-relaxed">
-                <li>Kartu Skor Kinerja Eksekutif & Statistik Utilisasi Gedung</li>
-                <li>Tabel Rekapitulasi Rinci Arus Kas 12 Bulan (Januari - Desember)</li>
-                <li>Analisis Posisi & Komposisi Pengeluaran Operasional (PLN, Kebersihan, Fisik)</li>
-                <li>Neraca Saldo Akhir Kas & Kantong Dana (Saving vs Operasional)</li>
-                <li>Tanda Tangan Sah Pengurus, Cap Stempel Resmi & QR Code Verifikasi</li>
+                <li>Ringkasan uang masuk, keluar, sisa uang, dan jumlah acara setahun</li>
+                <li>Catatan uang masuk &amp; keluar per bulan (Januari - Desember)</li>
+                <li>Rincian keperluan pengeluaran (listrik, kebersihan, perbaikan, alat)</li>
+                <li>Pembagian sisa uang: Tabungan Gedung vs Uang Operasional (tidak dijumlahkan dua kali)</li>
+                <li>Tanda tangan pengurus, cap stempel resmi, dan kode QR verifikasi</li>
               </ul>
             </div>
           </div>
