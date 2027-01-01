@@ -464,7 +464,7 @@ export default function InventoryManager() {
       {/* Modal Tambah/Edit Item */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -476,7 +476,7 @@ export default function InventoryManager() {
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative bg-white rounded-2xl w-full max-w-lg shadow-xl p-5 sm:p-6 overflow-hidden border border-[#E4E4E7] z-10"
+              className="relative bg-white rounded-2xl w-full max-w-lg max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto shadow-xl p-5 sm:p-6 border border-[#E4E4E7] z-10"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary to-blue-600" />
               

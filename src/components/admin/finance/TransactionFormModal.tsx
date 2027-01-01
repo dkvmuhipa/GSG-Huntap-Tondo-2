@@ -111,12 +111,12 @@ export default function TransactionFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-4 overflow-y-auto" id="transaction-form-modal">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 backdrop-blur-md p-3 sm:p-6" id="transaction-form-modal">
       <motion.div 
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="bg-white rounded-3xl p-6 sm:p-8 w-full max-w-xl shadow-2xl relative my-auto overflow-y-auto max-h-[calc(100dvh-2rem)] scrollbar-none border border-slate-100"
+        className="bg-white rounded-3xl p-5 sm:p-8 w-full max-w-xl shadow-2xl relative overflow-y-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] border border-slate-100"
       >
         {/* Dynamic Gradient Top Border */}
         <div className={`absolute top-0 left-0 w-full h-2 bg-gradient-to-r ${getAccentColor()}`} />

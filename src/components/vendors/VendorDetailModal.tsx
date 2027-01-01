@@ -54,7 +54,7 @@ export default function VendorDetailModal({ vendor, isOpen, onClose }: VendorDet
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -70,7 +70,7 @@ export default function VendorDetailModal({ vendor, isOpen, onClose }: VendorDet
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 16 }}
           transition={{ type: 'spring', duration: 0.3 }}
-          className="relative bg-white w-full max-w-3xl rounded-[2.5rem] shadow-2xl overflow-hidden z-10 my-8 flex flex-col max-h-[90vh]"
+          className="relative bg-white w-full max-w-3xl rounded-3xl sm:rounded-[2rem] shadow-2xl overflow-hidden z-10 flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)]"
         >
           {/* Header Image Gallery */}
           <div className="relative h-64 sm:h-80 w-full bg-slate-900 shrink-0 overflow-hidden">

@@ -761,7 +761,7 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta langkah
       {/* Print Helper Modal */}
       <AnimatePresence>
         {showPrintModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -776,7 +776,7 @@ Mohon informasi mengenai ketersediaan jadwal pada tanggal tersebut serta langkah
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative z-10 border border-gray-100 overflow-hidden"
+              className="bg-white rounded-3xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto p-5 sm:p-8 shadow-2xl relative z-10 border border-gray-100"
             >
               {/* Close Button */}
               <button

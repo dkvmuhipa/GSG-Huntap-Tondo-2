@@ -549,7 +549,7 @@ Mohon informasi selanjutnya terkait prosedur verifikasi dan rincian transfer pem
             initial={{ opacity: 0, y: 40, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.98 }}
-            className="relative bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] w-full max-w-2xl shadow-2xl overflow-hidden max-h-[95vh] sm:max-h-[min(900px,90vh)] flex flex-col transition-all border border-slate-100"
+            className="relative bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] w-full max-w-2xl shadow-2xl overflow-hidden max-h-[95dvh] sm:max-h-[min(900px,90dvh)] flex flex-col transition-all border border-slate-100"
           >
             {isSuccess ? (
               <BookingSuccessView

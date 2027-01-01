@@ -598,7 +598,7 @@ export default function VendorManager() {
 
       {/* Form Add / Edit Modal */}
       {isFormModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
           <div 
             onClick={() => setIsFormModalOpen(false)}
             className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
@@ -607,7 +607,7 @@ export default function VendorManager() {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="relative bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden z-10 my-8 flex flex-col max-h-[90vh]"
+            className="relative bg-white w-full max-w-2xl rounded-3xl sm:rounded-[2rem] shadow-2xl overflow-hidden z-10 flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)]"
           >
             <div className="p-6 sm:p-8 border-b border-gray-100 flex items-center justify-between">
               <div>

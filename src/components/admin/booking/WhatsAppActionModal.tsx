@@ -212,12 +212,12 @@ export default function WhatsAppActionModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md overflow-y-auto">
+      <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-md">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          className="bg-white rounded-[2.5rem] w-full max-w-xl shadow-2xl border border-gray-100 p-6 sm:p-8 relative my-auto overflow-hidden"
+          className="bg-white rounded-3xl sm:rounded-[2rem] w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto shadow-2xl border border-gray-100 p-5 sm:p-8 relative"
         >
           {/* Header */}
           <div className="flex items-start justify-between pb-4 border-b border-gray-100">

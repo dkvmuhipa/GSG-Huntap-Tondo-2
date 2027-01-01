@@ -1103,9 +1103,9 @@ export default function BookingManager() {
       {/* Tinjau Denah & Alat Modal Drawer */}
       <AnimatePresence>
         {selectedBookingForLayoutReview && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedBookingForLayoutReview(null)} className="absolute inset-0 bg-black/60" />
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="relative bg-white w-full max-w-xl rounded-2xl border border-[#E4E4E7] overflow-hidden overflow-y-auto max-h-[90vh] z-10">
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="relative bg-white w-full max-w-xl rounded-2xl border border-[#E4E4E7] overflow-y-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] z-10">
               <div className="p-6 border-b border-[#E4E4E7] flex items-center justify-between bg-[#FAFAFA]">
                 <div className="flex items-center gap-3">
                   <span className="w-9 h-9 bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] rounded-lg flex items-center justify-center">

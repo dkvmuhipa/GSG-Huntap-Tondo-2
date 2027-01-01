@@ -55,7 +55,7 @@ export default function BookingFormModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
         <motion.div 
           initial={{ opacity: 0 }} 
           animate={{ opacity: 1 }} 
@@ -68,7 +68,7 @@ export default function BookingFormModal({
           animate={{ opacity: 1, scale: 1, y: 0 }} 
           exit={{ opacity: 0, scale: 0.95, y: 16 }} 
           transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-          className="relative bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden overflow-y-auto max-h-[92vh] z-10 border border-slate-100 flex flex-col"
+          className="relative bg-white w-full max-w-2xl rounded-3xl sm:rounded-[2rem] shadow-2xl overflow-y-auto max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] z-10 border border-slate-100 flex flex-col"
         >
           {/* Header */}
           <div className="p-6 sm:p-8 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-blue-50/50 shrink-0">

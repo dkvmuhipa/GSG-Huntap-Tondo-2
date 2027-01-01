@@ -101,7 +101,7 @@ export default function CalendarModal({ isOpen, onClose, onSelectDateToBook }: C
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 16 }}
           transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-          className="relative bg-white rounded-[2.5rem] w-full max-w-4xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col md:flex-row max-h-[92vh] z-10 my-auto"
+          className="relative bg-white rounded-3xl sm:rounded-[2rem] w-full max-w-4xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col md:flex-row max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] z-10"
         >
           {/* Left Side: Calendar View */}
           <div className="bg-slate-50/70 p-6 md:p-8 flex-1 border-b md:border-b-0 md:border-r border-slate-100 flex flex-col justify-between overflow-y-auto">

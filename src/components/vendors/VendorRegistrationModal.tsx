@@ -136,7 +136,7 @@ export default function VendorRegistrationModal({ isOpen, onClose }: VendorRegis
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -149,7 +149,7 @@ export default function VendorRegistrationModal({ isOpen, onClose }: VendorRegis
           initial={{ opacity: 0, scale: 0.95, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 16 }}
-          className="relative bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden z-10 my-8 flex flex-col max-h-[90vh]"
+          className="relative bg-white w-full max-w-2xl rounded-3xl sm:rounded-[2rem] shadow-2xl overflow-hidden z-10 flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)]"
         >
           {/* Header */}
           <div className="p-6 sm:p-8 bg-gradient-to-r from-blue-900 to-indigo-900 text-white shrink-0 relative">
