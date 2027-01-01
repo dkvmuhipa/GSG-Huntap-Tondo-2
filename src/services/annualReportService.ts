@@ -246,21 +246,21 @@ export async function buildAnnualReportDoc({
 
     // Title
     doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-    doc.setFontSize(6.2);
+    doc.setFontSize(6.1);
     doc.setFont('helvetica', 'bold');
-    doc.text(kpi.title, cx + 3, startCardY + 6.5);
+    doc.text(kpi.title, cx + 3, startCardY + 6.5, { maxWidth: cardWidth - 6 });
 
     // Value
     doc.setTextColor(kpi.color[0], kpi.color[1], kpi.color[2]);
     doc.setFontSize(9.5);
     doc.setFont('helvetica', 'bold');
-    doc.text(kpi.value, cx + 3, startCardY + 13.5);
+    doc.text(kpi.value, cx + 3, startCardY + 13.5, { maxWidth: cardWidth - 6 });
 
     // Subtitle
     doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-    doc.setFontSize(5.8);
+    doc.setFontSize(5.7);
     doc.setFont('helvetica', 'normal');
-    doc.text(kpi.subtitle, cx + 3, startCardY + 18.5);
+    doc.text(kpi.subtitle, cx + 3, startCardY + 18.5, { maxWidth: cardWidth - 6 });
   });
 
   // --- SECTION 2: RECONCILIATION NOTE + HIGHLIGHT METRICS STRIP ---
@@ -443,95 +443,99 @@ export async function buildAnnualReportDoc({
   doc.text('III. SISA UANG AKHIR TAHUN & PEMBAGIANNYA', margin, balanceCardY);
 
   const cardBoxY = balanceCardY + 4;
+  const dividerX = margin + (contentWidth / 2); // 105mm (exact center)
+  const leftValX = dividerX - 5;
+  const rightBoxX = dividerX + 5;
+  const rightValX = pageWidth - margin - 5;
+
   doc.setFillColor(bgCardLight[0], bgCardLight[1], bgCardLight[2]);
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.roundedRect(margin, cardBoxY, contentWidth, 40, 2, 2, 'FD');
+  doc.roundedRect(margin, cardBoxY, contentWidth, 42, 2, 2, 'FD');
 
-  const leftValX = margin + 88;
-
-  doc.setFontSize(7.8);
+  // Left Column: Ringkasan Hitungan
+  doc.setFontSize(7.6);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
   doc.text('RINGKASAN HITUNGAN:', margin + 5, cardBoxY + 7);
 
-  doc.setFontSize(7.8);
+  doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`Uang Awal Tahun (1 Jan ${year})`, margin + 5, cardBoxY + 13.5);
-  doc.text(`Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`, leftValX, cardBoxY + 13.5, { align: 'right' });
+  doc.text(`Uang Awal (1 Jan ${year})`, margin + 5, cardBoxY + 14);
+  doc.text(`Rp ${Math.round(initialBalance).toLocaleString('id-ID')}`, leftValX, cardBoxY + 14, { align: 'right' });
 
-  doc.text(`(+) Uang Masuk Tahun ${year}`, margin + 5, cardBoxY + 19.5);
+  doc.text(`(+) Uang Masuk ${year}`, margin + 5, cardBoxY + 20);
   doc.setTextColor(emeraldGreen[0], emeraldGreen[1], emeraldGreen[2]);
-  doc.text(`+ Rp ${Math.round(totalIncome).toLocaleString('id-ID')}`, leftValX, cardBoxY + 19.5, { align: 'right' });
+  doc.text(`+ Rp ${Math.round(totalIncome).toLocaleString('id-ID')}`, leftValX, cardBoxY + 20, { align: 'right' });
 
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`(-) Uang Keluar Tahun ${year}`, margin + 5, cardBoxY + 25.5);
+  doc.text(`(-) Uang Keluar ${year}`, margin + 5, cardBoxY + 26);
   doc.setTextColor(roseRed[0], roseRed[1], roseRed[2]);
-  doc.text(`- Rp ${Math.round(totalExpense).toLocaleString('id-ID')}`, leftValX, cardBoxY + 25.5, { align: 'right' });
+  doc.text(`- Rp ${Math.round(totalExpense).toLocaleString('id-ID')}`, leftValX, cardBoxY + 26, { align: 'right' });
 
-  // Divider inside left card
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.line(margin + 5, cardBoxY + 29, leftValX, cardBoxY + 29);
+  doc.line(margin + 5, cardBoxY + 29.5, leftValX, cardBoxY + 29.5);
 
-  // Total Ending Cash
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
-  doc.text(`Sisa Uang (31 Des ${year})`, margin + 5, cardBoxY + 34.8);
-  doc.text(`Rp ${Math.round(endingBalance).toLocaleString('id-ID')}`, leftValX, cardBoxY + 34.8, { align: 'right' });
+  doc.setFontSize(8);
+  doc.text(`Sisa Uang (31 Des ${year})`, margin + 5, cardBoxY + 35.5);
+  doc.text(`Rp ${Math.round(endingBalance).toLocaleString('id-ID')}`, leftValX, cardBoxY + 35.5, { align: 'right' });
 
-  // Right Side: Breakdown of the SAME ending cash balance (not additive!)
-  const rightBoxX = margin + 98;
+  // Vertical Center Divider
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.line(rightBoxX - 5, cardBoxY + 4.5, rightBoxX - 5, cardBoxY + 35.5);
+  doc.line(dividerX, cardBoxY + 5, dividerX, cardBoxY + 37);
 
+  // Right Column: Pembagian dari Sisa Uang (akurat: tidak tulis 90% karena biaya dipotong dari operasional)
   doc.setFontSize(7.6);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-  doc.text('PEMBAGIAN UANG (BUKAN TAMBAHAN):', rightBoxX, cardBoxY + 7);
+  doc.text('PEMBAGIAN SISA UANG:', rightBoxX, cardBoxY + 7);
 
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`1. Tabungan Gedung (${Math.round(devFundRate * 100)}%)`, rightBoxX, cardBoxY + 13.5);
+  doc.text(`1. Tabungan Gedung`, rightBoxX, cardBoxY + 14);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.text(`Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}`, pageWidth - margin - 5, cardBoxY + 13.5, { align: 'right' });
+  doc.text(`Rp ${Math.round(allTimeDevFund).toLocaleString('id-ID')}`, rightValX, cardBoxY + 14, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text(`2. Uang Operasional (${100 - Math.round(devFundRate * 100)}%)`, rightBoxX, cardBoxY + 19.5);
+  doc.text(`2. Uang Operasional`, rightBoxX, cardBoxY + 20);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-  doc.text(`Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`, pageWidth - margin - 5, cardBoxY + 19.5, { align: 'right' });
+  doc.text(`Rp ${Math.round(allTimeOps).toLocaleString('id-ID')}`, rightValX, cardBoxY + 20, { align: 'right' });
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(6.2);
+  doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
+  doc.text(`(${Math.round(devFundRate * 100)}% sewa masuk Tabungan; biaya diambil dr Operasional)`, rightBoxX, cardBoxY + 25.5);
 
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
-  doc.line(rightBoxX, cardBoxY + 23.5, pageWidth - margin - 5, cardBoxY + 23.5);
+  doc.line(rightBoxX, cardBoxY + 29.5, rightValX, cardBoxY + 29.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.8);
+  doc.setFontSize(8);
   doc.setTextColor(primaryBlue[0], primaryBlue[1], primaryBlue[2]);
-  doc.text('Jumlah (Sama dengan Sisa Uang)', rightBoxX, cardBoxY + 29);
-  doc.text(`Rp ${Math.round(pocketSum).toLocaleString('id-ID')}`, pageWidth - margin - 5, cardBoxY + 29, { align: 'right' });
+  doc.text('Total Pembagian', rightBoxX, cardBoxY + 35.5);
+  doc.text(`Rp ${Math.round(pocketSum).toLocaleString('id-ID')}`, rightValX, cardBoxY + 35.5, { align: 'right' });
 
+  // Terbilang Banner (auto-wrapped so large values never overflow)
+  const terbilangY = cardBoxY + 45.5;
+  const spText = `TERBILANG SISA UANG: ${terbilang(Math.abs(Math.round(endingBalance))).toUpperCase()} RUPIAH`;
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(6.3);
-  doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text('* Tabungan gedung sudah termasuk di dalam sisa uang di kiri.', rightBoxX, cardBoxY + 34.8);
-
-  // Terbilang Banner
-  const terbilangY = cardBoxY + 43;
+  doc.setFontSize(7.0);
+  const spLines = doc.splitTextToSize(spText, contentWidth - 8) as string[];
+  const terbilangH = Math.max(8, spLines.length * 4 + 3.5);
   doc.setFillColor(239, 246, 255);
   doc.setDrawColor(191, 219, 254);
-  doc.roundedRect(margin, terbilangY, contentWidth, 7.5, 1.5, 1.5, 'FD');
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(7.1);
+  doc.roundedRect(margin, terbilangY, contentWidth, terbilangH, 1.5, 1.5, 'FD');
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-  const spText = `TERBILANG SISA UANG: ${terbilang(Math.abs(Math.round(endingBalance))).toUpperCase()} RUPIAH`;
-  doc.text(spText, margin + 4, terbilangY + 5.0);
+  doc.text(spLines, margin + 4, terbilangY + 5.0);
 
   // --- SECTION 6: OFFICIAL SIGNATURES & VERIFICATION QR ---
-  const sigY = terbilangY + 19;
+  const sigY = terbilangY + terbilangH + 14;
   const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const closingDateStr = `Palu, 31 Desember ${year}`;
 
@@ -552,22 +556,22 @@ export async function buildAnnualReportDoc({
 
   if (financeSig) {
     try {
-      doc.addImage(financeSig, 'PNG', leftSigX - 16, sigY + 6, 32, 16);
+      doc.addImage(financeSig, 'PNG', leftSigX - 15, sigY + 7, 30, 15);
     } catch (e) {
       console.error('Failed to add finance signature:', e);
     }
   }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.8);
-  doc.text(financeName, leftSigX, sigY + 27, { align: 'center' });
+  doc.setFontSize(8.6);
+  doc.text(financeName, leftSigX, sigY + 28, { align: 'center' });
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.setLineWidth(0.3);
-  doc.line(leftSigX - 22, sigY + 28.5, leftSigX + 22, sigY + 28.5);
+  doc.line(leftSigX - 22, sigY + 29.5, leftSigX + 22, sigY + 29.5);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.8);
+  doc.setFontSize(6.6);
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text('PENGELOLA KEUANGAN', leftSigX, sigY + 32.5, { align: 'center' });
+  doc.text('PENGELOLA KEUANGAN', leftSigX, sigY + 33.5, { align: 'center' });
 
   // Right Signature: Bendahara
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
@@ -577,34 +581,34 @@ export async function buildAnnualReportDoc({
   doc.text('Mengetahui & Menyetujui,', rightSigX, sigY, { align: 'center' });
   doc.text('Bendahara & Pengurus Gedung', rightSigX, sigY + 4.5, { align: 'center' });
 
-  if (bendaharaSig) {
-    try {
-      doc.addImage(bendaharaSig, 'PNG', rightSigX - 16, sigY + 6, 32, 16);
-    } catch (e) {
-      console.error('Failed to add bendahara signature:', e);
-    }
-  }
-
-  // Stamp
+  // Stamp positioned cleanly below the title text, beside the signature
   if (stampImg) {
     try {
-      doc.addImage(stampImg, 'PNG', rightSigX - 24, sigY + 4, 22, 22);
+      doc.addImage(stampImg, 'PNG', rightSigX - 24, sigY + 6.5, 18, 18);
     } catch (e) {
       console.error('Failed to add stamp:', e);
     }
   }
 
+  if (bendaharaSig) {
+    try {
+      doc.addImage(bendaharaSig, 'PNG', rightSigX - 15, sigY + 7, 30, 15);
+    } catch (e) {
+      console.error('Failed to add bendahara signature:', e);
+    }
+  }
+
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.8);
+  doc.setFontSize(8.6);
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
-  doc.text(bendaharaName, rightSigX, sigY + 27, { align: 'center' });
+  doc.text(bendaharaName, rightSigX, sigY + 28, { align: 'center' });
   doc.setDrawColor(borderLight[0], borderLight[1], borderLight[2]);
   doc.setLineWidth(0.3);
-  doc.line(rightSigX - 22, sigY + 28.5, rightSigX + 22, sigY + 28.5);
+  doc.line(rightSigX - 22, sigY + 29.5, rightSigX + 22, sigY + 29.5);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.8);
+  doc.setFontSize(6.6);
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text('BENDAHARA & PENGURUS GSG', rightSigX, sigY + 32.5, { align: 'center' });
+  doc.text('BENDAHARA & PENGURUS GSG', rightSigX, sigY + 33.5, { align: 'center' });
 
   // Center QR Code for Verification
   try {
@@ -626,14 +630,20 @@ export async function buildAnnualReportDoc({
     console.error('Failed to generate verification QR code:', e);
   }
 
-  // Bottom Notice
-  const noticeY = pageHeight - 16;
+  // Bottom Notice + Page 2 Footer
+  const noticeY = pageHeight - 19;
   doc.setFillColor(bgCardLight[0], bgCardLight[1], bgCardLight[2]);
   doc.rect(margin, noticeY - 3, contentWidth, 7, 'F');
   doc.setFontSize(6.5);
   doc.setFont('helvetica', 'italic');
   doc.setTextColor(slateMuted[0], slateMuted[1], slateMuted[2]);
-  doc.text('Laporan Pertanggungjawaban Tahunan ini diterbitkan secara elektronik dan sah sebagai wujud transparansi publik kepada warga Huntap Tondo 2.', pageWidth / 2, noticeY + 1.5, { align: 'center' });
+  doc.text('Laporan Tahunan ini diterbitkan secara elektronik dan sah sebagai transparansi bersama warga Huntap Tondo 2.', pageWidth / 2, noticeY + 1.5, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(150);
+  doc.text('Laporan Tutup Buku Tahunan GSG Huntap Tondo 2 - Halaman 2 dari 2', margin, pageHeight - 8);
+  doc.text(`Waktu Cetak: ${generationDate}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
 
   const filename = buildPdfFilename(['Laporan-Tahunan', year, getLocalDateISO()]);
   applyPdfMetadata(doc, filename, `Laporan Tutup Buku Tahunan ${year}`);
