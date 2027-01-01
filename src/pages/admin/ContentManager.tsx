@@ -148,10 +148,11 @@ export default function ContentManager() {
     e.preventDefault();
     const input = (e.target as any).querySelector('input');
     const value = input.value.trim();
-    if (value) {
-      handleUpdateEditing('features', [...(editingFacility.features || []), value]);
-      input.value = '';
+    const current = editingFacility.features || [];
+    if (value && !current.includes(value)) {
+      handleUpdateEditing('features', [...current, value]);
     }
+    input.value = '';
   };
 
   const saveFacilityUpdate = async () => {
@@ -758,7 +759,10 @@ export default function ContentManager() {
                       </div>
                     </td>
                     <td className="py-5 px-2">
-                      <span className="font-mono tabular-nums font-semibold text-[#171717] text-sm">{fac.price}</span>
+                      <span className="font-mono tabular-nums font-semibold text-[#171717] text-sm block">{fac.price}</span>
+                      {fac.publicPrice && (
+                        <span className="text-[11px] font-mono text-[#737373] block mt-0.5">Umum: {fac.publicPrice}</span>
+                      )}
                     </td>
                     <td className="py-5 px-2">
                       <span className="text-xs text-[#737373]">{fac.duration}</span>

@@ -9,7 +9,8 @@ import {
   Info, 
   Building2, 
   Calendar, 
-  Heart, 
+  Heart,
+  HeartHandshake,
   Utensils, 
   Clock,
   Calculator,
@@ -30,8 +31,11 @@ const ICON_MAP: { [key: string]: any } = {
   Users2,
   Music,
   Building2,
+  Building: Building2,
   Calendar,
   Heart,
+  HeartHandshake,
+  Sparkles,
   Utensils
 };
 
@@ -118,10 +122,29 @@ const FacilityCard: React.FC<FacilityCardProps> = ({ fac, index, bookings, confi
             )}
           </div>
 
-          <div className="flex items-baseline gap-1.5 mb-5">
-            <span className="text-2xl sm:text-3xl font-mono tabular-nums font-semibold text-[#111827] tracking-tight">{fac.price}</span>
-            <span className="text-xs text-[#6B7280]">/ {fac.duration}</span>
+          <div className="mb-4">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl sm:text-3xl font-mono tabular-nums font-semibold text-[#111827] tracking-tight">{fac.price}</span>
+              <span className="text-xs text-[#6B7280]">/ {fac.duration}</span>
+            </div>
+            {fac.publicPrice && (
+              <p className="text-[11px] font-medium text-[#4B5563] mt-1">
+                Tarif Umum / Luar: <span className="font-mono font-semibold text-[#111827]">{fac.publicPrice}</span>
+              </p>
+            )}
+            {fac.scheduleNote && (
+              <p className="text-[11px] text-[#6B7280] mt-1.5 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[#1E40AF] shrink-0" />
+                <span>{fac.scheduleNote}</span>
+              </p>
+            )}
           </div>
+
+          {fac.description && (
+            <p className="text-xs text-[#4B5563] leading-relaxed mb-4 line-clamp-2">
+              {fac.description}
+            </p>
+          )}
 
           <div className="space-y-2.5 mb-4">
             {(fac.features || []).slice(0, 4).map((feat: string, i: number) => (
