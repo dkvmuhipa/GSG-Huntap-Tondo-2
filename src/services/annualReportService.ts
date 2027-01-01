@@ -412,7 +412,6 @@ export async function buildAnnualReportDoc({
 
   const expTableRows = sortedCategories.length > 0
     ? sortedCategories.map((group, idx) => {
-        const pct = totalExpense > 0 ? (group.total / totalExpense) * 100 : 0;
         const previewItems = group.items.slice(0, 3).join(', ');
         const extraCount = group.items.length - 3;
         const realDescription = previewItems
@@ -422,12 +421,11 @@ export async function buildAnnualReportDoc({
           idx + 1,
           group.label,
           `Rp ${Math.round(group.total).toLocaleString('id-ID')}`,
-          `${pct.toFixed(1)}%`,
           realDescription
         ];
       })
     : [
-        [{ content: 'Tidak ada catatan transaksi pengeluaran pada tahun ini (Nihil)', colSpan: 5, styles: { halign: 'center', fontStyle: 'italic', textColor: [100, 116, 139] } }]
+        [{ content: 'Tidak ada catatan transaksi pengeluaran pada tahun ini (Nihil)', colSpan: 4, styles: { halign: 'center', fontStyle: 'italic', textColor: [100, 116, 139] } }]
       ];
 
   // Add total expense row (colSpan: 2 prevents vertical wrapping of "TOTAL")
@@ -435,7 +433,6 @@ export async function buildAnnualReportDoc({
     expTableRows.push([
       { content: 'TOTAL PENGELUARAN SETAHUN', colSpan: 2, styles: { fontStyle: 'bold', halign: 'left', fillColor: [241, 245, 249] } },
       { content: `Rp ${Math.round(totalExpense).toLocaleString('id-ID')}`, styles: { fontStyle: 'bold', halign: 'right', fillColor: [241, 245, 249], textColor: roseRed } },
-      { content: '100.0%', styles: { fontStyle: 'bold', halign: 'center', fillColor: [241, 245, 249] } },
       { content: 'Diambil dari uang kas gedung', styles: { fontStyle: 'italic', fillColor: [241, 245, 249], textColor: [100, 116, 139] } }
     ] as any);
   }
@@ -443,7 +440,7 @@ export async function buildAnnualReportDoc({
   autoTable(doc, {
     startY: expStartY + 4,
     margin: { left: margin, right: margin },
-    head: [['No', 'Keperluan Pengeluaran', 'Jumlah (Rp)', 'Persen (%)', 'Keterangan']],
+    head: [['No', 'Keperluan Pengeluaran', 'Jumlah (Rp)', 'Keterangan']],
     body: expTableRows as any,
     headStyles: {
       fillColor: [71, 85, 105],
@@ -459,10 +456,9 @@ export async function buildAnnualReportDoc({
     },
     columnStyles: {
       0: { cellWidth: 11, halign: 'center' },
-      1: { cellWidth: 55, fontStyle: 'bold' },
+      1: { cellWidth: 48, fontStyle: 'bold' },
       2: { cellWidth: 32, halign: 'right' },
-      3: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },
-      4: { cellWidth: 'auto' }
+      3: { cellWidth: 'auto' }
     },
     theme: 'grid'
   });
